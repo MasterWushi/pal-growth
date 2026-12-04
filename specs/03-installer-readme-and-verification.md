@@ -59,8 +59,8 @@ Build the executable, idempotent installer `bin/install.sh` (verifying real upst
     - The 7-step first-run onboarding order.
     - The 5-step recurring sprint loop.
 13. Run the complete Section 4 Verification Suite across all 9 deliverable files (`test -f`, `test -x bin/install.sh`, `bash -n bin/install.sh`, YAML frontmatter validation).
-14. Run a final clean 2-pass sandbox smoke test after any last edits to `bin/install.sh` or `README.md` and remove the temp directory.
-15. Update `specs/manifest.json` statuses if tracking execution, or report exact observed verification results.
+14. Run a final clean 2-pass sandbox smoke test after any last edits to `bin/install.sh` or `README.md` (max **3** test-fix attempts; if still failing on attempt 3, set `"status": "blocked"` in `specs/manifest.json` and stop with the exact error) and remove the temp directory.
+15. Once the verification script exits `0`, update `specs/manifest.json` (`"status": "passed"`, `"attempts": <n>`) and `specs/03-installer-readme-and-verification.md` (`status: "passed"`), then commit Spec 03's deliverables and spec status (`git add bin/ README.md specs/manifest.json specs/03-installer-readme-and-verification.md && git commit -m "feat(spec-03): add idempotent installer, README, and verified smoke test"`).
 
 ---
 
@@ -129,9 +129,22 @@ test -d "$SANDBOX/proposals"
 test "$(grep -c '<!-- pal-growth:start -->' "$SANDBOX/CLAUDE.md")" -eq 1
 test "$(grep -c '<!-- pal-growth:end -->' "$SANDBOX/CLAUDE.md")" -eq 1
 
+# Verify impeccable and all 6 marketingskills actually installed (no silent upstream failure)
+(test -f "$SANDBOX/.agents/skills/impeccable/SKILL.md" || test -f "$SANDBOX/.claude/skills/impeccable/SKILL.md") \
+  || { echo "impeccable failed to install"; exit 1; }
+
+for ms in product-marketing cro copywriting copy-editing competitor-profiling competitors; do
+  (test -f "$SANDBOX/.agents/skills/$ms/SKILL.md" || test -f "$SANDBOX/.claude/skills/$ms/SKILL.md") \
+    || { echo "marketingskill missing: $ms"; exit 1; }
+done
+
 for base in "$SANDBOX/.claude/skills/impeccable/references" "$SANDBOX/.agents/skills/impeccable/references"; do
   if [ -d "$base" ]; then
     ! find "$base" -maxdepth 1 -type f \( -name 'live*.md' -o -name 'generate*.md' -o -name 'craft*.md' -o -name '*native*.md' \) | grep -q .
+    if [ -f "$base/../routing.md" ]; then
+      ! grep -qiE '\b(live|generate|craft)\b' "$base/../routing.md" \
+        || { echo "Unpruned routing.md reference in $base/../routing.md"; exit 1; }
+    fi
   fi
 done
 

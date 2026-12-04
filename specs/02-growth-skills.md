@@ -73,8 +73,8 @@ Author the 3 custom `pal-growth` skills (`seo-direction`, `growth-propose`, `gro
 11. Run automated cross-reference check verifying every template path, proposal status, blueprint ID, and `impeccable` mode name matches Spec 01.
 12. Run negative constraint check ensuring zero mentions of `ab-testing` or `conversion-tracking` and zero unsafe bash sync commands (`palsync push`).
 13. Fix any gaps or mismatches discovered in Steps 10–12.
-14. Re-run the Signs of Success check script and confirm exit code `0`.
-15. Summarize created files and verification output.
+14. Re-run the Signs of Success check script (max **3** test-fix attempts; if still failing on attempt 3, set `"status": "blocked"` in `specs/manifest.json` and stop with the exact error).
+15. Once the check script exits `0`, update `specs/manifest.json` (`"status": "passed"`, `"attempts": <n>`) and `specs/02-growth-skills.md` (`status: "passed"`), then commit Spec 02's deliverables and spec status (`git add skills/ specs/manifest.json specs/02-growth-skills.md && git commit -m "feat(spec-02): add seo-direction, growth-propose, and growth-execute skills"`).
 
 ---
 
@@ -122,6 +122,16 @@ grep -q 'Tested Learnings' skills/growth-execute/SKILL.md
 # Negative constraints
 ! grep -rnE '\b(ab-testing|conversion-tracking)\b' skills/ \
   || { echo "Forbidden analytics skill reference found"; exit 1; }
+! grep -rnE 'palsync\s+(push|pull|status|validate|test)\b' skills/ \
+  || { echo "Unsafe palsync sync/server CLI command found in skills/"; exit 1; }
+
+# Cross-spec consistency with Spec 01 templates
+for tmpl in STRATEGY.template.md PROPOSAL.template.md BLUEPRINTS.md; do
+  test -f "templates/$tmpl" || { echo "Missing Spec 01 template: templates/$tmpl"; exit 1; }
+done
+for ptype in template-update tier1-page-optimize tier2-page-refresh new-page tech-seo; do
+  grep -qF "$ptype" skills/growth-propose/SKILL.md || { echo "growth-propose missing type: $ptype"; exit 1; }
+done
 
 echo "SPEC 02 PASSED"
 ```

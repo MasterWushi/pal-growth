@@ -68,13 +68,13 @@ Create the 4 template files under `templates/` that define `pal-growth`'s target
 11. Add the 5-step Mechanical Wiring Checklist to `templates/BLUEPRINTS.md` (`pages/<slug>.html`, `workflows/` + `pal.json`, `sitemap.xml`, 2–3 contextual internal links, test-instance verification).
 12. Cross-check terminology consistency across all 4 files (`Status: DRAFT` / `APPROVED` / `SHIPPED_TEST`, blueprint names `landing-service` / `comparison` / `guide-aeo`, proposal types `template-update` / `tier1-page-optimize` / `tier2-page-refresh` / `new-page` / `tech-seo`).
 13. Verify no banned references (`ab-testing`, `conversion-tracking`) or unverified instructions exist in any template.
-14. Run the verification script below and fix any failures before marking Spec 01 complete.
+14. Run the verification script below (max **3** test-fix attempts; if still failing on attempt 3, set `"status": "blocked"` in `specs/manifest.json` and stop with the exact error). Once it exits `0`, update `specs/manifest.json` (`"status": "passed"`, `"attempts": <n>`) and `specs/01-templates-and-blueprints.md` (`status: "passed"`), then commit only Spec 01's deliverables and spec status (`git add templates/ specs/manifest.json specs/01-templates-and-blueprints.md && git commit -m "feat(spec-01): add target workspace templates and blueprints"`).
 
 ---
 
 ## Signs of Success
 
-All 4 files exist and pass the following check script with exit code `0`:
+All 4 files exist, pass cross-template consistency checks, and pass the following check script with exit code `0`:
 
 ```bash
 set -euo pipefail
@@ -121,6 +121,14 @@ done
 # Negative constraint check (must NOT promote ab-testing or conversion-tracking)
 ! grep -rnE '\b(ab-testing|conversion-tracking)\b' templates/ \
   || { echo "Forbidden analytics skill reference found"; exit 1; }
+
+# Cross-template consistency check
+for status in 'DRAFT' 'APPROVED' 'SHIPPED_TEST'; do
+  grep -qF "$status" templates/CLAUDE.growth.md || { echo "CLAUDE.growth.md missing status: $status"; exit 1; }
+done
+for bp in 'landing-service' 'comparison' 'guide-aeo'; do
+  grep -qF "$bp" templates/STRATEGY.template.md || { echo "STRATEGY.template.md missing blueprint: $bp"; exit 1; }
+done
 
 echo "SPEC 01 PASSED"
 ```
