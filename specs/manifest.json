@@ -50,8 +50,8 @@
         "02-growth-skills"
       ],
       "estimated_steps": 15,
-      "status": "pending",
-      "attempts": 0,
+      "status": "passed",
+      "attempts": 2,
       "deliverables": [
         "bin/install.sh",
         "README.md"

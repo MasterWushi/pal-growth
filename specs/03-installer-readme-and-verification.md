@@ -2,7 +2,7 @@
 
 ```yaml
 id: "03-installer-readme-and-verification"
-status: "pending"
+status: "passed"
 depends_on:
   - "01-templates-and-blueprints"
   - "02-growth-skills"
