@@ -1,0 +1,55 @@
+{
+  "project": "pal-growth",
+  "master_plan": "specs/MASTER_PLAN.md",
+  "execution_order": [
+    "01-templates-and-blueprints",
+    "02-growth-skills",
+    "03-installer-readme-and-verification"
+  ],
+  "specs": [
+    {
+      "id": "01-templates-and-blueprints",
+      "file": "specs/01-templates-and-blueprints.md",
+      "title": "Target Workspace Templates & Blueprints",
+      "depends_on": [],
+      "estimated_steps": 14,
+      "deliverables": [
+        "templates/CLAUDE.growth.md",
+        "templates/STRATEGY.template.md",
+        "templates/PROPOSAL.template.md",
+        "templates/BLUEPRINTS.md"
+      ],
+      "sign_of_success": "All 4 template files exist, contain required markers/headers/sections/blueprints, have zero banned analytics references, and pass the Spec 01 shell verification script."
+    },
+    {
+      "id": "02-growth-skills",
+      "file": "specs/02-growth-skills.md",
+      "title": "Custom pal-growth Skills Suite",
+      "depends_on": [
+        "01-templates-and-blueprints"
+      ],
+      "estimated_steps": 15,
+      "deliverables": [
+        "skills/seo-direction/SKILL.md",
+        "skills/growth-propose/SKILL.md",
+        "skills/growth-execute/SKILL.md"
+      ],
+      "sign_of_success": "All 3 SKILL.md files exist with valid YAML frontmatter, enforce all hard constraints and Spec 01 template cross-references, and pass the Spec 02 shell verification script."
+    },
+    {
+      "id": "03-installer-readme-and-verification",
+      "file": "specs/03-installer-readme-and-verification.md",
+      "title": "Idempotent Installer, README & End-to-End Verification",
+      "depends_on": [
+        "01-templates-and-blueprints",
+        "02-growth-skills"
+      ],
+      "estimated_steps": 15,
+      "deliverables": [
+        "bin/install.sh",
+        "README.md"
+      ],
+      "sign_of_success": "bin/install.sh (0755) passes bash -n and a 2-run mktemp sandbox idempotency test with verified upstream CLI flags, README.md covers all required sections, and all 9 deliverable files pass the Spec 03 verification suite."
+    }
+  ]
+}

@@ -1,0 +1,223 @@
+# Master Plan — `pal-growth`
+
+## Build Spec: `pal-growth` (Zero-Touch SEO, CRO, Competitors & Web Design Overlay for `palsync`)
+
+Build a standalone repository named `pal-growth` that installs an SEO, CRO, competitor research, and web design workflow on top of any existing `palsync` (CloudPiston PalBuilder) repository without modifying `palsync`.
+
+---
+
+## 1. Hard Constraints & Ground Truth (Do Not Violate)
+
+- **Zero Changes to `palsync`:** Do not edit `palsync` code or bundled skills. All existing `palsync` plumbing (`palbuilder-frontend`, `palbuilder-seo`) and deterministic primitives (`audithelm`, `seoLocal`, `seoAudit`, `lighthouse`, `screenshot`, `preview`, `regression`, `completionGate`) are reused untouched. Overrides live strictly in the target repo's `CLAUDE.md`.
+- **AuditHelm Telemetry Limits:**
+  - AuditHelm provides GSC (`queryPages`), site crawl (`getCrawlPages`), and fixed monthly DataForSEO snapshots (backlinks, referring domains, Maps pack, Lighthouse lab scores, `competitors_domain`, LLM mentions, tracked AI Overview citations, GBP info/reviews, spam scores).
+  - AuditHelm does **NOT** provide on-demand keyword difficulty (`keyword_difficulty`), search volume (`search_volume`), or competitor keyword gaps (`domain_intersection`).
+  - Live SERP inspection, weak-SERP competition checks, and competitor dossier research must use `web-research-mcp`. Never fabricate KD or search volume.
+- **No Local PalBuilder Rendering:** `palsync` cannot render PalBuilder pages locally (workflows and JEXL evaluate server-side). Every visual/performance check must follow:
+  `edit -> pal_push` (saves to server-side test instance, NOT published production) `-> palsync preview / screenshot (1440px, 768px, 390px) / lighthouse`.
+- **AuditHelm-Only Analytics:** Assume no GA4, PostHog, or A/B testing APIs exist. Do **NOT** install or reference `ab-testing` or `conversion-tracking`.
+- **Human-in-the-Loop CRM Project Tracker Workflow:**
+  - **Stage 1 (`growth-propose`):** Strictly read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`). Discovers issues and writes one atomic feature request per file in `proposals/NNN-<slug>.md` (`Status: DRAFT`) formatted to copy-paste into a CRM Project Tracker.
+  - **Stage 2 (`growth-execute`):** Executes only a single proposal explicitly marked `Status: APPROVED`.
+- **Multi-Page Scaling (3-Level Agency Model):**
+  - **Level 1 (Site & Design System):** `DESIGN.md`, global CSS, shared layout fragments, extracted component patterns (`/impeccable extract`).
+  - **Level 2 (Page Templates):** Shared archetypes (`/services/*`, `/compare/*`, `/locations/*`, `/blog/*`) optimized once and verified via `palsync impactContext` + 2–3 representative screenshots.
+  - **Level 3 (80/20 Individual URLs):** Tier 1 Money Pages (max 5–10 URLs) get full SEO + Copy + Impeccable passes; Tier 2 pages get SEO + Copy + `/impeccable normalize`; Tier 3 pages inherit template fixes + `seo-autofix`.
+- **Pruned `impeccable`:** `impeccable` is installed upstream (not forked) and pruned on every install/update to remove `live`, `generate`, `craft`, and `native` references (PalBuilder has no local HMR server and outputs web HTML/CSS/JS only).
+- **Context File Boundaries (Anti-Drift):**
+  - `PRODUCT.md` & `DESIGN.md` (`impeccable`): brand tone, visual tokens, component patterns ONLY (no pricing, offers, or rival claims).
+  - `.agents/product-marketing.md` (`product-marketing`): ICP, offers, pricing, proof points, Voice-of-Customer (VoC) objections, competitor list, and `## Tested Learnings`.
+  - `.agents/competitors/<slug>.md` (`competitor-profiling` + `web-research-mcp`): dated rival dossiers with source URLs (must be <90 days old before drafting comparison pages).
+  - `STRATEGY.md` (`seo-direction`): template map, 80/20 tiers, Do-Not-Chase query list, competitor gaps, cannibalization/internal links, new-page backlog, and Decision Log.
+
+---
+
+## 2. Target Repository Structure
+
+Create the following exact directory tree (9 files):
+
+```text
+pal-growth/
+├── README.md
+├── bin/
+│   └── install.sh                  # chmod +x (0755)
+├── skills/
+│   ├── seo-direction/
+│   │   └── SKILL.md
+│   ├── growth-propose/
+│   │   └── SKILL.md
+│   └── growth-execute/
+│       └── SKILL.md
+└── templates/
+    ├── CLAUDE.growth.md
+    ├── STRATEGY.template.md
+    ├── PROPOSAL.template.md
+    └── BLUEPRINTS.md
+```
+
+---
+
+## 3. File-by-File Implementation Requirements
+
+### 3.1 `bin/install.sh`
+
+Create an executable (`0755`), idempotent Bash script (`set -euo pipefail`) that is run from the root of any target `palsync` repo.
+
+Required behavior:
+
+1. Auto-detect `GROWTH_REPO` from the script's own path (overridable via `PAL_GROWTH_DIR`). Default `PROVIDERS="${PAL_GROWTH_PROVIDERS:-claude,codex,pi}"`.
+2. Verify `$GROWTH_REPO/skills` and `$GROWTH_REPO/templates` exist; exit 1 with a clear error if not.
+3. Install/update `impeccable` project-scoped.
+   - **Agent Verification Task:** Before finalizing `bin/install.sh`, run `npx --yes impeccable --help` (and `install --help`) on the local machine to verify exact non-interactive CLI flags (e.g., `--scope project --providers "$PROVIDERS"`). Adjust flags if upstream CLI syntax differs.
+4. Prune unneeded `impeccable` files in both `.claude/skills/impeccable` and `.agents/skills/impeccable` (if present):
+   - Delete `references/live*.md`, `references/generate*.md`, `references/craft*.md`, `references/*native*.md`.
+   - If `routing.md` exists, strip lines referencing `live`, `generate`, or `craft` safely (POSIX/macOS + Linux compatible—avoid GNU-only `sed -i` without backup handling).
+5. Cherry-pick exactly 6 skills from `coreyhaines31/marketingskills`:
+   - `product-marketing`
+   - `cro`
+   - `copywriting`
+   - `copy-editing`
+   - `competitor-profiling`
+   - `competitors`
+   - **Agent Verification Task:** Verify `npx --yes skills add --help` on the local machine to confirm exact non-interactive flags (`--skill <name> -y`).
+6. Install the 3 custom `pal-growth` skills (`seo-direction`, `growth-propose`, `growth-execute`):
+   - `mkdir -p .agents/skills .claude/skills proposals`
+   - Copy each skill folder from `$GROWTH_REPO/skills/<name>` to `.agents/skills/<name>` and symlink `.claude/skills/<name> -> ../../.agents/skills/<name>` (matching `palsync`'s `.agents/skills` + `.claude/skills` symlink convention).
+7. Copy templates from `$GROWTH_REPO/templates/*` into `.agents/growth-templates/`.
+8. Idempotently inject/update `CLAUDE.md`:
+   - Ensure `CLAUDE.md` exists (`touch CLAUDE.md`).
+   - If `<!-- pal-growth:start -->` exists, replace everything between `<!-- pal-growth:start -->` and `<!-- pal-growth:end -->` with the contents of `$GROWTH_REPO/templates/CLAUDE.growth.md` (use `perl -0777` with `$ENV{GROWTH_BLOCK}` so special characters `/` and `&` never break replacement).
+   - Otherwise append a newline and `templates/CLAUDE.growth.md`.
+9. Print the 7-step first-run onboarding order on completion.
+
+### 3.2 `skills/seo-direction/SKILL.md`
+
+YAML frontmatter:
+
+- `name: seo-direction`
+- `description: Strategic SEO, query qualification, competitor gap discovery, and multi-page tiering using AuditHelm (GSC + AI visibility + crawl) and web-research-mcp. Run BEFORE growth-propose, seo-striking, or cro. Writes or updates STRATEGY.md.`
+
+Must instruct the agent to:
+
+1. **Prerequisites:** Read `.agents/product-marketing.md` (stop if missing), `.agents/competitors/*.md` (flag any dossier missing or >90 days old), and existing `STRATEGY.md`.
+2. **Pull Telemetry (AuditHelm):** GSC `queryPages`, crawl inventory (`getCrawlPages`), AI Visibility (`competitors_domain`, tracked AI Overview citations, LLM mentions, GBP reviews for VoC). Explicitly state AuditHelm has no on-demand KD/volume/`domain_intersection`—never fabricate KD.
+3. **Map Site Templates & 80/20 Tiers:** Group crawled URLs by PalBuilder template/archetype and assign Tier 1 (max 5–10 money pages), Tier 2 (supporting/compare), or Tier 3 (long-tail/blog).
+4. **Qualify Existing GSC Queries (Anti-Noise Filter):** Classify into Money/Target, Support, or Do-Not-Chase. Hard rule: Business Relevance < 60/100 -> `STRATEGY.md -> Do-Not-Chase` regardless of impressions or position.
+5. **Live SERP & Competitor Gap Discovery (`web-research-mcp`):** Validate 5–15 high-relevance candidates + comparison clusters (`[Competitor] alternative`, `[Us] vs [Competitor]`, `[A] vs [B]`). Use Weak-SERP Proxy (forums, thin local directories, outdated posts >2 yrs, generic aggregators) to mark Winnable / Quick Win and record the Required SERP Format.
+6. **Cannibalization & 1-Cluster-Per-URL Map:** Assign 1 primary cluster per URL; specify resolution (consolidate + redirect, differentiate intent, or canonicalize + re-link) for any conflicts.
+7. **Output Contract:** Write/update `STRATEGY.md` using `.agents/growth-templates/STRATEGY.template.md`. Never edit site code.
+
+### 3.3 `skills/growth-propose/SKILL.md`
+
+YAML frontmatter:
+
+- `name: growth-propose`
+- `description: Stage 1 (Read-Only) discovery and CRM Project Tracker proposal generator. Diagnoses SEO, CRO, competitor, and design opportunities filtered by STRATEGY.md and outputs one atomic feature request per issue in proposals/NNN-slug.md. Never edits site code.`
+
+Must instruct the agent to:
+
+1. **Hard Rule:** Strictly read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`). Only writes inside `proposals/`.
+2. **Prerequisites:** Read `STRATEGY.md` (stop if missing), `.agents/product-marketing.md`, `PRODUCT.md`, `DESIGN.md`, and existing `proposals/*.md` (no duplicates).
+3. **Read-Only Diagnostics (supporting scopes: `site-wide`, `template:<name>`, `url:<path>`, `new-pages`):**
+   - SEO/GEO via `palsync` `seo-triage`, `seo-striking`, `seo-geo` — hard-filtering out every query in `STRATEGY.md -> Do-Not-Chase`.
+   - Visual baseline via `palsync screenshot` at 1440px, 768px, and 390px (2–3 sample URLs for templates).
+   - CRO via `cro` skill using `.agents/product-marketing.md` + AuditHelm qualified queries + baseline screenshots.
+   - Design via read-only `/impeccable critique` and `/impeccable audit` (Persuade for marketing/pricing, Read for docs/blog, Operate for console UI).
+   - Impact check via `palsync impact context` for shared fragment/CSS proposals.
+4. **Atomic Granularity:** One issue/page/template per file. Valid types: `template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page` (using `.agents/growth-templates/BLUEPRINTS.md`; requires <90-day competitor dossier for comparison), `tech-seo`.
+5. **Evidence Discipline:** Every metric, proof point, or rival claim must cite its source (AuditHelm GSC, `web-research-mcp` URL, or `.agents/product-marketing.md`). Never invent testimonials, numbers, or pricing.
+6. **Output Contract:** Write `proposals/NNN-<slug>.md` using `.agents/growth-templates/PROPOSAL.template.md` (`Status: DRAFT`) and present a priority-sorted index reminding the user to flip approved items to `Status: APPROVED`.
+
+### 3.4 `skills/growth-execute/SKILL.md`
+
+YAML frontmatter:
+
+- `name: growth-execute`
+- `description: Stage 2 execution runner. Executes a single APPROVED proposal from proposals/NNN-slug.md using sequential SEO -> Copy -> Design lanes on top of palbuilder-frontend, pushes to the PalBuilder test instance, runs deterministic verification gates, and outputs a review receipt.`
+
+Must instruct the agent to:
+
+1. **Step 0 — Approval Gate (Hard Stop):** Read target `proposals/NNN-<slug>.md`. Confirm `Status: APPROVED`. If `DRAFT` or anything else, STOP immediately. Load `STRATEGY.md`, `.agents/product-marketing.md`, `PRODUCT.md`, `DESIGN.md`, referenced `.agents/competitors/*.md`, and `palbuilder-frontend` plumbing (`c-tags`, `cpresource`, `browser-js`, `css-conventions.md`). Ignore `ui-replicate` and `anti-slop.md`.
+2. **Step 1 — Sequential Implementation Passes (Never Blended):**
+   - If `new-page`: clone locked blueprint from `.agents/growth-templates/BLUEPRINTS.md` into `pages/<slug>.html`, wire route in `workflows/` and `pal.json`, add to `sitemap.xml`, and add 2–3 contextual internal links from existing related pages.
+   - **Pass A (SEO/GEO):** `palsync` `seo-fix` / `seo-autofix` (`<title>`, meta, canonical, single `<h1>`, heading outline, JSON-LD, GEO answer blocks, internal links; zero Do-Not-Chase queries).
+   - **Pass B (Copy/CRO):** `copywriting` / `copy-editing` (or `competitors` for vs/alternative pages). Facts/proof strictly from `.agents/product-marketing.md` and dated competitor dossiers.
+   - **Pass C (Design — `impeccable`):**
+     - `tier1-page-optimize` / `template-update`: `/impeccable layout` -> targeted steering (`bolder`/`distill`/`typeset`) -> `polish`.
+     - `tier2-page-refresh` / `new-page`: `/impeccable normalize` + `polish` only.
+   - **NO-CLOBBER RULE:** Preserve Pass A's `<h1>`/headings/JSON-LD, preserve Pass B's approved headline/CTA copy verbatim, output valid PalBuilder `c-tags` & `cpresource`. Never invoke `/impeccable live` or `generate`.
+3. **Step 2 — Push to Test Instance & Deterministic Verification:**
+   - Local lint (`seoLocal`, pal AST checks).
+   - Run `pal_push` to save to the PalBuilder test instance (not prod). Fix server validation errors if any.
+   - Run `palsync preview` -> run `npx impeccable detect` on the rendered HTML + modified CSS (exit code 2 blocks -> Pass C).
+   - Run `palsync seo-verify` (fail -> Pass A).
+   - Run `palsync lighthouse` (fail -> Pass A/C).
+   - Run `palsync screenshot` at 1440px, 768px, and 390px (2–3 URLs for `template-update`).
+   - Run `palsync regression` / `completionGate`.
+4. **Step 3 — Receipt & Memory Writeback:**
+   - Set proposal `Status: SHIPPED_TEST` and append `## Verification Receipt` (modified files, gate results, Lighthouse scores, screenshot paths).
+   - Append to `STRATEGY.md -> Decision Log` (and `.agents/product-marketing.md -> Tested Learnings` if messaging changed).
+
+### 3.5 `templates/CLAUDE.growth.md`
+
+Wrapped in `<!-- pal-growth:start -->` and `<!-- pal-growth:end -->` markers. Must encode:
+
+- Zero-touch overrides on `palsync` (ignore `ui-replicate` & `anti-slop.md`; filter `seo-*` through `STRATEGY.md -> Do-Not-Chase`).
+- Strict context file boundaries (`PRODUCT.md`/`DESIGN.md` vs `.agents/product-marketing.md` vs `.agents/competitors/*.md` vs `STRATEGY.md`).
+- Two-stage approval workflow (`growth-propose` read-only `DRAFT` -> `growth-execute` only on `APPROVED`).
+- Sequential write lanes (Pass A -> Pass B -> Pass C) + No-Clobber Rule + ban on `/impeccable live` and `generate`.
+- Test-instance verification loop (`edit -> pal_push -> preview + impeccable detect` on rendered HTML `+ seo-verify + lighthouse + screenshot`).
+
+### 3.6 `templates/STRATEGY.template.md`
+
+Must include metadata header (`Last Updated`, `Site Archetype`, `Primary Conversion Goal`, `Telemetry Sources`) and 7 tables/sections:
+
+1. Site Template Map & 80/20 Tiers
+2. Do-Not-Chase (Disqualified Queries & Topics)
+3. Competitor Landscape & Exploitable Gaps (with Dossier Date)
+4. Priority Existing Pages & Templates (1 Primary Cluster Per URL)
+5. Cannibalization & Internal Linking Fixes
+6. New Page Backlog (SERP-Validated via `web-research-mcp`, with Weak-SERP Signal, Required SERP Format, Blueprint)
+7. Decision Log
+
+### 3.7 `templates/PROPOSAL.template.md`
+
+Must include header metadata (`Status: DRAFT`, `Project Tracker ID`, `Type`, `Target URL / Slug`, `Scoped Files`, `Target Keyword Cluster` with Do-Not-Chase check, `Required Blueprint`) and 5 sections:
+
+- `## Problem & Evidence (Copy to Project Tracker)` (AuditHelm Data, CRO/Visual Finding, SERP/Competitor Evidence)
+- `## Proposed Change (Copy to Project Tracker)` (Pass A, Pass B, Pass C)
+- `## Impact & Verification Plan` (Affected Pages + test-instance gates)
+- `## Approval Notes` (Reviewer Feedback)
+- `## Verification Receipt` (Filled by `growth-execute` after `SHIPPED_TEST`)
+
+### 3.8 `templates/BLUEPRINTS.md`
+
+Must define 3 locked PalBuilder page blueprints extending `palsync`'s `web-page.html` + `web-workflow.js`, plus a 5-step Mechanical Wiring Checklist (`pages/<slug>.html`, `workflows/` + `pal.json`, `sitemap.xml`, 2–3 contextual internal links, test-instance verification):
+
+1. `landing-service` (Hero, Problem->Outcome, Proof/Reviews, How It Works, FAQ + `FAQPage` JSON-LD, Final CTA)
+2. `comparison` (Requires <90-day competitor dossier; Verdict Hero, Quick Comparison Table, Deep-Dive Differences, Who Should Choose Us vs. Them, Proof/Switching, FAQ + Final CTA)
+3. `guide-aeo` (40–60 word Direct Answer Block under `<h1>`, Scannable H2/H3 body, Contextual Internal Links to Tier 1/2 pages, `Article` + `FAQPage` JSON-LD, Soft CTA)
+
+### 3.9 `README.md`
+
+Document what gets installed, how to run `bin/install.sh` (noting it is the only supported update path), environment variables (`PAL_GROWTH_PROVIDERS`, `PAL_GROWTH_DIR`), the 7-step first-run onboarding order, and the 5-step sprint loop.
+
+---
+
+## 4. Verification Plan (Agent Must Run Before Completing)
+
+Run all of the following checks before reporting done:
+
+1. **Structure Check:** Confirm all 9 files exist in the exact paths listed in Section 2 and `bin/install.sh` has executable permissions (`test -x bin/install.sh`).
+2. **Shell Syntax Check:** Run `bash -n bin/install.sh` (must exit 0).
+3. **YAML Frontmatter Check:** Confirm all 3 `skills/*/SKILL.md` files start with valid `---` frontmatter containing `name:` and `description:`.
+4. **CLI Flag Verification:** Check `npx --yes impeccable --help` and `npx --yes skills add --help` locally and update `bin/install.sh` if any flag names differ.
+5. **Idempotency & Sandbox Smoke Test:**
+   - Create a temporary directory (`mktemp -d`), run `bash /path/to/pal-growth/bin/install.sh` inside it twice.
+   - Verify:
+     - `.agents/skills/{seo-direction,growth-propose,growth-execute}` exist and `.claude/skills/*` symlinks resolve cleanly.
+     - `.agents/growth-templates/` contains all 4 template files.
+     - `proposals/` directory was created.
+     - `CLAUDE.md` contains `<!-- pal-growth:start -->` exactly once (not duplicated on the second run).
+     - No `live*.md`, `generate*.md`, `craft*.md`, or `*native*.md` remain inside `.claude/skills/impeccable/references/` or `.agents/skills/impeccable/references/`.
+   - Clean up the temporary directory after verification.
