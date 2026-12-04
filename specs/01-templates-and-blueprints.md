@@ -2,7 +2,7 @@
 
 ```yaml
 id: "01-templates-and-blueprints"
-status: "pending"
+status: "passed"
 depends_on: []
 estimated_steps: 14
 target_files:

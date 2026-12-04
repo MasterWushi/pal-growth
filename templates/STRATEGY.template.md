@@ -1,0 +1,83 @@
+# SEO & Growth Strategy (`STRATEGY.md`)
+
+- **Last Updated:** YYYY-MM-DD
+- **Site Archetype:** `<e.g., B2B SaaS / Local Service / Multi-Location / Agency>`
+- **Primary Conversion Goal:** `<e.g., Book a Demo / Request Quote / Start Trial>`
+- **Telemetry Sources:** AuditHelm (`queryPages` GSC, `getCrawlPages`, monthly DataForSEO snapshots) + `web-research-mcp` (live SERP & competitor inspection)
+
+> **AuditHelm Telemetry Limits:** AuditHelm provides GSC (`queryPages`), crawl inventory (`getCrawlPages`), and fixed monthly DataForSEO snapshots (backlinks, referring domains, Maps pack, Lighthouse lab scores, `competitors_domain`, LLM mentions, tracked AI Overview citations, GBP info/reviews, spam scores). It does **NOT** provide on-demand `keyword_difficulty`, `search_volume`, or `domain_intersection`. Use `web-research-mcp` for live SERP validation and never fabricate KD or search volume.
+
+---
+
+## 1. Site Template Map & 80/20 Tiers
+
+Group crawled URLs (`getCrawlPages`) by PalBuilder template/archetype and assign 80/20 priority tiers:
+- **Tier 1 (Max 5–10 Money Pages):** Highest revenue/conversion impact; receives full SEO + Copy + `/impeccable layout` + steering + `polish`.
+- **Tier 2 (Supporting & Compare Pages):** Comparison, alternative, and secondary service pages; receives SEO + Copy + `/impeccable normalize` + `polish`.
+- **Tier 3 (Long-Tail & Guides/Blog):** Informational and AEO pages; inherits template fixes + `seo-autofix`.
+
+| Template / Archetype | Blueprint (`BLUEPRINTS.md`) | URL Pattern | Page Count | Assigned Tier | Notes |
+| --- | --- | --- | --- | --- | --- |
+| Service / Landing | `landing-service` | `/services/*` | 0 | Tier 1 | Core conversion pages |
+| Comparison | `comparison` | `/compare/*` | 0 | Tier 2 | Requires `<90d` competitor dossier |
+| AEO Guide / Blog | `guide-aeo` | `/guides/*` | 0 | Tier 3 | Direct answer + internal links to Tier 1/2 |
+
+---
+
+## 2. Do-Not-Chase (Disqualified Queries & Topics)
+
+> **Hard Rule:** Any GSC query or candidate topic with **Business Relevance < 60/100** goes here regardless of impressions, clicks, or ranking position. Both `seo-*` skills and `growth-propose` must hard-filter out every entry in this table.
+
+| Query / Topic | Current Impressions / Position (AuditHelm) | Business Relevance (0–100) | Disqualification Reason | Date Added |
+| --- | --- | --- | --- | --- |
+| `<example: free template pdf>` | `1,200 / pos 8.4` | `25` | Zero purchase intent; mismatches ICP | YYYY-MM-DD |
+
+---
+
+## 3. Competitor Landscape & Exploitable Gaps
+
+> **Freshness Rule:** Every comparison page proposal (`blueprint: comparison`) requires a dated `.agents/competitors/<slug>.md` dossier `<90` days old with verified source URLs.
+
+| Competitor | Dossier Path | Dossier Date | Freshness (`<90d`?) | AuditHelm Overlap (`competitors_domain`) | Exploitable Gap (`web-research-mcp` Verified) |
+| --- | --- | --- | --- | --- | --- |
+| `<Competitor Name>` | `.agents/competitors/<slug>.md` | YYYY-MM-DD | `FRESH (<90d)` / `STALE (>90d)` | `<overlap signal>` | `<weak SERP / missing feature / pricing gap>` |
+
+---
+
+## 4. Priority Existing Pages & Templates (1 Primary Cluster Per URL)
+
+Map exactly **one** primary keyword cluster per URL. Every target cluster must score `>= 60/100` business relevance and must not appear in `Do-Not-Chase`.
+
+| URL / Template | Tier | Blueprint | Primary Keyword Cluster | AuditHelm Baseline (Clicks / Impr / Pos) | Primary Action Needed |
+| --- | --- | --- | --- | --- | --- |
+| `/<slug>` | Tier 1 | `landing-service` | `<primary cluster>` | `<clicks / impr / pos>` | `tier1-page-optimize` / `template-update` |
+
+---
+
+## 5. Cannibalization & Internal Linking Fixes
+
+Track competing URLs targeting the same intent and assign one deterministic resolution (`consolidate + redirect`, `differentiate intent`, or `canonicalize + re-link`).
+
+| Competing URLs | Shared Query / Intent | Resolution Type | Target Canonical / Winner | Internal Link Updates Required |
+| --- | --- | --- | --- | --- |
+| `/url-a` vs `/url-b` | `<query>` | `consolidate + redirect` / `differentiate intent` / `canonicalize + re-link` | `/winner` | `<source pages -> /winner>` |
+
+---
+
+## 6. New Page Backlog (SERP-Validated via `web-research-mcp`)
+
+All new-page candidates must be validated via live SERP inspection (`web-research-mcp`) using the Weak-SERP Proxy (forums, thin local directories, outdated posts `>2` years old, generic aggregators). Never fabricate KD or search volume.
+
+| Proposed URL / Slug | Target Cluster | Business Relevance (`>=60`) | Weak-SERP Signal (`web-research-mcp` URL) | Required SERP Format | Blueprint | Priority |
+| --- | --- | --- | --- | --- | --- | --- |
+| `/compare/<us>-vs-<them>` | `<us vs them>` | `90` | `<SERP evidence URL>` | Comparison table + verdict | `comparison` | P1 |
+| `/services/<service>` | `<service keyword>` | `95` | `<SERP evidence URL>` | Service landing page | `landing-service` | P1 |
+| `/guides/<topic>` | `<question query>` | `75` | `<SERP evidence URL>` | Direct-answer guide | `guide-aeo` | P2 |
+
+---
+
+## 7. Decision Log
+
+| Date | Proposal / Skill | Decision / Change Summary | Outcome / Status |
+| --- | --- | --- | --- |
+| YYYY-MM-DD | `seo-direction` | Initial strategy baseline created from AuditHelm + `web-research-mcp` | Active |

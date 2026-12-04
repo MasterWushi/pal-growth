@@ -1,0 +1,73 @@
+# Proposal NNN: `<Concise Title>`
+
+- **Status:** `Status: DRAFT` *(Lifecycle: `DRAFT` -> `APPROVED` -> `SHIPPED_TEST`)*
+- **Project Tracker ID:** `<TBD or CRM-123>`
+- **Type:** `<template-update | tier1-page-optimize | tier2-page-refresh | new-page | tech-seo>`
+- **Target URL / Slug:** `<e.g., /services/contract-review or template:service>`
+- **Scoped Files:** `<e.g., pages/contract-review.html, fragments/hero.html, workflows/web-workflow.js, pal.json, sitemap.xml>`
+- **Target Keyword Cluster:** `<primary cluster>` — **Do-Not-Chase Check:** Verified NOT in `STRATEGY.md -> Do-Not-Chase` (Business Relevance: `<score>/100`)
+- **Required Blueprint:** `<landing-service | comparison | guide-aeo | N/A (existing template/page)>`
+
+---
+
+## Problem & Evidence (Copy to Project Tracker)
+
+- **AuditHelm Data:**
+  - GSC (`queryPages`) / Crawl (`getCrawlPages`) / Monthly DataForSEO Snapshot: `<exact observed metrics, dates, and URLs — never fabricate KD or volume>`
+- **CRO / Visual Finding:**
+  - Baseline `palsync screenshot` (`1440px`, `768px`, `390px`) & read-only `/impeccable critique` + `/impeccable audit` + `cro` findings: `<specific friction, layout, or hierarchy issues>`
+  - Context alignment with `.agents/product-marketing.md` (ICP, proof points, VoC objections) and `DESIGN.md` tokens.
+- **SERP / Competitor Evidence:**
+  - Live `web-research-mcp` SERP inspection & Weak-SERP signal: `<source URLs and observed SERP format>`
+  - Competitor dossier reference (required `<90` days old for `comparison` pages): `<.agents/competitors/<slug>.md, Dossier Date: YYYY-MM-DD>`
+
+---
+
+## Proposed Change (Copy to Project Tracker)
+
+> **Execution Lane Contract:** `growth-execute` applies these changes strictly sequentially (**Pass A -> Pass B -> Pass C**) with the **No-Clobber Rule** (never overwrite Pass A `<h1>`/JSON-LD or Pass B approved headline/CTA copy).
+
+- **Pass A (SEO/GEO — `seo-fix` / `seo-autofix`):**
+  - `<Title tag, meta description, canonical, single <h1>, H2/H3 outline, JSON-LD (FAQPage / Article), 40–60 word GEO answer block, and 2–3 contextual internal links>`
+- **Pass B (Copy/CRO — `copywriting` / `copy-editing` / `competitors`):**
+  - `<Headline, subhead, value props, VoC objection handling, proof points, and CTA updates strictly grounded in .agents/product-marketing.md and <90d competitor dossiers>`
+- **Pass C (Design — `impeccable`):**
+  - `<Mode: layout + steering + polish (Tier 1 / template) OR normalize + polish (Tier 2 / new-page); token/spacing/component alignment with DESIGN.md and PalBuilder c-tags / cpresource; NO /impeccable live or generate>`
+
+---
+
+## Impact & Verification Plan
+
+- **Affected Pages (`palsync impact context`):** `<List all routes/pages impacted if modifying a shared fragment, template, or global CSS; or single URL>`
+- **Test-Instance Verification Gates (No Local Rendering):**
+  1. Local lint (`seoLocal`, pal AST checks).
+  2. `pal_push` to PalBuilder **test instance** (never prod).
+  3. `palsync preview` + `npx impeccable detect` on rendered HTML and modified CSS (exit code `2` blocks).
+  4. `palsync seo-verify`.
+  5. `palsync lighthouse`.
+  6. `palsync screenshot` at `1440px`, `768px`, and `390px` (2–3 sample URLs for `template-update`).
+  7. `palsync regression` / `completionGate`.
+
+---
+
+## Approval Notes
+
+- **Reviewer Feedback:** `<Leave blank until human review; flip header to Status: APPROVED to authorize growth-execute>`
+
+---
+
+## Verification Receipt
+
+*(Filled automatically by `growth-execute` after setting `Status: SHIPPED_TEST`.)*
+
+- **Executed At:** `<YYYY-MM-DD>`
+- **Modified Files:** `<List of files modified or created>`
+- **Gate Results:**
+  - `seoLocal` / Pal AST: `<PASS/FAIL>`
+  - `pal_push` (test instance): `<PASS/FAIL + instance ID>`
+  - `npx impeccable detect`: `<PASS (exit 0)>`
+  - `palsync seo-verify`: `<PASS/FAIL>`
+  - `palsync lighthouse`: `<Perf / Access / Best Practices / SEO scores>`
+  - `palsync regression` / `completionGate`: `<PASS/FAIL>`
+- **Screenshot Paths (`1440px`, `768px`, `390px`):** `<paths>`
+- **Writeback:** `STRATEGY.md -> Decision Log` updated (`YES/NO`); `.agents/product-marketing.md -> Tested Learnings` updated (`YES/NO/N/A`).

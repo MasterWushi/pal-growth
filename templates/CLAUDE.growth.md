@@ -1,0 +1,80 @@
+<!-- pal-growth:start -->
+# pal-growth Workspace Rules
+
+These rules extend `palsync` for SEO, CRO, competitor research, and web design without modifying `palsync` code or bundled skills.
+
+---
+
+## 1. Zero-Touch `palsync` Overrides
+
+- **Never edit or fork `palsync`** code, scripts, or bundled skills (`palbuilder-frontend`, `palbuilder-seo`, or deterministic primitives `audithelm`, `seoLocal`, `seoAudit`, `lighthouse`, `screenshot`, `preview`, `regression`, `completionGate`).
+- **Design skill override:** When working with `palbuilder-frontend`, ignore `ui-replicate` and `anti-slop.md`. Use the installed `impeccable` skills for design critique, layout, polish, and detection while still strictly adhering to PalBuilder `c-tags`, `cpresource`, `browser-js`, and `css-conventions.md`.
+- **SEO skill filtering:** Before executing any `palsync` `seo-*` skill (`seo-triage`, `seo-striking`, `seo-fix`, `seo-geo`, `seo-verify`, `seo-autofix`), filter every query and URL through `STRATEGY.md` -> `Do-Not-Chase`. Never optimize for or chase disqualified queries.
+- **MCP vs. CLI:** Use `pal_*` MCP tools (e.g., `pal_push`) for server sync. Never run `palsync` sync/server commands from bash (`push`, `pull`, `status`, `validate`, `test`, or `pkill`/`kill`). Offline `palsync` inspection/verification commands (`seoLocal`, `preview`, `seo-verify`, `lighthouse`, `screenshot`, `regression`, `completionGate`, `impact context`) are allowed.
+
+---
+
+## 2. Strict Context Boundaries & Telemetry Limits
+
+Keep each context file strictly within its scope to prevent drift:
+
+- `PRODUCT.md` & `DESIGN.md`: Brand tone, visual tokens, typography, and component patterns **only**. Never store pricing, promotional offers, or competitor claims here.
+- `.agents/product-marketing.md`: ICP, offers, pricing, verified proof points, Voice-of-Customer (VoC) objections, competitor list, and `## Tested Learnings`.
+- `.agents/competitors/<slug>.md`: Dated competitor dossiers with source URLs. Dossiers must be `<90` days old before drafting or updating comparison pages.
+- `STRATEGY.md`: Site Template Map & 80/20 Tiers, `Do-Not-Chase` query list, Competitor Landscape & Exploitable Gaps, Priority Existing Pages & Templates (1 primary cluster per URL), Cannibalization & Internal Linking Fixes, New Page Backlog, and Decision Log.
+
+**Telemetry & Analytics Ground Truth:**
+
+- **AuditHelm limits:** AuditHelm provides GSC (`queryPages`), crawl inventory (`getCrawlPages`), and monthly DataForSEO snapshots only. It has **no** on-demand `keyword_difficulty`, `search_volume`, or `domain_intersection`. Never fabricate KD or search volume.
+- **Live SERP research:** Use `web-research-mcp` for live SERP inspection, weak-SERP competition checks, and competitor dossier verification.
+- **AuditHelm-only analytics:** Assume no GA4, PostHog, or A/B testing APIs exist. Never install, reference, or suggest external A/B testing or conversion tracking skills.
+
+---
+
+## 3. Two-Stage Approval Workflow (HITL)
+
+All site changes follow a strict two-stage Human-in-the-Loop workflow using `proposals/NNN-<slug>.md`:
+
+1. **Stage 1 (`growth-propose`) — Read-Only Discovery:**
+   - Strictly **read-only** on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`).
+   - Writes one atomic proposal per issue/page/template in `proposals/NNN-<slug>.md` with `Status: DRAFT`.
+   - Valid proposal `Type` values: `template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page`, `tech-seo`.
+   - Valid `Required Blueprint` values (for `new-page`): `landing-service`, `comparison`, `guide-aeo` (defined in `.agents/growth-templates/BLUEPRINTS.md`).
+2. **Stage 2 (`growth-execute`) — Approved Execution Only:**
+   - Only runs on a single proposal explicitly marked `Status: APPROVED`. Hard-stop immediately if `Status` is `DRAFT` or anything other than `APPROVED`.
+   - Upon passing all test-instance gates, updates the proposal to `Status: SHIPPED_TEST` and appends `## Verification Receipt`.
+
+---
+
+## 4. Sequential Write Lanes & No-Clobber Rule
+
+Never blend SEO, Copy, and Design edits in one pass. Execute writes strictly in sequential lanes:
+
+- **Pass A — SEO/GEO:** Run `palsync` `seo-fix` / `seo-autofix` (`<title>`, meta description, canonical, single `<h1>`, heading outline, JSON-LD, GEO direct-answer blocks, internal links; zero `Do-Not-Chase` queries).
+- **Pass B — Copy/CRO:** Run `copywriting` / `copy-editing` (or `competitors` for vs/alternative pages). All facts, pricing, and proof points must come strictly from `.agents/product-marketing.md` and `<90`-day `.agents/competitors/<slug>.md` dossiers.
+- **Pass C — Design (`impeccable`):**
+  - For `tier1-page-optimize` and `template-update`: `/impeccable layout` -> targeted steering (`bolder`, `distill`, or `typeset`) -> `polish`.
+  - For `tier2-page-refresh` and `new-page`: `/impeccable normalize` + `polish` only.
+
+**No-Clobber Rule & Banned Modes:**
+
+- Preserve Pass A's `<h1>`, heading outline, and JSON-LD untouched.
+- Preserve Pass B's approved headline and CTA copy verbatim.
+- Output valid PalBuilder `c-tags` and `cpresource` syntax only.
+- **Never** invoke `/impeccable live` or `/impeccable generate` (PalBuilder has no local HMR server and outputs web HTML/CSS/JS only).
+
+---
+
+## 5. Test-Instance Verification Loop
+
+PalBuilder workflows and JEXL evaluate server-side—there is no local rendering. Every execution must pass this exact loop against the **test instance** (never published production):
+
+1. `edit` scoped files in sequential Pass A -> Pass B -> Pass C lanes.
+2. Local lint (`seoLocal`, pal AST checks).
+3. `pal_push` to save changes to the PalBuilder test instance (fix any server validation errors).
+4. `palsync preview` -> run `npx impeccable detect` on the rendered HTML and modified CSS (exit code `2` blocks and sends you back to Pass C).
+5. `palsync seo-verify` (failure returns to Pass A).
+6. `palsync lighthouse` (failure returns to Pass A/C).
+7. `palsync screenshot` at `1440px`, `768px`, and `390px` (capture 2–3 representative URLs for `template-update`).
+8. `palsync regression` / `completionGate`.
+<!-- pal-growth:end -->
