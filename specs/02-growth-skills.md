@@ -2,7 +2,7 @@
 
 ```yaml
 id: "02-growth-skills"
-status: "pending"
+status: "passed"
 depends_on:
   - "01-templates-and-blueprints"
 estimated_steps: 15
