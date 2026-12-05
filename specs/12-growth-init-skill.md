@@ -21,7 +21,7 @@ One skill runs the whole first-run onboarding, including keyword research, so th
 1. **Load each sub-skill, do not paraphrase it.** Claude Code: use the Skill tool. Other agents (`codex`, `pi`, ...): read `.agents/skills/<name>/SKILL.md` in full before the step.
 2. **Never run `growth-execute`.** The skill ends at the proposal index.
 3. **Resume, do not redo.** An artifact that exists and is complete is not overwritten. Ask before a refresh.
-4. Progress state lives in `.palsync/growth-init.md` (companion state). No other new files.
+4. Progress state lives in `.palsync/growth-init.md` (companion state). The only other new file is `.palsync/growth-keywords.json`, which `seo-direction` writes. The resume check for Step 4 reads it, so a rerun of `/growth-init` does not pay for keywords again.
 5. Never edit site code. Never call `palsync` sync/server commands from bash.
 6. Name check: confirm `growth-init` is not a `palsync`-owned skill name (`rg -n 'growth-init' /home/wushi/Projects/palsync/src`). If it collides, stop and mark the spec blocked.
 

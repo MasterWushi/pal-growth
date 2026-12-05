@@ -22,8 +22,9 @@ Add a keyword discovery and validation step to `seo-direction`. It runs at setup
 
 1. Candidate keywords come only from real sources: `audithelm_keyword_ideas` rows, GSC rows, product-marketing services × service areas, live autocomplete / People Also Ask via `web-research-mcp`, competitor dossier pages, and owner input. Never invent a keyword "because it sounds likely".
 2. Volume comes only from `audithelm_keyword_ideas` or `audithelm_keyword_metrics` rows; KD only from `audithelm_keyword_metrics`. `null` volume is written `no data`, never 0.
-3. Respect cost: at most 12 `audithelm_keyword_ideas` calls on a first run (and 4 on a sprint refresh) unless the owner approves more; show the expected cost from `specs/AUDITHELM_CONTRACT.md` before the calls. Call `audithelm_keyword_metrics` only for the short list (at most 200 keywords), batched to the max per call. Skip rows fetched inside the cache TTL. If the spend cap is reached, stop the calls, mark the rest `unvalidated`, and log it in `Decision Log`.
+3. Respect cost: read `.palsync/growth-keywords.json` before any paid call. Skip an `audithelm_keyword_ideas` call when the same `mode` + `input` + `location` is in `calls` and is younger than 90 days. Skip an `audithelm_keyword_metrics` lookup for a keyword whose stored row is younger than 90 days. Only the owner can force a refresh. Then: at most 12 `audithelm_keyword_ideas` calls on a first run (and 4 on a sprint refresh) unless the owner approves more; show the expected cost from `specs/AUDITHELM_CONTRACT.md` before the calls. Call `audithelm_keyword_metrics` only for the short list (at most 200 keywords), batched to the max per call. Skip rows fetched inside the cache TTL. If the spend cap is reached, stop the calls, mark the rest `unvalidated`, and log it in `Decision Log`.
 4. Location comes from the service area in `.agents/product-marketing.md`, at the most specific level the tool supports. Never default to national data for a local business. If no service area is recorded, ask the owner once and stop that step.
+5. **Keyword store.** Every paid result is saved to `.palsync/growth-keywords.json` before it is used, so no result is bought twice. Format: `{"version":1,"clientId":..,"location":..,"calls":[{"tool","mode","input","location","date","cost","rowCount"}],"rows":[{"keyword","source","searchVolume","keywordDifficulty","cpc","competition","location","rankPosition","rankUrl","competitor","fetchedAt"}]}`. Merge rows by `keyword` + `location`; keep the newest values. The file is companion state: never put it under `.palsync/cache/` (palsync ignores and may delete that folder), and tell the owner to commit it.
 
 ---
 
@@ -40,7 +41,7 @@ Add a keyword discovery and validation step to `seo-direction`. It runs at setup
    6. **Map.** Map each cluster to an existing URL (from `audithelm_crawl_pages`) or to the new-page backlog. Flag two URLs on one cluster as cannibalization.
    7. **Write.** Fill `## Keyword Universe` and `### Cluster Summary` in `STRATEGY.md`. Ideas without metrics or SERP validation go to `### Unvalidated Candidates`.
 3. Add a **sparse-data branch**: if GSC has fewer than 20 rows, say so in `STRATEGY.md`, and base the tiers on the seeded clusters and SERP checks, not on GSC.
-4. Add a **sprint refresh rule**: on a re-run, refresh only rows older than the cache TTL, add new GSC queries and new owner terms, and log changes in `Decision Log`.
+4. Add a **sprint refresh rule**: on a re-run, start from `.palsync/growth-keywords.json`. Make paid calls only for (a) new seeds, new competitors, or new owner terms, (b) ideas calls older than 90 days, and (c) `target`/`mapped` rows older than 90 days. Never refresh `do-not-chase` rows. Report the calls skipped and the money saved, and log changes in `Decision Log`.
 5. Add a **tool-missing branch**: if `audithelm_keyword_ideas` is not available or errors, build candidates from the other sources and state the coverage gap in `STRATEGY.md`. If `audithelm_keyword_metrics` is not available or errors, continue with `Volume`/`KD` = `no data`, set those rows to `unvalidated`, and tell the user.
 6. Update the skill `description` frontmatter so it mentions keyword discovery.
 7. Update `MASTER_PLAN.md` section 3.2, then `cp MASTER_PLAN.md specs/MASTER_PLAN.md`.
@@ -53,7 +54,7 @@ Add a keyword discovery and validation step to `seo-direction`. It runs at setup
 ```bash
 set -euo pipefail
 f=skills/seo-direction/SKILL.md
-for s in 'Keyword Discovery & Validation' 'audithelm_keyword_ideas' 'competitor_ranked' 'gap' 'audithelm_keyword_metrics' 'autocomplete' 'People Also Ask' 'service area' 'Keyword Universe' 'Cluster Summary' 'Unvalidated Candidates' 'no data' 'cache' 'spend cap' 'cannibalization' 'Decision Log' '200'; do
+for s in '.palsync/growth-keywords.json' '90 days' '.palsync/cache/' 'Keyword Discovery & Validation' 'audithelm_keyword_ideas' 'competitor_ranked' 'gap' 'audithelm_keyword_metrics' 'autocomplete' 'People Also Ask' 'service area' 'Keyword Universe' 'Cluster Summary' 'Unvalidated Candidates' 'no data' 'cache' 'spend cap' 'cannibalization' 'Decision Log' '200'; do
   grep -qiF "$s" "$f" || { echo "seo-direction missing: $s"; exit 1; }
 done
 python3 - "$f" <<'PY'

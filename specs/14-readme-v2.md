@@ -33,7 +33,7 @@ Make `README.md` match specs 04–13, and fix the install gaps seen in MLC.
    - Add: commit or `git init` the target workspace before install, so changes can be rolled back.
    - Add: restart the agent session after install so `/` lists the new skills. `/impeccable` is one entry; `init`, `document`, `critique`, ... are arguments.
 3. **Onboarding section:** lead with "Run `/growth-init`". Keep the 7 steps as "what `/growth-init` does", in the skill's order, with the 2 human checkpoints and the Search Console human step.
-4. **Keyword research:** a short section: seeds (services × service areas, GSC, competitors) → `audithelm_keyword_ideas` (`seeds`, `site`, `competitor_ranked`, `gap`) + autocomplete / People Also Ask → short list → `audithelm_keyword_metrics` for KD → `STRATEGY.md -> Keyword Universe`. State the limits from `specs/AUDITHELM_CONTRACT.md` (null volume = no data, KD country-level, cache TTL, spend cap, call limits per run). Add it to sprint step 1.
+4. **Keyword research:** a short section: seeds (services × service areas, GSC, competitors) → `audithelm_keyword_ideas` (`seeds`, `site`, `competitor_ranked`, `gap`) + autocomplete / People Also Ask → short list → `audithelm_keyword_metrics` for KD → `STRATEGY.md -> Keyword Universe`. State the limits from `specs/AUDITHELM_CONTRACT.md` (null volume = no data, KD country-level, cache TTL, spend cap, call limits per run). Explain `.palsync/growth-keywords.json`: it saves every paid result, a rerun skips results younger than 90 days, and the owner must commit it. Add it to sprint step 1.
 5. **Proposals:** one problem / one decision rule, `Depends on:`, `Owner decision needed:`, and the status values (`DRAFT` → `APPROVED` → `SHIPPED_TEST`, type the value only). Replace any remaining "flip to `Status: APPROVED`" wording.
 6. Update `MASTER_PLAN.md` section 3.9, `cp MASTER_PLAN.md specs/MASTER_PLAN.md`, run Signs of Success, commit, and hand off.
 
@@ -44,7 +44,7 @@ Make `README.md` match specs 04–13, and fix the install gaps seen in MLC.
 ```bash
 set -euo pipefail
 r=README.md
-for s in growth-init seo-direction growth-propose growth-execute PAL_GROWTH_PROVIDERS PAL_GROWTH_DIR 'git clone --depth 1' 'git init' 'restart' '/impeccable' audithelm_keyword_ideas audithelm_keyword_metrics 'Keyword Universe' 'People Also Ask' 'no data' 'Depends on' 'Owner decision needed' 'SHIPPED_TEST' 'Search Console' 'onboarding' 'sprint'; do
+for s in growth-init seo-direction growth-propose growth-execute PAL_GROWTH_PROVIDERS PAL_GROWTH_DIR 'git clone --depth 1' 'git init' 'restart' '/impeccable' audithelm_keyword_ideas audithelm_keyword_metrics 'Keyword Universe' 'growth-keywords.json' 'People Also Ask' 'no data' 'Depends on' 'Owner decision needed' 'SHIPPED_TEST' 'Search Console' 'onboarding' 'sprint'; do
   grep -qiF "$s" "$r" || { echo "README missing: $s"; exit 1; }
 done
 for t in CLAUDE.growth.md STRATEGY.template.md PROPOSAL.template.md BLUEPRINTS.md; do grep -qF "$t" "$r"; done
