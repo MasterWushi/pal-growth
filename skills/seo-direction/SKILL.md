@@ -12,7 +12,7 @@ Establish the site-wide SEO and growth strategy in `STRATEGY.md` before running 
 - **Write target:** Only write or update `STRATEGY.md` (using `.agents/growth-templates/STRATEGY.template.md`) and the keyword store `.palsync/growth-keywords.json` (Step 3). Never edit site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, `sitemap.xml`).
 - **Context boundaries:** Keep brand tokens in `PRODUCT.md`/`DESIGN.md`, ICP/offers/pricing/proof in `.agents/product-marketing.md`, dated rival dossiers in `.agents/competitors/<slug>.md`, and strategic tiering/gaps in `STRATEGY.md`.
 - **AuditHelm telemetry limits:** AuditHelm provides GSC (`audithelm_striking_distance` full query list, `audithelm_triage` top 10 + totals), crawl inventory (`audithelm_crawl_pages`, per-URL facts `audithelm_page_facts`), and monthly DataForSEO snapshots (`audithelm_dataforseo`). On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. Never fabricate KD or search volume.
-- **Analytics ground truth:** Assume no GA4, PostHog, or external experimentation or conversion tracking skills exist; rely solely on AuditHelm and `web-research-mcp`.
+- **Analytics ground truth:** Never add analytics tags or tools. If the site already has an analytics tag (for example GA4), do not use its data; AuditHelm and `web-research-mcp` are the only data sources. Never install or reference `ab-testing` or `conversion-tracking`.
 - **Safe CLI rule:** Never run `palsync` sync/server CLI subcommands (`push`, `pull`, `status`, `validate`, `test`, or `pkill`/`kill` on `palsync`) from bash. Use `pal_*` MCP tools for any sync, and offline helpers (`palsync audithelm ...`, `palsync seo ...`) only when needed.
 
 ---
@@ -20,9 +20,9 @@ Establish the site-wide SEO and growth strategy in `STRATEGY.md` before running 
 ## Step 1: Prerequisites (Read Context First)
 
 1. Read `.agents/product-marketing.md`.
-   - **HARD STOP if missing:** Stop immediately and instruct the user to run `product-marketing` first so ICP, offers, pricing, verified proof points, and Voice-of-Customer (VoC) objections exist before qualifying keywords.
+   - **HARD STOP if missing:** Stop immediately. Say that `.agents/product-marketing.md` is missing and that the `product-marketing` skill makes it (or `growth-init` on a first setup). Run it first so ICP, offers, pricing, verified proof points, and Voice-of-Customer (VoC) objections exist before qualifying keywords.
 2. Read all existing competitor dossiers in `.agents/competitors/*.md`.
-   - Flag any key competitor missing a dossier or any dossier dated **`>90` days old** (`STALE (>90d)`). Comparison pages cannot be proposed until dossiers are `<90` days old (refresh via `competitor-profiling` + `web-research-mcp`).
+   - Flag any key competitor missing a dossier or any dossier dated **`>90` days old** (`STALE (>90d)`). Comparison pages cannot be proposed until dossiers are `<90` days old (refresh via `competitor-profiling` + `web-research-mcp`). Name the missing or stale `.agents/competitors/<slug>.md` file and the `competitor-profiling` skill that makes it.
 3. Read existing `STRATEGY.md` (if present) so prior `Decision Log` entries and validated strategy decisions are preserved.
 
 ---

@@ -15,7 +15,7 @@ Build a standalone repository named `pal-growth` that installs an SEO, CRO, comp
   - Live SERP inspection, weak-SERP competition checks, and competitor dossier research must use `web-research-mcp`. Never fabricate KD or search volume.
 - **No Local PalBuilder Rendering:** `palsync` cannot render PalBuilder pages locally (workflows and JEXL evaluate server-side). Every visual/performance check must follow:
   `edit -> pal_push` (saves to server-side test instance, NOT published production) `-> palsync preview / screenshot (1440px, 768px, 390px) / lighthouse`.
-- **AuditHelm-Only Analytics:** Assume no GA4, PostHog, or A/B testing APIs exist. Do **NOT** install or reference `ab-testing` or `conversion-tracking`.
+- **AuditHelm-Only Analytics:** Never add analytics tags or tools. If the site already has an analytics tag (for example GA4), do not use its data; AuditHelm and `web-research-mcp` are the only data sources. Never install or reference `ab-testing` or `conversion-tracking`.
 - **Human-in-the-Loop CRM Project Tracker Workflow:**
   - **Stage 1 (`growth-propose`):** Strictly read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`). Discovers issues and writes one atomic feature request per file in `proposals/NNN-<slug>.md` (`- **Status:** DRAFT`) formatted to copy-paste into a CRM Project Tracker.
   - **Stage 2 (`growth-execute`):** Executes only a single proposal whose `**Status:**` value is `APPROVED`.
@@ -99,7 +99,7 @@ YAML frontmatter:
 
 Must instruct the agent to:
 
-1. **Prerequisites:** Read `.agents/product-marketing.md` (stop if missing), `.agents/competitors/*.md` (flag any dossier missing or >90 days old), and existing `STRATEGY.md`.
+1. **Prerequisites:** Read `.agents/product-marketing.md` (stop if missing; name the file and the `product-marketing` or `growth-init` skill that makes it), `.agents/competitors/*.md` (flag any dossier missing or >90 days old), and existing `STRATEGY.md`.
 2. **Pull Telemetry (AuditHelm):** GSC (`audithelm_striking_distance`) with wide bounds `{"minImpressions":0,"minPos":0,"maxPos":100}` for a full pull (the defaults can falsely report "No Search Console data is stored"; stored GSC samples cap at 25 top queries, 25 top pages, and 100 query/page pairs), crawl inventory (`audithelm_crawl_pages`), AI Visibility (`competitors_domain`, tracked AI Overview citations, LLM mentions, GBP reviews for VoC). Get keyword ideas from `audithelm_keyword_ideas` (competitor gaps from `gap` mode) and volume/KD from `audithelm_keyword_metrics`; report a `null` volume as "no data"—never fabricate KD or volume.
 3. **Keyword Discovery & Validation:** Runs at setup (via `growth-init`) and every sprint refresh. Seeds from GSC (wide bounds), `product-marketing.md` services × service areas, competitor dossier titles/H1s, and owner terms. Expand with `audithelm_keyword_ideas` (`seeds`, `site`, then `competitor_ranked` and `gap` for the top 3 competitors by SERP overlap); supplement with Google autocomplete and People Also Ask via `web-research-mcp`. Clean, dedupe, and cluster (one cluster = one intent = one URL). Get KD (and missing volume) for a short list of at most 200 keywords from `audithelm_keyword_metrics`. Qualify (Business Relevance < 60 -> `Do-Not-Chase`), map clusters to crawled URLs or the new-page backlog (flag cannibalization), and fill `Keyword Universe`, `Cluster Summary`, and `Unvalidated Candidates` in `STRATEGY.md`. Rules:
    - Never invent keywords; volume only from AuditHelm keyword rows, KD only from `audithelm_keyword_metrics`; `null` volume = `no data`.
@@ -123,16 +123,16 @@ YAML frontmatter:
 Must instruct the agent to:
 
 1. **Hard Rule:** Strictly read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`). Only writes inside `proposals/`.
-2. **Prerequisites:** Read `STRATEGY.md` (stop if missing), `.agents/product-marketing.md`, `PRODUCT.md`, `DESIGN.md`, and existing `proposals/*.md` (no duplicates).
+2. **Prerequisites:** Read `STRATEGY.md` (stop if missing; name the file and the `seo-direction` or `growth-init` skill that makes it), `.agents/product-marketing.md` (stop if missing; name `product-marketing`), `PRODUCT.md`, `DESIGN.md`, and existing `proposals/*.md` (no duplicates).
 3. **Read-Only Diagnostics (supporting scopes: `site-wide`, `template:<name>`, `url:<path>`, `new-pages`):**
    - SEO/GEO via `palsync` `seo-triage`, `seo-striking`, `seo-geo` — hard-filtering out every query in `STRATEGY.md -> Do-Not-Chase`.
-   - Visual baseline via `palsync screenshot` at 1440px, 768px, and 390px (2–3 sample URLs for templates).
+   - Visual baseline via `palsync screenshot` at 1440px, 768px, and 390px (2–3 sample URLs for templates). Baseline screenshot + `/impeccable critique` are required before writing `tier1-page-optimize`, `tier2-page-refresh`, and `new-page` proposals; `tech-seo` and `template-update` with no visual change write `N/A: <reason>` in `CRO / Visual Finding`. Never write "Not assessed" with no reason.
    - CRO via `cro` skill using `.agents/product-marketing.md` + AuditHelm qualified queries + baseline screenshots.
    - Design via read-only `/impeccable critique` and `/impeccable audit` (Persuade for marketing/pricing, Read for docs/blog, Operate for console UI).
    - Impact check via `palsync impact context` for shared fragment/CSS proposals.
 4. **Atomic Granularity:** One problem and one reviewer decision per file: one root cause + one change the reviewer can approve or reject on its own. One proposal can touch many pages when one root cause causes the problem on all of them. Split when root cause, lane (SEO / Copy / Design), verification method, or a blocking owner decision differs. Technical defects (H1 count, canonical, meta, schema, redirects, sitemap) are always their own `tech-seo` or `template-update` proposal; `tier1-page-optimize` and `tier2-page-refresh` hold only content/design work for one keyword cluster from `STRATEGY.md -> Keyword Universe`. Before writing, search open (`DRAFT`, `APPROVED`) proposals for the same scoped files and defect; extend or link with `Depends on:`, never duplicate. A part that waits on an owner fact is its own proposal with `Owner decision needed:` filled in. Include the MLC worked example in the skill. Valid types: `template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page` (using `.agents/growth-templates/BLUEPRINTS.md`; requires <90-day competitor dossier for comparison), `tech-seo`.
 5. **Evidence Discipline:** Every metric, proof point, or rival claim must cite its source (AuditHelm GSC, `web-research-mcp` URL, or `.agents/product-marketing.md`). Never invent testimonials, numbers, or pricing.
-6. **Output Contract:** Write `proposals/NNN-<slug>.md` using `.agents/growth-templates/PROPOSAL.template.md` (`- **Status:** DRAFT`) and present a priority-sorted index reminding the user to flip approved items to `APPROVED` (type `APPROVED` as the `**Status:**` value).
+6. **Output Contract:** Write `proposals/NNN-<slug>.md` using `.agents/growth-templates/PROPOSAL.template.md` (`- **Status:** DRAFT`) and reply in this order: the priority-sorted index with file links, then the `Owner decision needed` questions, then the reminder to flip approved items to `APPROVED` (type `APPROVED` as the `**Status:**` value). Never ask an owner question before the index is shown.
 
 ### 3.4 `skills/growth-execute/SKILL.md`
 

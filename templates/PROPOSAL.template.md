@@ -20,6 +20,7 @@
   - Keyword volume/KD (`audithelm_keyword_metrics`, via `STRATEGY.md -> Keyword Universe`): `<volume / KD, fetch date, location — or "no data">`
 - **CRO / Visual Finding:**
   - Baseline `palsync screenshot` (`1440px`, `768px`, `390px`) & read-only `/impeccable critique` + `/impeccable audit` + `cro` findings: `<specific friction, layout, or hierarchy issues>`
+  - Required for `tier1-page-optimize`, `tier2-page-refresh`, and `new-page`. For `tech-seo` or a `template-update` with no visual change, write `N/A: <reason>`. Never write "Not assessed" with no reason.
   - Context alignment with `.agents/product-marketing.md` (ICP, proof points, VoC objections) and `DESIGN.md` tokens.
 - **SERP / Competitor Evidence:**
   - Live `web-research-mcp` SERP inspection & Weak-SERP signal: `<source URLs and observed SERP format>`

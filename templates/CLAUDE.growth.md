@@ -28,7 +28,7 @@ Keep each context file strictly within its scope to prevent drift:
 - **AuditHelm limits:** AuditHelm provides GSC (`audithelm_striking_distance` full query list, `audithelm_triage` top 10 + totals), crawl inventory (`audithelm_crawl_pages`, per-URL facts `audithelm_page_facts`), and monthly DataForSEO snapshots (`audithelm_dataforseo`). On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. Never fabricate KD or search volume.
 - **GSC bounds rule:** For a full GSC pull, call `audithelm_striking_distance` with `{"minImpressions":0,"minPos":0,"maxPos":100}`; the default bounds hide rows and can falsely report "No Search Console data is stored".
 - **Live SERP research:** Use `web-research-mcp` for live SERP inspection, weak-SERP competition checks, and competitor dossier verification.
-- **AuditHelm-only analytics:** Assume no GA4, PostHog, or A/B testing APIs exist. Never install, reference, or suggest external A/B testing or conversion tracking skills.
+- **AuditHelm-only analytics:** Never add analytics tags or tools. If the site already has an analytics tag (for example GA4), do not use its data; AuditHelm and `web-research-mcp` are the only data sources. Never install or reference `ab-testing` or `conversion-tracking`.
 
 ---
 
