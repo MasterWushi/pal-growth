@@ -174,3 +174,38 @@ Note: **citations drift; compare over time** over a fixed prompt set.
 | Lever | Playbook Priority & Rationale | Target Channel / Asset | Proposed Action (`off-site`) |
 | --- | --- | --- | --- |
 | `<e.g., review-site presence / digital PR / GBP reviews>` | `<rationale from PLAYBOOKS.md>` | `<G2 / Reddit / GBP / industry press>` | `<candidate off-site proposal>` |
+
+---
+
+## Keyword Discovery Reference (for `seo-direction` Step 3; not part of `STRATEGY.md`)
+
+**Keyword store (`.palsync/growth-keywords.json`):** Save every paid result to this file before you use it, so no result is bought twice. Format:
+
+```json
+{"version":1,"clientId":"..","location":"..",
+ "calls":[{"tool":"..","mode":"..","input":"..","location":"..","date":"YYYY-MM-DD","cost":0,"rowCount":0}],
+ "rows":[{"keyword":"..","source":"..","searchVolume":null,"keywordDifficulty":null,"cpc":null,"competition":null,"location":"..","rankPosition":null,"rankUrl":null,"competitor":null,"fetchedAt":".."}]}
+```
+
+- Merge rows by `keyword` + `location`; keep the newest values.
+- The file is companion state. Never put it under `.palsync/cache/` (palsync ignores and may delete that folder). Tell the owner to commit it.
+
+**Cost rule (read the keyword store before any paid call):**
+- Skip an `audithelm_keyword_ideas` call when the same `mode` + `input` + `location` is in `calls` and is younger than 90 days.
+- Skip an `audithelm_keyword_metrics` lookup for a keyword whose stored row is younger than 90 days.
+- Only the owner can force a refresh (`refresh: true`).
+- At most 12 `audithelm_keyword_ideas` calls on a first run, and 4 on a sprint refresh, unless the owner approves more. Before the calls, show the expected cost ($0.09 per `seeds`/`site` call; $0.012 + $0.00012 × `limit` per `competitor_ranked`/`gap` call; metrics $0.09 if any volume miss + $0.012 + $0.00012 × KD keywords).
+- Call `audithelm_keyword_metrics` only for the short list (at most 200 keywords), batched to the max per call. Skip rows fetched inside the AuditHelm cache TTL (30 days; cache hits cost $0).
+- **Spend cap:** If a call returns `spend_cap_client` or `spend_cap_workspace`, stop the paid calls, mark the remaining keywords `unvalidated`, and log it in `Decision Log`.
+
+**Sprint refresh rule:** On a re-run, start from `.palsync/growth-keywords.json`. Make paid calls only for:
+- (a) new seeds, new competitors, or new owner terms;
+- (b) `audithelm_keyword_ideas` calls older than 90 days;
+- (c) `target`/`mapped` rows older than 90 days.
+
+Never make paid calls for `do-not-chase` rows. Report the calls skipped and the money saved, and log changes in `Decision Log`.
+
+**Tool-missing branch:**
+- If `audithelm_keyword_ideas` is not available or errors, build candidates from the other sources and state the coverage gap in `STRATEGY.md`.
+- If `audithelm_keyword_metrics` is not available or errors, continue with `Volume`/`KD` = `no data`, set those rows to `unvalidated`, and tell the user.
+

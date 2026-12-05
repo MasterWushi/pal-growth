@@ -33,7 +33,8 @@
     "29-learning-loop",
     "30-more-playbooks",
     "31-audithelm-findings",
-    "32-lean-managed-block"
+    "32-lean-managed-block",
+    "33-skill-progressive-disclosure"
   ],
   "specs": [
     {
@@ -630,6 +631,26 @@
         "specs/manifest.json"
       ],
       "sign_of_success": "The managed block is 450 words or fewer, keeps the hard rules and the analytics phrase, no rule exists only in the removed text, and the spec 26 script passes."
+    },
+    {
+      "id": "33-skill-progressive-disclosure",
+      "file": "specs/33-skill-progressive-disclosure.md",
+      "title": "Skill Progressive Disclosure",
+      "depends_on": [
+        "32-lean-managed-block"
+      ],
+      "estimated_steps": 4,
+      "status": "passed",
+      "attempts": 1,
+      "deliverables": [
+        "skills/growth-execute/SKILL.md",
+        "skills/growth-measure/SKILL.md",
+        "skills/seo-direction/SKILL.md",
+        "templates/PROPOSAL.template.md",
+        "templates/STRATEGY.template.md",
+        "specs/manifest.json"
+      ],
+      "sign_of_success": "Rare branches live in existing templates with pointers in the skills, behavior and gates are unchanged, and the spec 26 script passes."
     }
   ],
   "chain_runbook": "specs/CHAIN.md"

@@ -11,7 +11,7 @@ Execute **one** human-approved on-site proposal (`proposals/NNN-<slug>.md`) usin
 
 - **Approval Gate:** Only execute a proposal whose header line `- **Status:**` holds the value `APPROVED` (see Step 0 for the parse rule). Never execute `off-site` proposals. `REJECTED` is terminal: only `growth-propose` may write a new proposal with `Supersedes:`.
 - **Dependency Gate:** Continue only when every proposal in `- **Depends on:**` is `SHIPPED_TEST`, `PUBLISHED`, `MEASURED`, or `OWNER_DONE`.
-- **Pre-Change Backup:** Before any edit, copy every existing `Scoped Files` entry to `.palsync/growth-runs/NNN-before/` and record the git HEAD sha (or `no git`) and the new files. This backup is the only restore source.
+- **Pre-Change Backup:** Before any edit, back up `Scoped Files` (see Step 1). The backup is the only restore source.
 - **Retry Cap:** Each Step 2 gate allows at most 3 fix-and-recheck attempts. On the 3rd failure, restore the backup and stop with `Result: FAILED at gate <N>`.
 - **Sequential Write Lanes & NO-CLOBBER Rule:** Never blend SEO, Copy, and Design edits in one pass. Snapshot protected outputs after Pass A and Pass B, and verify Pass C never alters them.
 - **No Local Rendering:** PalBuilder workflows and JEXL evaluate server-side. Never trust local file inspection alone; always push to the test instance via `pal_push` and verify rendered output.
@@ -43,7 +43,7 @@ Execute **one** human-approved on-site proposal (`proposals/NNN-<slug>.md`) usin
    - `.agents/product-marketing.md` (ICP, offers, pricing, verified proof points, VoC objections; read-only here).
    - `PRODUCT.md` and `DESIGN.md` (brand tone, visual tokens, component patterns only).
    - Referenced `.agents/competitors/<slug>.md` dossiers. For `comparison` and `alternatives` pages, verify the dossier is **`<90` days old**; if missing or stale, STOP and refresh the dossier before executing.
-   - `palbuilder-frontend` plumbing (`c-tags`, `cpresource`, `browser-js`, `css-conventions.md`). Ignore `ui-replicate` and `anti-slop.md`.
+   - `palbuilder-frontend` plumbing (`c-tags`, `cpresource`, `browser-js`, `css-conventions.md`).
 
 ---
 
@@ -64,15 +64,11 @@ Run `palsync lighthouse` against the test instance for the proposal's target URL
 
 ### Revert Proposals (`Reverts:`)
 
-If the proposal has `- **Reverts:** <id>`, restore every `Scoped Files` entry from `.palsync/growth-runs/<id>-before/` in place of the Pass A/B/C content work. Skip the `new-page` pre-pass and the content lanes, and still run every Step 2 gate. Restore only the files in `Scoped Files`. For files that the original `Backup:` line lists as new, delete them and undo their `new-page` wiring.
+If the proposal has `- **Reverts:** <id>`, read `.agents/growth-templates/PROPOSAL.template.md` -> `Revert Execution` and follow it in place of the new-page pre-pass and Pass A/B/C. Still run every Step 2 gate.
 
-### Pre-Pass for `Type: new-page` — Blueprint & Mechanical Wiring
+### Pre-Pass for `Type: new-page`
 
-If `Type: new-page`, follow `.agents/growth-templates/BLUEPRINTS.md` (5-step Mechanical Wiring Checklist) first:
-1. Clone the locked blueprint (`landing-service`, `comparison`, `guide-aeo`, `alternatives`, `integration`, `use-case`, or `pricing`) extending `web-page.html` + `web-workflow.js` into `pages/<slug>.html` (`comparison` and `alternatives` share the `<90`-day dossier gate checked in Step 0).
-2. Wire the route handler in `workflows/` (`web-workflow.js` conventions) and register it in `pal.json`.
-3. Add the canonical URL to `sitemap.xml`.
-4. Add 2–3 contextual internal links from existing related pages per `STRATEGY.md` (including product and pricing pages for SaaS BOFU pages).
+Follow `.agents/growth-templates/BLUEPRINTS.md` (locked blueprint: `landing-service`, `comparison`, `guide-aeo`, `alternatives`, `integration`, `use-case`, or `pricing`; and the 5-step Mechanical Wiring Checklist) before Pass A. Read it only for `new-page`.
 
 ### Pass A — SEO / GEO Lane
 
@@ -105,13 +101,12 @@ After Pass A and after Pass B, write the protected values (`title`, meta descrip
   - Preserve Pass A's `<h1>`, heading hierarchy, and JSON-LD untouched.
   - Preserve Pass B's approved headline, subhead, and CTA copy verbatim.
   - Output only valid PalBuilder `c-tags`, `cpresource` asset references, `browser-js`, and `DESIGN.md` CSS tokens/conventions.
-  - Never invoke `/impeccable live` or `/impeccable generate`.
 
 ---
 
 ## Step 2: Push to Test Instance & Deterministic Verification
 
-Run all verification gates in exact order (never skip a gate; never push to published production). Each gate allows at most **3** fix-and-recheck attempts. After the 3rd failure of any gate, follow **Restore on Failure** and stop.
+Run all verification gates in exact order (never skip a gate; never push to published production). After the 3rd failed attempt of any gate (Retry Cap), follow **Restore on Failure** and stop.
 
 1. **Local Lint:** Run `seoLocal` and pal AST checks on modified files. Fix any local syntax or AST errors.
 2. **Test-Instance Push (`pal_push`):** Call the `pal_push` MCP tool to push changes to the PalBuilder **test instance** (never prod). Fix any server-side validation/JEXL errors if reported.

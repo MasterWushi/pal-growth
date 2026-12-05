@@ -10,11 +10,10 @@ Establish the site-wide SEO and growth strategy in `STRATEGY.md` before running 
 ## Hard Rules
 
 - **Write target:** Only write or update `STRATEGY.md` / `STRATEGY.draft.md` (using `.agents/growth-templates/STRATEGY.template.md`), `.palsync/growth-keywords.json` (Step 3), and raw telemetry under `.palsync/growth-data/`. Never edit site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, `sitemap.xml`).
-- **Context boundaries:** Keep brand tokens in `PRODUCT.md`/`DESIGN.md`, ICP/offers/pricing/proof in `.agents/product-marketing.md`, dated rival dossiers in `.agents/competitors/<slug>.md`, and strategic tiering/gaps in `STRATEGY.md`.
 - **Shared rules:** AuditHelm limits: see `.agents/growth-templates/STRATEGY.template.md` (AuditHelm Telemetry Limits). Analytics rule and profile rule: see the `pal-growth` block in `CLAUDE.md`. When any AuditHelm source returns nothing, write `no data` and the tool name in `STRATEGY.md`.
 - **Bulk data rule:** Save raw AuditHelm tool output to `.palsync/growth-data/<YYYY-MM-DD>/<tool>.json` (CLI fallback: `palsync audithelm <command> --json > .palsync/growth-data/<YYYY-MM-DD>/<tool>.json`). Read only summaries (counts, top rows, filtered rows via `jq` or a short script); never paste a full crawl or full idea set into the reply. `.palsync/growth-data/` is companion state (never under `.palsync/cache/`); tell the owner it can be git-ignored.
 - **Checkpoints:** After each of Steps 3–7, write that step's section immediately to `STRATEGY.draft.md` (or update `STRATEGY.md` in place), then rename `STRATEGY.draft.md` to `STRATEGY.md` at Step 8. On a re-run in the same session or after a context reset, resume from the last written section.
-- **Safe CLI rule:** Never run `palsync` sync/server CLI subcommands (`push`, `pull`, `status`, `validate`, `test`, or `pkill`/`kill` on `palsync`) from bash. Use `pal_*` MCP tools for any sync, and offline helpers (`palsync audithelm ...`, `palsync seo ...`) only when needed.
+- **Safe CLI rule:** Never run `palsync` sync/server commands from bash; use `pal_*` MCP tools (see the block). Offline helpers (`palsync audithelm ...`, `palsync seo ...`) only when needed.
 
 ---
 
@@ -33,7 +32,7 @@ Establish the site-wide SEO and growth strategy in `STRATEGY.md` before running 
 
 ## Step 2: Pull Telemetry (AuditHelm & AI Crawler Access)
 
-Gather available ground-truth telemetry from AuditHelm MCP tools and save each raw JSON response to `.palsync/growth-data/<YYYY-MM-DD>/<tool>.json` (CLI fallback: `palsync audithelm <command> --json > .palsync/growth-data/<YYYY-MM-DD>/<tool>.json`). Inspect only counts, top rows, and filtered rows with `jq` or a short script. When any source returns nothing, write `no data` and the tool name in `STRATEGY.md`:
+Gather available ground-truth telemetry from AuditHelm MCP tools (the Bulk data rule and the `no data` rule apply):
 
 1. **Search performance:** `audithelm_striking_distance` with wide bounds `{"minImpressions":0,"minPos":0,"maxPos":100}` (defaults hide low-traffic data). Note: it stores **at most 25 top queries, 25 top pages, and 100 query/page pairs per period; not a full list**. Record the exact row counts in `STRATEGY.md`. Never compare GSC across late 2025 (`&num=100` drop). `audithelm_triage` gives totals + top 10.
 2. **Site inventory & internal links:** `audithelm_crawl_pages` (all crawl rows) and `audithelm_page_facts` (max 200 rows; use link data to detect internal-link gaps and orphan Tier 1/2 pages -> `STRATEGY.md` section 5).
@@ -54,24 +53,7 @@ Find the best keywords for the site: real demand in the target market, high busi
 
 **Location rule:** Take the location from `market` in `.palsync/growth-profile.json`. `local-service` keeps the most specific level the tool supports (city needs its state, e.g. `"Provo,Utah,United States"`; else the state; never default to national data for a local business). Every other `businessType` uses `market.value` at country level (or the main country for `global`). Note: `competitor_ranked` and `gap` (Labs) modes and KD are country-level only.
 
-**Keyword store (`.palsync/growth-keywords.json`):** Save every paid result to this file before you use it, so no result is bought twice. Format:
-
-```json
-{"version":1,"clientId":"..","location":"..",
- "calls":[{"tool":"..","mode":"..","input":"..","location":"..","date":"YYYY-MM-DD","cost":0,"rowCount":0}],
- "rows":[{"keyword":"..","source":"..","searchVolume":null,"keywordDifficulty":null,"cpc":null,"competition":null,"location":"..","rankPosition":null,"rankUrl":null,"competitor":null,"fetchedAt":".."}]}
-```
-
-- Merge rows by `keyword` + `location`; keep the newest values.
-- The file is companion state. Never put it under `.palsync/cache/` (palsync ignores and may delete that folder). Tell the owner to commit it.
-
-**Cost rule (read the keyword store before any paid call):**
-- Skip an `audithelm_keyword_ideas` call when the same `mode` + `input` + `location` is in `calls` and is younger than 90 days.
-- Skip an `audithelm_keyword_metrics` lookup for a keyword whose stored row is younger than 90 days.
-- Only the owner can force a refresh (`refresh: true`).
-- At most 12 `audithelm_keyword_ideas` calls on a first run, and 4 on a sprint refresh, unless the owner approves more. Before the calls, show the expected cost ($0.09 per `seeds`/`site` call; $0.012 + $0.00012 × `limit` per `competitor_ranked`/`gap` call; metrics $0.09 if any volume miss + $0.012 + $0.00012 × KD keywords).
-- Call `audithelm_keyword_metrics` only for the short list (at most 200 keywords), batched to the max per call. Skip rows fetched inside the AuditHelm cache TTL (30 days; cache hits cost $0).
-- **Spend cap:** If a call returns `spend_cap_client` or `spend_cap_workspace`, stop the paid calls, mark the remaining keywords `unvalidated`, and log it in `Decision Log`.
+**Keyword store and cost rules:** Before any paid call, read `.agents/growth-templates/STRATEGY.template.md` -> `Keyword Discovery Reference` (keyword store format, `.palsync/growth-keywords.json`, cost rule). Save every paid result to the store first, never buy a result twice, and show the expected cost before the calls. Caps: 12 `audithelm_keyword_ideas` calls on a first run, 4 on a sprint refresh, and at most 200 keywords in one `audithelm_keyword_metrics` short list, unless the owner approves more. On `spend_cap_client` or `spend_cap_workspace`, stop paid calls and mark the rest `unvalidated`.
 
 Sub-steps:
 
@@ -90,16 +72,7 @@ Sub-steps:
 
 **Sparse-data branch:** If GSC has fewer than 20 rows, say so in `STRATEGY.md`. Base the tiers on the seeded clusters and SERP checks, not on GSC.
 
-**Sprint refresh rule:** On a re-run, start from `.palsync/growth-keywords.json`. Make paid calls only for:
-- (a) new seeds, new competitors, or new owner terms;
-- (b) `audithelm_keyword_ideas` calls older than 90 days;
-- (c) `target`/`mapped` rows older than 90 days.
-
-Never make paid calls for `do-not-chase` rows. Report the calls skipped and the money saved, and log changes in `Decision Log`.
-
-**Tool-missing branch:**
-- If `audithelm_keyword_ideas` is not available or errors, build candidates from the other sources and state the coverage gap in `STRATEGY.md`.
-- If `audithelm_keyword_metrics` is not available or errors, continue with `Volume`/`KD` = `no data`, set those rows to `unvalidated`, and tell the user.
+**Sprint refresh and tool-missing branches:** On a re-run, or when `audithelm_keyword_ideas` or `audithelm_keyword_metrics` is missing or errors, follow `Keyword Discovery Reference` in `STRATEGY.template.md`. Never make paid calls for `do-not-chase` rows.
 
 ---
 

@@ -99,3 +99,23 @@
 
 - **Production Check:** `match | mismatch (<fields>) | not checked (<exact error>)`
 - **AuditHelm finding:** `resolved | still active (<status>)` (context only; never the verdict metric unless the `Success Metric` says so)
+
+---
+
+## Revert Execution (reference for `growth-execute`; not part of a proposal)
+
+Use this only when the proposal header has `- **Reverts:** <id>`. `growth-measure` writes such a proposal as `DRAFT` after a `loss`.
+
+1. Restore every `Scoped Files` entry from `.palsync/growth-runs/<id>-before/` in place of the Pass A/B/C content work. Restore only the files in `Scoped Files`.
+2. For files that the original `Backup:` line lists as new, delete them and undo their `new-page` wiring.
+3. Skip the `new-page` pre-pass and the content lanes. Still run the pre-change backup, the Lighthouse baseline, and every Step 2 gate.
+
+---
+
+## Revert Proposal Writing (reference for `growth-measure`; not part of a proposal)
+
+Use this only on a measured `loss`.
+
+1. Write `proposals/NNN-revert-<slug>.md` with the next sequential number and `- **Status:** DRAFT`. Set `- **Reverts:** <id>`, keep the same `Type` and `Scoped Files`, and write `## Proposed Change` as: restore every `Scoped Files` entry from `.palsync/growth-runs/<id>-before/`.
+2. Before you write it, run `git log --since=<Verification Receipt Executed At> -- <each Scoped File>`. List any later commits in `## Problem & Evidence` (ignore the commit that shipped `<id>` itself).
+3. If any later commit exists, add `Owner decision needed: confirm the restore will not overwrite later work`. A blind restore would overwrite that work.

@@ -79,7 +79,7 @@ Write the exact difference between `Forecast` and actual observed outcome (e.g.,
 3. **Update `.agents/product-marketing.md -> ## Tested Learnings`:**
    - Append **only** when verdict is `win` or `loss`: one concise line containing the change made, metric, measured result, proposal ID, and date.
    - **Never** write `inconclusive` or `neutral` without a clear result into `## Tested Learnings`.
-4. **Revert proposal on `loss`:** Write `proposals/NNN-revert-<slug>.md` with the next sequential number and `- **Status:** DRAFT`. Set `- **Reverts:** <id>`, keep the same `Type` and `Scoped Files`, and write `## Proposed Change` as: restore every `Scoped Files` entry from `.palsync/growth-runs/<id>-before/`. Before writing it, run `git log --since=<Verification Receipt Executed At> -- <each Scoped File>` and list any later commits in `## Problem & Evidence` (ignore the commit that shipped `<id>` itself). If any later commit exists, add `Owner decision needed: confirm the restore will not overwrite later work`; a blind restore would overwrite that work. Never restore the files yourself.
+4. **Revert proposal on `loss`:** Write `proposals/NNN-revert-<slug>.md` (next sequential number, `- **Status:** DRAFT`, `- **Reverts:** <id>`) as described in `.agents/growth-templates/PROPOSAL.template.md` -> `Revert Proposal Writing`. Read it only on a `loss`. Never restore the files yourself.
 
 ## Step 8: Reply & Forecast Calibration
 
