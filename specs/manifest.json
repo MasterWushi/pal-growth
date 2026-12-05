@@ -30,7 +30,8 @@
     "25-readme-v3",
     "26-v3-verification",
     "28-proposal-safety",
-    "29-learning-loop"
+    "29-learning-loop",
+    "30-more-playbooks"
   ],
   "specs": [
     {
@@ -552,6 +553,33 @@
         "specs/manifest.json"
       ],
       "sign_of_success": "Calibration rows, Learning applied, Profile confirmedAt requalify, the read-only due reminder, and the AI snapshot date check agree across files."
+    },
+    {
+      "id": "30-more-playbooks",
+      "file": "specs/30-more-playbooks.md",
+      "title": "More Playbooks",
+      "depends_on": [
+        "29-learning-loop"
+      ],
+      "estimated_steps": 6,
+      "status": "passed",
+      "attempts": 1,
+      "deliverables": [
+        "templates/PLAYBOOKS.md",
+        "specs/EVIDENCE_V3.md",
+        "skills/seo-direction/SKILL.md",
+        "skills/growth-propose/SKILL.md",
+        "skills/growth-execute/SKILL.md",
+        "skills/growth-init/SKILL.md",
+        "templates/CLAUDE.growth.md",
+        "AGENTS.md",
+        "MASTER_PLAN.md",
+        "specs/MASTER_PLAN.md",
+        "README.md",
+        "specs/29-learning-loop.md",
+        "specs/manifest.json"
+      ],
+      "sign_of_success": "ecommerce, professional-services, and publisher playbooks map to their own sections and every cited URL has an evidence record."
     }
   ],
   "chain_runbook": "specs/CHAIN.md"

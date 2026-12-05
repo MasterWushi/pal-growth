@@ -19,7 +19,7 @@ Diagnose SEO, GEO, CRO, competitor, AI-visibility, and off-site opportunities ac
 
 ## Step 1: Prerequisites (Read Context & Prevent Duplicates)
 
-0. **Business profile & playbook gate:** Follow the **Business profile rule** in the `pal-growth` block in `CLAUDE.md`. Read `.palsync/growth-profile.json`; if missing, ask the owner once for business type, sales motion, primary conversion, and market, write the file, and continue (**HARD STOP** if the owner does not answer). Then read **only** the matching `## <playbook>` section of `.agents/growth-templates/PLAYBOOKS.md` (`generic` if no type-specific evidence yet; tell the owner).
+0. **Business profile & playbook gate:** Follow the **Business profile rule** in the `pal-growth` block in `CLAUDE.md`. Read `.palsync/growth-profile.json`; if missing, ask the owner once for business type, sales motion, primary conversion, and market, write the file, and continue (**HARD STOP** if the owner does not answer). Then read **only** the matching `## <playbook>` section of `.agents/growth-templates/PLAYBOOKS.md` (`b2b-saas`, `local-service`, `ecommerce`, `professional-services`, `publisher`; `other` -> `generic`, and tell the owner no type-specific evidence exists yet).
 1. Read `STRATEGY.md` (and `.palsync/growth-data/` GSC summaries when computing site CTR).
    - **HARD STOP if missing:** Stop immediately. Say that `STRATEGY.md` is missing and that `seo-direction` makes it (or `growth-init` on a first setup).
    - **HARD STOP (profile stamp):** Compare `STRATEGY.md -> Profile confirmedAt` with `confirmedAt` in `.palsync/growth-profile.json`. If the stamp is missing or differs, stop. Tell the owner that `STRATEGY.md` predates the current profile and to run `seo-direction` first.
@@ -36,7 +36,7 @@ Diagnose SEO, GEO, CRO, competitor, AI-visibility, and off-site opportunities ac
 
 Support any of these 4 invocation scopes (default to `site-wide` if unspecified):
 
-1. `site-wide` — Audit in the matching `PLAYBOOKS.md` **Order of work** (`b2b-saas`: confirmed CRO breakage and AI crawler access -> homepage/pricing/demo-trial path -> BOFU pages -> off-site -> guides; `local-service`: confirmed CRO breakage -> GBP/reviews alignment -> dedicated service/geo pages -> links; `generic`: confirmed CRO breakage -> `primaryConversion` pages).
+1. `site-wide` — Audit in the matching `PLAYBOOKS.md` **Order of work** (`b2b-saas`: confirmed CRO breakage and AI crawler access -> homepage/pricing/demo-trial path -> BOFU pages -> off-site -> guides; `local-service`: confirmed CRO breakage -> GBP/reviews alignment -> dedicated service/geo pages -> links; `ecommerce`: confirmed cart/checkout breakage -> category/listing pages before product pages -> buying guides; `professional-services`: confirmed lead-response/form breakage -> service and location pages -> content; `publisher`: Discover eligibility and article/topic coverage -> subscription path -> article/topic hubs; `other`: confirmed CRO breakage -> `primaryConversion` pages).
 2. `template:<name>` — Focus on a shared PalBuilder template/archetype (e.g., `template:service`, `template:compare`) and its shared fragments/CSS.
 3. `url:<path>` — Deep-dive a single Tier 1 or Tier 2 URL.
 4. `new-pages` — Evaluate P1/P2 entries from `STRATEGY.md -> New Page Backlog` for `new-page` proposals.

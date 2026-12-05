@@ -68,7 +68,7 @@ Running `bin/install.sh` from the root of a target `palsync` workspace installs 
    - `STRATEGY.template.md` — structured `STRATEGY.md` layout (tiers, `Keyword Universe`, `Do-Not-Chase`, competitor gaps, internal links, backlog, `Decision Log`, `Off-Site & AI Visibility`).
    - `PROPOSAL.template.md` — atomic proposal format with `Score`, `Success Metric`, `Forecast`, `Baseline`, `Measure After`, `Published`, `Verification Receipt`, and `Measurement`.
    - `BLUEPRINTS.md` — 7 locked `new-page` blueprints (`landing-service`, `comparison`, `guide-aeo`, `alternatives`, `integration`, `use-case`, `pricing`) + 5-step Mechanical Wiring Checklist.
-   - `PLAYBOOKS.md` — cited evidence playbooks per business type (`b2b-saas`, `local-service`, `generic`).
+   - `PLAYBOOKS.md` — cited evidence playbooks per business type (`b2b-saas`, `local-service`, `ecommerce`, `professional-services`, `publisher`, and `generic` for `other`).
 5. **`CLAUDE.md` managed block**:
    - Idempotently injects or updates the `<!-- pal-growth:start -->` ... `<!-- pal-growth:end -->` rules block without disturbing existing repository instructions.
 6. **`proposals/` directory**:
@@ -141,8 +141,11 @@ flowchart TD
   S0b --> PB{"businessType"}
   PB -->|"b2b-saas"| PBS["b2b-saas playbook"]
   PB -->|"local-service"| PBL["local-service playbook"]
-  PB -->|"all other types"| PBG["generic playbook"]
-  PBS & PBL & PBG --> S1["Step 1: product-marketing<br/>.agents/product-marketing.md"]
+  PB -->|"ecommerce"| PBE["ecommerce playbook"]
+  PB -->|"professional-services"| PBP["professional-services playbook"]
+  PB -->|"publisher"| PBU["publisher playbook"]
+  PB -->|"other"| PBG["generic playbook"]
+  PBS & PBL & PBE & PBP & PBU & PBG --> S1["Step 1: product-marketing<br/>.agents/product-marketing.md"]
   S1 --> C1{{"Checkpoint 1: owner confirms<br/>pricing, proof, market"}}
   C1 --> S2["Step 2: /impeccable init or document<br/>PRODUCT.md and DESIGN.md"]
   S2 --> S3["Step 3: competitor-profiling<br/>dated competitor dossiers"]
@@ -159,7 +162,7 @@ What `/growth-init` does, in order:
 1. **Step 0 — Preflight:** Confirms the `pal_*` and `audithelm_*` MCP tools (runs `audithelm-init` if AuditHelm is not linked), gets the client id, and checks Search Console with `audithelm_striking_distance` `{"minImpressions":0,"minPos":0,"maxPos":100}`. It checks for `audithelm_keyword_ideas`/`audithelm_keyword_metrics`, states the monthly keyword spend cap, and warns if the workspace has no `.git`.
    - **Human step (Search Console):** if the check returns no rows, `/growth-init` stops. Connect Search Console for this client in the AuditHelm UI, then run `/growth-init` again.
 2. **Step 0b — Business profile (`.palsync/growth-profile.json`):** Asks one grouped question for `businessType` (`b2b-saas`, `local-service`, `ecommerce`, `professional-services`, `publisher`, `other`), `salesMotion`, `primaryConversion`, `market` (`level` + `value`), and optional `dealSize`, writes `.palsync/growth-profile.json`, and tells you to commit it.
-   - **Playbook mapping:** `b2b-saas` and `local-service` load their evidence-backed sections in `.agents/growth-templates/PLAYBOOKS.md`. All other business types load `generic` (no type-specific evidence yet; the skill tells the owner).
+   - **Playbook mapping:** `b2b-saas`, `local-service`, `ecommerce`, `professional-services`, and `publisher` load their evidence-backed sections in `.agents/growth-templates/PLAYBOOKS.md`. `other` loads `generic` (no type-specific evidence yet; the skill tells the owner).
 3. **Step 1 — Product-marketing context (`product-marketing`):** Writes `.agents/product-marketing.md` with ICP, offers, pricing, verified proof points, Voice-of-Customer (VoC) objections, and the competitor list (plus services and service areas for `local-service`, or products, ICP, and market otherwise).
    - **Human checkpoint 1:** you confirm pricing, proof, and market or service areas.
 4. **Step 2 — Brand & design context (`/impeccable init` or `/impeccable document`):** Writes `PRODUCT.md` and `DESIGN.md` with brand tone, visual tokens, and component patterns only (no pricing, offers, or rival claims).

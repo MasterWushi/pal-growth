@@ -22,7 +22,7 @@ Keep each context file strictly within its scope to prevent drift:
 - `.agents/product-marketing.md`: ICP, offers, pricing, verified proof points, Voice-of-Customer (VoC) objections, competitor list, and `## Tested Learnings`.
 - `.agents/competitors/<slug>.md`: Dated competitor dossiers with source URLs. Dossiers must be `<90` days old before drafting or updating comparison pages.
 - `STRATEGY.md`: Site Template Map & 80/20 Tiers, `Do-Not-Chase` query list, Competitor Landscape & Exploitable Gaps, Priority Existing Pages & Templates (1 primary cluster per URL), Cannibalization & Internal Linking Fixes, New Page Backlog, Decision Log, and the `Profile confirmedAt` stamp. When the profile `confirmedAt` is newer, `seo-direction` re-scores Business Relevance for all clusters, including `do-not-chase` rows (free; no paid calls for them).
-- **Business profile rule:** Before any recommendation, read `.palsync/growth-profile.json`. If it is missing, ask the owner once for business type, sales motion, primary conversion, and market, write the file, and continue. The owner can change it at any time; re-read it on each run. Load only the matching section of `.agents/growth-templates/PLAYBOOKS.md`.
+- **Business profile rule:** Before any recommendation, read `.palsync/growth-profile.json`. If it is missing, ask the owner once for business type, sales motion, primary conversion, and market, write the file, and continue. The owner can change it at any time; re-read it on each run. Load only the matching section of `.agents/growth-templates/PLAYBOOKS.md` (`b2b-saas`, `local-service`, `ecommerce`, `professional-services`, `publisher`; `other` -> `generic`).
 
 **Telemetry & Analytics Ground Truth:**
 

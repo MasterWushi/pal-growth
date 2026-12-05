@@ -1,6 +1,6 @@
 # Evidence Record v3 (recorded 2026-12-05)
 
-Source material for specs 16–26. Playbooks, scores, and rules in v3 must trace to a line here. Copy numbers exactly. Cite only these URLs. Full briefs (local paths, not shipped):
+Source material for specs 16–26 and 30. Playbooks, scores, and rules in v3 must trace to a line here. Copy numbers exactly. Cite only these URLs. Full briefs (local paths, not shipped):
 
 - `~/.cache/web-research-mcp/briefs/20261205-211839-what-are-the-most-important-google-682af2.md` (local SEO, Google guidance, prioritization, AI citations)
 - `~/.cache/web-research-mcp/briefs/20261205-211854-what-do-evidence-based-cro-practitioners-d020a0.md` (CRO, low traffic)
@@ -68,9 +68,48 @@ Evidence: the 4 skills, the templates, `specs/AUDITHELM_CONTRACT.md`, palsync `s
 - Low traffic: A/B tests need roughly 500 conversions per month (rule of thumb). Fix confirmed breakage first (forms that do not deliver need no test). Use dated before/after comparisons, one change at a time. — https://mouseflow.com/blog/cro-for-low-website-traffic-7-tactics-for-optimizing-without-a-b-testing/, https://iuntsevich.cz/en/blog/website-ab-testing-low-traffic
 - "Follow best practices" is a CRO myth when it replaces evidence. — https://cxl.com/blog/conversion-optimization-myths
 - **No evidence found:** time from change to ranking effect; GSC comparison window length. v3 defaults (28-day windows, first check ≥ 28 days after publish) are owner-adjustable assumptions, not research findings.
-- **No research done yet:** ecommerce, publisher, professional-services playbooks. v3 ships a generic fallback for them.
+- **Playbooks:** ecommerce, professional-services, and publisher evidence is recorded in section F.
 
 ## E. External requests (not pal-growth work)
 
 - AuditHelm owner: raise or make configurable the GSC caps (25 queries, 25 pages, 100 query/page pairs) and add a date-range input to `audithelm_striking_distance`.
 - Owner: the first-party analytics source is in development. When it exists, record its contract in `specs/ANALYTICS_CONTRACT.md` (tool names, metrics, date ranges) so spec 27 can run.
+
+## F. Playbooks for ecommerce, professional-services, and publisher (fetched 2026-12-05)
+
+Evidence for `templates/PLAYBOOKS.md` sections `## ecommerce`, `## professional-services`, and `## publisher`. Every claim and quote below was read in fetched page text on 2026-12-05. Agency guides and single-firm case studies are thinner evidence than controlled tests.
+
+### ecommerce
+
+- Average documented cart abandonment is 70.22% across 50 studies; better checkout design is estimated to lift conversion 35.26%. Quote: "conversion lift possible via checkout UX 35.26%" — https://baymard.com/lists/cart-abandonment-rate (fetched 2026-12-05)
+- Across 100 stores the median shelf ratio was about two category clicks for every product click; the typical store had nine product pages for every category page. Quote: "the median shelf ratio was roughly 2:1 — about two category clicks for every product click" — https://searchengineland.com/category-vs-product-pages-which-does-google-favor-498122 (fetched 2026-12-05)
+- On page one of 32,794 product-search results, category/listing pages were more than half and product pages under 5%; about 7 in 10 US product searches put a category page at #1. Quote: "more than half and product pages under 5%" — https://www.suffdigital.com/resources/data-studies/category-vs-product-page-rankings (fetched 2026-12-05)
+- Organic is 23.56% of ecommerce traffic (Similarweb 2025); no reliable universal statistic shows PLPs receive a fixed percentage more traffic than PDPs; filter combinations can split indexing signals across duplicate pages. Quote: "create a near-infinite URL space, split indexing signals across duplicate pages" — https://seosherpa.com/ecommerce-seo-statistics (fetched 2026-12-05)
+- Correct GTINs gave retailers a 20% increase in clicks on average. Quote: "a 20% increase in clicks on average" — https://support.google.com/merchants/answer/7380908 (fetched 2026-12-05)
+- Reviews raised conversion 190% on lower-priced and 380% on higher-priced products; purchase likelihood peaks at ratings in the 4.0–4.7 range. Quote: "peaks at ratings in the 4.0 – 4.7 range" — https://spiegel.medill.northwestern.edu/how-online-reviews-influence-sales (fetched 2026-12-05)
+- Guides earned 61.9% of citations from 30.2% of cited pages, product pages 6.4% from 25.1%; guides averaged 12.4 citing responses per page vs 1.5 for products. Quote: "12.4 citing responses" — https://www.thehoth.com/blog/ecommerce-ai-citation-report (fetched 2026-12-05)
+- 52% of desktop, 62% of mobile, and 64% of app sites have mediocre or worse product-page UX; 81% do not show price per unit. Quote: "mediocre or worse" — https://baymard.com/research-articles/current-state-ecommerce-product-page-ux (fetched 2026-12-05)
+- Organic revenue should be reported by landing-page type (category, product, blog, other). Quote: "We break this down by landing page type (category, product, blog, other)" — https://ecomseo.co/blog/ecommerce-seo (fetched 2026-12-05)
+
+### professional-services
+
+- Average response to an inbound professional-services lead is 45 hours and only 22% reply within five minutes; consulting is 52 hours and 18%. Quote: "22% reply within five minutes" — https://www.octoagency.io/blog/professional-services-demo-request-statistics (fetched 2026-12-05)
+- 51.9% had ruled out a referred firm before speaking to it. Quote: "ruled out a referred firm before speaking to it" — https://www.octoagency.io/blog/professional-services-demo-request-statistics (fetched 2026-12-05)
+- 67% of 1,000 law firms did not reply to an emailed enquiry (Clio 2024 Legal Trends); 52.6% of professional-services conversions are calls (56.3% legal). Quote: "67% of 1,000 law firms did not reply to an emailed enquiry" — https://www.octoagency.io/blog/professional-services-website-conversion-rate-statistics (fetched 2026-12-05)
+- Six service pages produced 766 tracked leads worth an estimated $114,000 over thirteen months. Quote: "766 tracked leads worth an estimated $114,000" — https://www.prontomarketing.com/case-studies/accounting-firm-seo (fetched 2026-12-05)
+- The local pack gets about 44% of clicks vs about 29% organic and appears before organic about 93% of the time. Quote: "Local packs get about 44% of user clicks" — https://lawrank.com/seo-for-lawyers/local-seo/ (fetched 2026-12-05)
+- 48% of clicks go to ads (LSA + PPC). Quote: "a whopping 48% (LSA + PPC) of clicks going to ads" — https://jurisdigital.com/research/click-study-google-local-service-ads-lawyers/ (fetched 2026-12-05)
+- Organic still wins long-tail practice questions. Quote: "long-tail practice questions" — https://www.ilawyermarketing.com/click-test-study-lsa-local-pack-organic-google-serps (fetched 2026-12-05)
+- 52% of decision-makers prefer buying digitally vs 27% who prefer human contact. Quote: "52% of decision-makers in the professional services sector prefer the speed and convenience of buying digitally" — https://www.b2binternational.com/wp-content/uploads/2025/02/What-Marketers-in-the-Professional-Services-Sector-Need-to-Know-to-Win-in-2025-Final.pdf (fetched 2026-12-05)
+- Firm-owned pages supply 55.84% of citations across 13,835 AI answers (Aug–Nov 2026); focused 1–4 market specialists win 41.4% of #1 spots vs 17.2% for 20+ market giants. Quote: "55.84% of citations" — https://parse.gl/blog/ai-visibility-for-professional-services (fetched 2026-12-05)
+
+### publisher
+
+- Discover drives 67.51% of Google mobile traffic to news publishers (2023 37% -> 2024 60% -> late 2025 67.51%, NewzDash >400 publishers). Quote: "67.51% of Google mobile traffic" — https://www.instantpress.co/blog/google-discover-statistics-2026 (fetched 2026-12-05)
+- Chartbeat reports 68% of Google traffic across about 2,000 sites. Quote: "68% of Google traffic" — https://pressgazette.co.uk/comment-analysis/google-discover-traffic-news-websites-2025 (fetched 2026-12-05)
+- Google is 25% of publisher traffic (17% Discover, 8% search); direct traffic declined from a 23% share to a 20% share. Quote: "Direct traffic declined from a 23% share ... to a 20% share" — https://digiday.com/media/referral-traffic-from-google-discover-increases-in-2024-amid-the-steady-decline-of-referrals-from-social/ (fetched 2026-12-05)
+- Publishers do not submit sites to News; Google discovers news content through Search technologies. Quote: "Publishers don't need to submit their site to be eligible ... Google algorithmically discovers news content through Search technologies" — https://support.google.com/news/publisher-center/answer/9606634 (fetched 2026-12-05)
+- Discover requires no special tags or structured data. Quote: "no special tags or structured data are required" — https://developers.google.com/search/docs/appearance/google-discover (fetched 2026-12-05)
+- Crawl-to-referral ratios range from Anthropic's 70,900:1 to Mistral's 0.1:1 (June 2025). Quote: "the ratios range from Anthropic's 70,900:1 down to Mistral's 0.1:1" — https://blog.cloudflare.com/ai-search-crawl-refer-ratio-on-radar (fetched 2026-12-05)
+- Median offer exposure is 16.3% and median conversion 0.20% (US 0.34%, Europe 0.15%, Dec 2024); landing pages convert 2.73%, hard paywalls 0.11%, soft 0.011%, ribbons 0.005%; 65.8% view one page/month; registered users are 30x more likely to subscribe. Quote: "30x" — https://nynewspapers.com/wp-content/uploads/2025/04/Mar2025_NYPA_Benchmarks_Belyus.pdf (fetched 2026-12-05)
+- 52% of monthly subscribers remain at 4 months, 24% in Europe at 13 months, and about 68% of annual subscribers remain; report revenue per 1,000 uniques. Quote: "52% of monthly subscribers remain at 4 months" — https://piano.io/marketing/content/subscription-performance-benchmarks-2024 (fetched 2026-12-05)

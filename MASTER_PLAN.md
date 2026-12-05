@@ -34,7 +34,7 @@ Build a standalone repository named `pal-growth` that installs an SEO, CRO, comp
   - `.agents/competitors/<slug>.md` (`competitor-profiling` + `web-research-mcp`): dated rival dossiers with source URLs (must be <90 days old before drafting comparison pages).
   - `STRATEGY.md` (`seo-direction`): template map, 80/20 tiers, Do-Not-Chase query list, competitor gaps, cannibalization/internal links, new-page backlog, Off-Site & AI Visibility, and Decision Log.
   - `.palsync/growth-profile.json`: confirmed business profile (`businessType`, `salesMotion`, `primaryConversion`, `market`, `dealSize`).
-  - `.agents/growth-templates/PLAYBOOKS.md`: evidence-backed rules per business type (`b2b-saas`, `local-service`, `generic`).
+  - `.agents/growth-templates/PLAYBOOKS.md`: evidence-backed rules per business type (`b2b-saas`, `local-service`, `ecommerce`, `professional-services`, `publisher`, `generic` for `other`).
   - `.palsync/growth-data/`: raw AuditHelm / SERP tool JSON output (keep bulk payloads out of chat context).
   - `.palsync/growth-runs/`: no-clobber snapshots of protected values (`NNN-protected.json`), pre-change backups (`NNN-before/`), and Lighthouse baselines (`NNN-lighthouse-before.json`) created by `growth-execute`.
 
@@ -44,7 +44,7 @@ Build a standalone repository named `pal-growth` that installs an SEO, CRO, comp
 
 v3 (`specs/CHAIN_V3.md`, specs 16–26) realigns `pal-growth` on the evidence recorded in [`specs/EVIDENCE_V3.md`](specs/EVIDENCE_V3.md):
 
-1. **Business profile gate:** `.palsync/growth-profile.json` is confirmed before any recommendation; skills load only the matching section of `templates/PLAYBOOKS.md` (`b2b-saas`, `local-service`, or `generic`).
+1. **Business profile gate:** `.palsync/growth-profile.json` is confirmed before any recommendation; skills load only the matching section of `templates/PLAYBOOKS.md` (`b2b-saas`, `local-service`, `ecommerce`, `professional-services`, `publisher`; `other` -> `generic`).
 2. **Evidence-backed prioritization & SaaS BOFU blueprints:** Adds `alternatives`, `integration`, `use-case`, and `pricing` blueprints alongside `landing-service`, `comparison`, and `guide-aeo`; ranks work by `Impact × Confidence ÷ Effort`, scored Business Relevance rubric, and forecast/baseline metrics.
 3. **Use pulled data & keep context small:** Uses `audithelm_dataforseo` AI visibility and `audithelm_page_facts`, removes unused queries, saves bulk payloads under `.palsync/growth-data/`, and checkpoints long runs.
 4. **Closed-loop measurement:** Adds `cro-update` and `off-site` proposal types and the `growth-measure` skill (`PUBLISHED` / `OWNER_DONE` -> `MEASURED`) so `## Tested Learnings` records measured outcomes only.
@@ -266,7 +266,7 @@ First-run onboarding in one command (`/growth-init`). It runs the onboarding ste
 
 ### 3.11 `templates/PLAYBOOKS.md`
 
-Evidence-backed playbooks per business type (`## b2b-saas`, `## local-service`, `## generic`), kept concise (<150 lines) with cited sources and evidence-quality caveats from `specs/EVIDENCE_V3.md`. Skills read only the section matching `.palsync/growth-profile.json`.
+Evidence-backed playbooks per business type (`## b2b-saas`, `## local-service`, `## ecommerce`, `## professional-services`, `## publisher`, `## generic` for `other`), kept concise (<150 lines) with cited sources and evidence-quality caveats from `specs/EVIDENCE_V3.md`. Skills read only the section matching `.palsync/growth-profile.json`.
 
 ### 3.12 `skills/growth-measure/SKILL.md`
 

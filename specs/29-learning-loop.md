@@ -103,7 +103,7 @@ import json
 m = json.load(open("specs/manifest.json"))
 ids = [s["id"] for s in m["specs"]]
 assert "29-learning-loop" in ids, "spec 29 missing"
-assert m["execution_order"][-1] == "29-learning-loop", "execution_order"
+assert "29-learning-loop" in m["execution_order"], "execution_order"
 by_id = {s["id"]: s["status"] for s in m["specs"]}
 assert by_id["27-first-party-analytics"] == "pending", "27 must stay pending"
 assert by_id["28-proposal-safety"] == "passed", "28 not passed"

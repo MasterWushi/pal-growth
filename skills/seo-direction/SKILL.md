@@ -27,7 +27,7 @@ Establish the site-wide SEO and growth strategy in `STRATEGY.md` before running 
    - Source order: (1) owner-named competitors from sales calls and lost deals (for `b2b-saas` and `professional-services`, ask once if `.agents/product-marketing.md` has none), (2) `competitors_domain` overlap from `audithelm_dataforseo`, (3) SERP overlap from Step 6.
    - Flag missing competitors or dossiers **`>90` days old** (`STALE (>90d)`); `comparison` / `alternatives` pages require `<90d` dossiers (`competitor-profiling` + `web-research-mcp`).
 3. Read existing `STRATEGY.md` (and `STRATEGY.draft.md` if resuming an interrupted run) so prior `Decision Log` entries and completed checkpoints are preserved; resume from the last written section.
-4. **Playbook first:** After Steps 1.0–1.3, read **only** the matching `## <playbook>` section of `.agents/growth-templates/PLAYBOOKS.md` (`b2b-saas` -> `b2b-saas`; `local-service` -> `local-service`; all other types -> `generic`, and tell the owner no type-specific evidence exists yet). Steps 3–7 follow its **Order of work**, **Tier 1 pages**, **Keyword rules**, and **Off-site levers**.
+4. **Playbook first:** After Steps 1.0–1.3, read **only** the matching `## <playbook>` section of `.agents/growth-templates/PLAYBOOKS.md` (`b2b-saas` -> `b2b-saas`; `local-service` -> `local-service`; `ecommerce` -> `ecommerce`; `professional-services` -> `professional-services`; `publisher` -> `publisher`; `other` -> `generic`, and tell the owner no type-specific evidence exists yet). Steps 3–7 follow its **Order of work**, **Tier 1 pages**, **Keyword rules**, and **Off-site levers**.
 
 ---
 
@@ -107,7 +107,7 @@ Never make paid calls for `do-not-chase` rows. Report the calls skipped and the 
 
 Group crawled URLs (`audithelm_crawl_pages`) by PalBuilder template/archetype and assign 80/20 tiers using **`PLAYBOOKS.md -> <playbook> -> Tier 1 pages` and `Page types and blueprints`**:
 
-- **Tier 1 (Max 5–10 Money Pages):** Core commercial and conversion pages per the playbook (`b2b-saas`: product, pricing, and the 5 BOFU types — comparisons, alternatives, integrations, use-case, pricing-adjacent; `local-service`: dedicated service and service-area pages; `generic`: pages tied directly to `primaryConversion`). Full SEO + Copy + `/impeccable layout` + steering + `polish`.
+- **Tier 1 (Max 5–10 Money Pages):** Core commercial and conversion pages per the playbook (`b2b-saas`: product, pricing, and the 5 BOFU types — comparisons, alternatives, integrations, use-case, pricing-adjacent; `local-service`: dedicated service and service-area pages; `ecommerce`: category/listing pages, then product pages, then buying guides; `professional-services`: practice/service and office/location pages plus partner bios; `publisher`: articles, topic/section hubs, and the subscription landing page; `other`: pages tied directly to `primaryConversion`). Full SEO + Copy + `/impeccable layout` + steering + `polish`.
 - **Tier 2 (Supporting Pages):** Secondary commercial, workflow, or supporting pages per the playbook. SEO + Copy + `/impeccable normalize` + `polish`.
 - **Tier 3 (Long-Tail & Guides/Blog):** Informational and AEO pages (`guide-aeo`). Template-level fixes + `seo-autofix`.
 

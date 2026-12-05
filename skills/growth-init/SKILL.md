@@ -71,7 +71,7 @@ State file format (`.palsync/growth-init.md`):
    ```json
    {"version":1,"businessType":"b2b-saas","salesMotion":"sales-led","primaryConversion":"book-demo","market":{"level":"country","value":"United States"},"dealSize":"unknown","confirmedAt":"YYYY-MM-DD"}
    ```
-4. If `businessType` is neither `b2b-saas` nor `local-service`, tell the owner it maps to the `generic` playbook (no type-specific evidence yet).
+4. If `businessType` is `other`, tell the owner it maps to the `generic` playbook (no type-specific evidence yet). The other values map to their own `PLAYBOOKS.md` sections.
 5. Record the Step 0b row in `.palsync/growth-init.md`.
 
 ---
