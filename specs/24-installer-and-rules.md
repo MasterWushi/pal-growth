@@ -2,7 +2,7 @@
 
 ```yaml
 id: "24-installer-and-rules"
-status: "pending"
+status: "passed"
 depends_on:
   - "23-growth-measure-skill"
 estimated_steps: 7

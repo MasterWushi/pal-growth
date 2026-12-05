@@ -12,10 +12,10 @@ This repo has no build step, no runtime code, and no package manifest. It ships 
 
 ## Repo Layout
 
-**Shipped deliverables (exactly 10 files):** `README.md`, `bin/install.sh` (`0755`), `skills/{seo-direction,growth-propose,growth-execute,growth-init}/SKILL.md`, and `templates/{CLAUDE.growth.md,STRATEGY.template.md,PROPOSAL.template.md,BLUEPRINTS.md}`. Do not add shipped files without updating `MASTER_PLAN.md` and the spec 03 verification script.
+**Shipped deliverables (exactly 12 files):** `README.md`, `bin/install.sh` (`0755`), `skills/{seo-direction,growth-propose,growth-execute,growth-init,growth-measure}/SKILL.md`, and `templates/{CLAUDE.growth.md,STRATEGY.template.md,PROPOSAL.template.md,BLUEPRINTS.md,PLAYBOOKS.md}`. Do not add shipped files without updating `MASTER_PLAN.md` and the verification script.
 
 - `bin/install.sh` — idempotent installer, run from the target workspace root. Must stay portable (Linux + macOS, `set -euo pipefail`, `perl -0777` instead of GNU-only `sed -i`).
-- `skills/<name>/SKILL.md` — the 4 custom skills, copied to the target's `.agents/skills/<name>/`.
+- `skills/<name>/SKILL.md` — the 5 custom skills, copied to the target's `.agents/skills/<name>/`.
 - `templates/` — copied to the target's `.agents/growth-templates/`. `templates/CLAUDE.growth.md` is the managed block injected into the **target** workspace's `CLAUDE.md`; it is not this repo's `CLAUDE.md`.
 - `MASTER_PLAN.md` and `specs/MASTER_PLAN.md` — identical copies of the build spec. `specs/manifest.json` references `specs/MASTER_PLAN.md`. Change both together.
 - `specs/NN-*.md` + `specs/manifest.json` — build specs and their status (see Spec Workflow).
@@ -31,7 +31,7 @@ This repo has no build step, no runtime code, and no package manifest. It ships 
 
 ## Spec Workflow
 
-- `specs/manifest.json` sets `execution_order`, `retry_limit: 3`, and per-spec `status` (`passed` / `blocked`) and `attempts`. Each spec file has a matching `status` in its YAML header.
+- `specs/manifest.json` sets `execution_order`, `retry_limit: 3`, and per-spec `status` (`passed` / `blocked`) and `attempts`. Each spec file has a matching `status` in its YAML header. See `specs/CHAIN.md`, `specs/CHAIN_V3.md`, and `specs/EVIDENCE_V3.md` for v3 runbooks and evidence.
 - After 3 failed test-fix attempts, set `"status": "blocked"` and stop with the exact error.
 - Commit each spec as `feat(spec-NN): <summary>`; other changes use plain Conventional Commits.
 
@@ -44,17 +44,20 @@ This repo has no build step, no runtime code, and no package manifest. It ships 
 ## Hard Constraints
 
 - **Zero changes to `palsync`:** Never edit/fork `palsync` code or bundled skills. Reuse `palbuilder-frontend`, `palbuilder-seo`, and deterministic primitives (`audithelm`, `seoLocal`, `seoAudit`, `lighthouse`, `screenshot`, `preview`, `regression`, `completionGate`) untouched. Target-repo overrides live strictly in `CLAUDE.md` (`<!-- pal-growth:start -->` ... `<!-- pal-growth:end -->`).
-- **Telemetry & analytics limits:**
-  - AuditHelm provides GSC (`audithelm_striking_distance` full query list, `audithelm_triage` top 10 + totals), crawl inventory (`audithelm_crawl_pages`, per-URL facts `audithelm_page_facts`), and monthly DataForSEO snapshots (`audithelm_dataforseo`). On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. Use `web-research-mcp` for live SERP/competitor research; never fabricate KD or volume.
-  - Never add analytics tags or tools. If the site already has an analytics tag (for example GA4), do not use its data; AuditHelm and `web-research-mcp` are the only data sources. Never install or reference `ab-testing` or `conversion-tracking`.
+- **Telemetry, profile & analytics limits:**
+  - **Business profile rule:** Before any recommendation, read `.palsync/growth-profile.json`. If it is missing, ask the owner once for business type, sales motion, primary conversion, and market, write the file, and continue. The owner can change it at any time; re-read it on each run. Load only the matching section of `.agents/growth-templates/PLAYBOOKS.md`.
+  - AuditHelm provides GSC (`audithelm_striking_distance` at most 25 top queries, 25 top pages, and 100 query/page pairs per period; not a full list; `audithelm_triage` top 10 + totals), crawl inventory (`audithelm_crawl_pages`, per-URL facts `audithelm_page_facts`), and monthly DataForSEO snapshots (`audithelm_dataforseo`). On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. Use `web-research-mcp` for live SERP/competitor research; never fabricate KD or volume.
+  - **Analytics rule:** Never add analytics or tracking tags or tools. Do not use third-party analytics data (for example GA4). The owner is building a first-party analytics source; use it only after its contract is recorded and the owner has configured it. Until then, measure with AuditHelm GSC, AuditHelm AI visibility data, and self-reported attribution answers the owner supplies, and state the gap. Never install or reference `ab-testing` or `conversion-tracking`.
+  - **Measurement rule:** Every proposal carries a forecast and a success metric. `growth-measure` compares results after publish. `## Tested Learnings` holds only measured verdicts.
 - **No local rendering:** PalBuilder workflows/JEXL evaluate server-side. Visual/perf checks must run:
   `edit -> pal_push` (test instance, not prod) `-> preview / screenshot (1440px, 768px, 390px) / lighthouse`.
-- **2-stage HITL workflow & write lanes:**
-  1. `seo-direction` writes `STRATEGY.md` (tiers, gaps, `Do-Not-Chase` filter).
-  2. `growth-propose` is read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`) and writes atomic `- **Status:** DRAFT` requests to `proposals/NNN-<slug>.md`.
-  3. `growth-execute` runs only on proposals whose `**Status:**` value is `APPROVED` in sequential **SEO -> Copy -> Design** lanes (No-Clobber rule), verifies on the test instance, and records `- **Status:** SHIPPED_TEST`.
+- **HITL workflow & write lanes (v3 lifecycle: `DRAFT` -> `APPROVED` -> `SHIPPED_TEST` -> `PUBLISHED` -> `MEASURED`; `off-site`: `DRAFT` -> `APPROVED` -> `OWNER_DONE` -> `MEASURED`):**
+  1. `seo-direction` writes `STRATEGY.md` (tiers from `PLAYBOOKS.md`, gaps, `Do-Not-Chase` filter, off-site & AI visibility).
+  2. `growth-propose` is read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`) and writes scored, forecasted atomic `- **Status:** DRAFT` requests to `proposals/NNN-<slug>.md`.
+  3. `growth-execute` runs only on on-site proposals whose `**Status:**` value is `APPROVED` (never `off-site`) in sequential **SEO -> Copy -> Design** lanes (No-Clobber rule), verifies on the test instance, and records `- **Status:** SHIPPED_TEST`.
+  4. `growth-measure` checks `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` proposals after `Measure After` (default 28 days), assigns `win` / `neutral` / `loss` / `inconclusive`, sets `- **Status:** MEASURED`, and writes confirmed wins/losses to `## Tested Learnings`.
 - **3-level scaling & pruned skills:** Scale via Level 1 (design system), Level 2 (templates via impact context), and Level 3 (80/20 Tier 1–3 URLs). `bin/install.sh` installs `impeccable` (pruning `live*`, `generate*`, `craft*`, `*native*` refs and `routing.md` lines) and 6 `coreyhaines31/marketingskills` skills (`product-marketing`, `cro`, `copywriting`, `copy-editing`, `competitor-profiling`, `competitors`).
-- **Context boundaries (anti-drift):** `PRODUCT.md`/`DESIGN.md` (tokens/patterns/tone only) · `.agents/product-marketing.md` (ICP, pricing, proof, VoC, `## Tested Learnings`) · `.agents/competitors/<slug>.md` (dated dossiers, `<90d` before comparisons) · `STRATEGY.md` (tiers, `Do-Not-Chase`, gaps, cannibalization, backlog, `Decision Log`).
+- **Context boundaries (anti-drift):** `PRODUCT.md`/`DESIGN.md` (tokens/patterns/tone only) · `.agents/product-marketing.md` (ICP, pricing, proof, VoC, `## Tested Learnings` from measured outcomes only) · `.agents/competitors/<slug>.md` (dated dossiers, `<90d` before comparisons) · `STRATEGY.md` (tiers, `Do-Not-Chase`, gaps, cannibalization, backlog, `Decision Log`) · `.palsync/growth-profile.json` (business profile) · `PLAYBOOKS.md` (evidence per business type) · `.palsync/growth-data/` (raw tool output) · `.palsync/growth-runs/` (no-clobber snapshots).
 
 ---
 
