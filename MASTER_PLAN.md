@@ -20,7 +20,7 @@ Build a standalone repository named `pal-growth` that installs an SEO, CRO, comp
 - **Measurement rule:** Every proposal carries a forecast and a success metric. `growth-measure` compares results after publish. `## Tested Learnings` holds only measured verdicts.
 - **Human-in-the-Loop CRM Project Tracker Workflow (v3 lifecycle: `DRAFT` -> `APPROVED` -> `SHIPPED_TEST` -> `PUBLISHED` -> `MEASURED`; `off-site`: `DRAFT` -> `APPROVED` -> `OWNER_DONE` -> `MEASURED`):**
   - **Stage 1 (`growth-propose`):** Strictly read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`). Discovers issues and writes one atomic, scored, forecasted feature request per file in `proposals/NNN-<slug>.md` (`- **Status:** DRAFT`) formatted to copy-paste into a CRM Project Tracker.
-  - **Stage 2 (`growth-execute`):** Executes only a single on-site proposal whose `**Status:**` value is `APPROVED` (skips `off-site` proposals) and snapshots modified files into `.palsync/growth-runs/`.
+  - **Stage 2 (`growth-execute`):** Executes only a single on-site proposal whose `**Status:**` value is `APPROVED` (skips `off-site` proposals) and snapshots protected values into `.palsync/growth-runs/NNN-protected.json` after Pass A and Pass B.
   - **Stage 3/4 (`growth-measure`):** Compares live results after `Measure After` (default 28 days) against `Forecast` and `Baseline`, assigns `win` / `neutral` / `loss` / `inconclusive`, sets `- **Status:** MEASURED`, and updates `## Tested Learnings` on confirmed wins/losses only.
 - **Multi-Page Scaling (3-Level Agency Model):**
   - **Level 1 (Site & Design System):** `DESIGN.md`, global CSS, shared layout fragments, extracted component patterns (`/impeccable extract`).
@@ -35,7 +35,7 @@ Build a standalone repository named `pal-growth` that installs an SEO, CRO, comp
   - `.palsync/growth-profile.json`: confirmed business profile (`businessType`, `salesMotion`, `primaryConversion`, `market`, `dealSize`).
   - `.agents/growth-templates/PLAYBOOKS.md`: evidence-backed rules per business type (`b2b-saas`, `local-service`, `generic`).
   - `.palsync/growth-data/`: raw AuditHelm / SERP tool JSON output (keep bulk payloads out of chat context).
-  - `.palsync/growth-runs/`: pre-edit no-clobber snapshots created by `growth-execute`.
+  - `.palsync/growth-runs/`: no-clobber snapshots of protected values (`NNN-protected.json`) created by `growth-execute` before Pass C.
 
 ---
 
@@ -142,7 +142,7 @@ Must instruct the agent to:
 YAML frontmatter:
 
 - `name: growth-propose`
-- `description: Stage 1 (Read-Only) discovery and CRM Project Tracker proposal generator. Diagnoses SEO, CRO, competitor, and design opportunities filtered by STRATEGY.md and outputs one atomic feature request per issue in proposals/NNN-slug.md. Never edits site code.`
+- `description: Stage 1 (Read-Only) discovery and CRM Project Tracker proposal generator. Diagnoses SEO, CRO, competitor, AI-visibility, and off-site opportunities guided by PLAYBOOKS.md and STRATEGY.md, scores and forecasts each proposal, and outputs one atomic request per issue in proposals/NNN-slug.md. Never edits site code.`
 
 Must instruct the agent to:
 
@@ -156,18 +156,18 @@ Must instruct the agent to:
    - Impact check via `palsync impact context` for shared fragment/CSS proposals.
 4. **Atomic Granularity:** One problem and one reviewer decision per file: one root cause + one change the reviewer can approve or reject on its own. Score every proposal (`Impact × Confidence ÷ Effort`) and include `Success Metric`, `Forecast`, `Baseline`, and `Measure After`. One proposal can touch many pages when one root cause causes the problem on all of them. Split when root cause, lane (SEO / Copy / Design), verification method, or a blocking owner decision differs. Technical defects (H1 count, canonical, meta, schema, redirects, sitemap) are always their own `tech-seo` or `template-update` proposal; `tier1-page-optimize` and `tier2-page-refresh` hold only content/design work for one keyword cluster from `STRATEGY.md -> Keyword Universe`. Before writing, search open (`DRAFT`, `APPROVED`, `SHIPPED_TEST`, `PUBLISHED`, `OWNER_DONE`) proposals for the same scoped files and defect; extend or link with `Depends on:`, never duplicate. A part that waits on an owner fact is its own proposal with `Owner decision needed:` filled in. Include the MLC worked example in the skill. Valid types: `template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page` (using `.agents/growth-templates/BLUEPRINTS.md`; requires <90-day competitor dossier for comparison/alternatives), `tech-seo`, `cro-update`, `off-site`.
 5. **Evidence Discipline:** Every metric, proof point, or rival claim must cite its source (AuditHelm GSC, `web-research-mcp` URL, or `.agents/product-marketing.md`). Never invent testimonials, numbers, or pricing.
-6. **Output Contract:** Write `proposals/NNN-<slug>.md` using `.agents/growth-templates/PROPOSAL.template.md` (`- **Status:** DRAFT`) and reply in this order: the priority-sorted index with file links, then the `Owner decision needed` questions, then the reminder to flip approved items to `APPROVED` (type `APPROVED` as the `**Status:**` value). Never ask an owner question before the index is shown.
+6. **Output Contract:** Write `proposals/NNN-<slug>.md` using `.agents/growth-templates/PROPOSAL.template.md` (`- **Status:** DRAFT`) and reply in this order: the score-sorted index with file links, then the `Owner decision needed` questions, then the reminder to flip approved items to `APPROVED` (type `APPROVED` as the `**Status:**` value). Never ask an owner question before the index is shown.
 
 ### 3.4 `skills/growth-execute/SKILL.md`
 
 YAML frontmatter:
 
 - `name: growth-execute`
-- `description: Stage 2 execution runner. Executes a single APPROVED proposal from proposals/NNN-slug.md using sequential SEO -> Copy -> Design lanes on top of palbuilder-frontend, pushes to the PalBuilder test instance, runs deterministic verification gates, and outputs a review receipt.`
+- `description: Stage 2 execution runner. Executes a single APPROVED on-site proposal from proposals/NNN-slug.md using sequential SEO -> Copy -> Design lanes on top of palbuilder-frontend, snapshots protected outputs, pushes to the PalBuilder test instance, runs deterministic verification gates, and records a baseline receipt.`
 
 Must instruct the agent to:
 
-1. **Step 0 — Approval Gate (Hard Stop):** Read target `proposals/NNN-<slug>.md`. Read the value after `**Status:**`, remove backticks, remove a legacy second `Status:` label and a legacy trailing `*( ... )*` note, and trim spaces. Continue only if the value is exactly `APPROVED` and the proposal type is not `off-site` (never execute `off-site` proposals). If `DRAFT`, missing, or anything else, STOP immediately. Snapshot all scoped files into `.palsync/growth-runs/<proposal-id>/` before editing. Load `STRATEGY.md`, `.agents/product-marketing.md`, `PRODUCT.md`, `DESIGN.md`, referenced `.agents/competitors/*.md`, and `palbuilder-frontend` plumbing (`c-tags`, `cpresource`, `browser-js`, `css-conventions.md`). Ignore `ui-replicate` and `anti-slop.md`.
+1. **Step 0 — Approval Gate (Hard Stop):** Read target `proposals/NNN-<slug>.md`. Read the value after `**Status:**`, remove backticks, remove a legacy second `Status:` label and a legacy trailing `*( ... )*` note, and trim spaces. Continue only if the value is exactly `APPROVED` and the proposal type is not `off-site` (never execute `off-site` proposals). If `DRAFT`, missing, or anything else, STOP immediately. After Pass A and after Pass B, write the protected values (`title`, meta description, canonical, `H1`, heading outline, JSON-LD types, approved headline/subhead/CTA text) to `.palsync/growth-runs/NNN-protected.json`. Load `STRATEGY.md`, `.agents/product-marketing.md`, `PRODUCT.md`, `DESIGN.md`, referenced `.agents/competitors/*.md`, and `palbuilder-frontend` plumbing (`c-tags`, `cpresource`, `browser-js`, `css-conventions.md`). Ignore `ui-replicate` and `anti-slop.md`.
 2. **Step 1 — Sequential Implementation Passes (Never Blended):**
    - If `new-page`: clone locked blueprint from `.agents/growth-templates/BLUEPRINTS.md` into `pages/<slug>.html`, wire route in `workflows/` and `pal.json`, add to `sitemap.xml`, and add 2–3 contextual internal links from existing related pages.
    - **Pass A (SEO/GEO):** `palsync` `seo-fix` / `seo-autofix` (`<title>`, meta, canonical, single `<h1>`, heading outline, JSON-LD, GEO answer blocks, internal links; zero Do-Not-Chase queries).
@@ -263,7 +263,7 @@ Evidence-backed playbooks per business type (`## b2b-saas`, `## local-service`, 
 
 Post-publish measurement and learning loop (`/growth-measure`):
 
-1. **Select & Due Check:** Read `.palsync/growth-profile.json`, scan `proposals/*.md` for `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` (asking once for missing `Published:` dates), and filter to proposals where `today >= Published + Measure After` (default 28 days).
+1. **Select & Due Check:** Read `.palsync/growth-profile.json`, scan `proposals/*.md` for `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` (asking once for missing `Published:` dates; for `off-site`, `Published:` holds the date the owner finished), and filter to proposals where `today >= Published + Measure After` (default 28 days).
 2. **Telemetry & Confounders (No Paid Calls):** Collect AuditHelm GSC (verifying `period.start >= Published:` and respecting 25/25/100 caps and late-2025 `&num=100` boundary), AuditHelm AI visibility (`audithelm_dataforseo`), first-party conversions (when configured per `specs/ANALYTICS_CONTRACT.md`; otherwise `no data`), and owner self-reported attribution. Check core updates, overlapping edits, and seasonal swings.
 3. **Verdict & Writeback:** Compare against `Forecast` (`win`, `neutral`, `loss`, `inconclusive`), fill `## Measurement`, update `- **Status:** MEASURED` (or schedule `+28 days` re-check when a data gap may close), log in `STRATEGY.md -> Decision Log`, and append confirmed `win`/`loss` items only to `.agents/product-marketing.md -> ## Tested Learnings`.
 

@@ -116,4 +116,4 @@ Write **one problem and one reviewer decision per proposal file** (`proposals/NN
 2. **Reply order (fixed).** After writing all proposals, reply in this order:
    1. The **Score-sorted index** (ID, Score, Title, Type, Target URL/Cluster, Scope Impact, File Link).
    2. The list of `Owner decision needed` questions, each with its proposal ID (or `none`).
-   3. The approval reminder: review `DRAFT` proposals, flip desired on-site proposals to `- **Status:** APPROVED` before `growth-execute`, and act on approved `off-site` proposals to set `OWNER_DONE`. Never ask an owner question before the index is shown.
+   3. The approval reminder: review `DRAFT` proposals, flip desired on-site proposals to `- **Status:** APPROVED` before `growth-execute`, and act on approved `off-site` proposals, then set `OWNER_DONE` and `Published:` to the finish date. Never ask an owner question before the index is shown.

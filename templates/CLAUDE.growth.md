@@ -44,7 +44,7 @@ All growth changes follow a strict Human-in-the-Loop workflow using `proposals/N
    - Valid `Required Blueprint` values (for `new-page`): `landing-service`, `comparison`, `guide-aeo`, `alternatives`, `integration`, `use-case`, `pricing` (defined in `.agents/growth-templates/BLUEPRINTS.md`).
 2. **Stage 2 (`growth-execute`) — Approved Execution Only:**
    - Only runs on a single proposal whose `**Status:**` value is `APPROVED` (legacy files: ignore a second `Status:` label before the value). Hard-stop immediately if the value is `DRAFT` or anything other than `APPROVED`.
-   - Never runs `off-site` proposals. The owner does that work outside the site and sets `- **Status:** OWNER_DONE`.
+   - Never runs `off-site` proposals. The owner does that work outside the site, then sets `- **Status:** OWNER_DONE` and `- **Published:**` to the finish date.
    - Upon passing all test-instance gates, rewrites the header line as `- **Status:** SHIPPED_TEST` and appends `## Verification Receipt`.
 3. **Stage 3 (`growth-measure`) — Measured Outcomes:**
    - Checks `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` proposals after `Measure After` (default 28 days), assigns `win` / `neutral` / `loss` / `inconclusive`, and sets `- **Status:** MEASURED`.

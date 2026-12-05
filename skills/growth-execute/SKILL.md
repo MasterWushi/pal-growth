@@ -31,7 +31,7 @@ Execute **one** human-approved on-site proposal (`proposals/NNN-<slug>.md`) usin
      4. Legacy files: remove a trailing lifecycle note in the form `*( ... )*`.
      5. Trim spaces.
    - **HARD STOP (Status):** Continue only if the result is exactly `APPROVED`. If the `**Status:**` line is missing, or the value is `DRAFT`, `SHIPPED_TEST`, `OWNER_DONE`, `PUBLISHED`, `MEASURED`, or anything other than `APPROVED`, **STOP immediately** without editing any files (`PUBLISHED` and `MEASURED` stop like `SHIPPED_TEST`).
-   - **HARD STOP (`off-site`):** If `- **Type:**` is `off-site`, **STOP immediately** without editing any files and tell the owner that they perform this work outside the site and set `- **Status:** OWNER_DONE`.
+   - **HARD STOP (`off-site`):** If `- **Type:**` is `off-site`, **STOP immediately** without editing any files and tell the owner that they perform this work outside the site, then set `- **Status:** OWNER_DONE` and `- **Published:** YYYY-MM-DD` (the finish date).
 2. **Profile & Playbook Gate:** Read `.palsync/growth-profile.json` and read **only** the matching `## <playbook>` section of `.agents/growth-templates/PLAYBOOKS.md` for context. Do **not** ask profile questions here; if `.palsync/growth-profile.json` is missing, **STOP immediately** and tell the owner to run `growth-init`.
 3. Confirm the proposal's `Target Keyword Cluster` is NOT in `STRATEGY.md -> Do-Not-Chase`.
 4. Load remaining required context strictly within boundaries:

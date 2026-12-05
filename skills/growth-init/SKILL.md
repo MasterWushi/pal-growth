@@ -14,7 +14,7 @@ Run the full `pal-growth` onboarding once, in order, and stop at the first propo
 - **Resume, do not redo.** An artifact that exists and is complete is not overwritten. To refresh it, ask the owner first.
 - **Write lanes:** `growth-init` itself writes only `.palsync/growth-init.md`, `.palsync/growth-profile.json`, and, in Step 4, `.palsync/seo-context.md` (only if it holds placeholders). Never put `.palsync/growth-profile.json` under `.palsync/cache/` or write it into `.agents/product-marketing.md`. The sub-skills write their own artifacts. `seo-direction` writes `.palsync/growth-keywords.json`.
 - **No site code:** Never edit `pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, or `sitemap.xml`. Never run `palsync` sync/server CLI subcommands (`push`, `pull`, `status`, `validate`, `test`, or `pkill`/`kill` on `palsync`) from bash. Use `pal_*` MCP tools.
-- **Analytics ground truth:** Never add analytics tags or tools. If the site already has an analytics tag (for example GA4), do not use its data. AuditHelm and `web-research-mcp` are the only data sources.
+- **Analytics rule:** Never add analytics or tracking tags or tools. Do not use third-party analytics data (for example GA4). Use the owner's first-party analytics source only after its contract is recorded and the owner has configured it. Until then, measure with AuditHelm GSC, AuditHelm AI visibility data, and self-reported attribution answers the owner supplies, and state the gap. Use `web-research-mcp` for live SERP and competitor research.
 - **Show, then ask:** At each human checkpoint, show the facts or results first, then ask. Ask one checkpoint at a time.
 
 ---
@@ -112,7 +112,7 @@ State file format (`.palsync/growth-init.md`):
 ## Step 5: First Proposals
 
 1. Load `growth-propose` with scope `site-wide`.
-2. Let it write `proposals/NNN-<slug>.md` files with `- **Status:** DRAFT` and its priority-sorted index.
+2. Let it write `proposals/NNN-<slug>.md` files with `- **Status:** DRAFT` and its score-sorted index.
 3. Mark Step 5 `done` in `.palsync/growth-init.md`.
 
 ---

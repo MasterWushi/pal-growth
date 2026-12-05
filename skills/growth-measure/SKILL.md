@@ -21,11 +21,11 @@ Compare live production results against each shipped proposal's `Forecast` and `
 
 1. Read `.palsync/growth-profile.json` (and matching `PLAYBOOKS.md` KPI context if needed).
 2. Scan `proposals/*.md` and read the `- **Status:**` header value (strip backticks and any legacy `Status:` prefix or trailing `*( ... )*` note). Select proposals whose status is `SHIPPED_TEST`, `PUBLISHED`, or `OWNER_DONE`.
-3. For all `SHIPPED_TEST` proposals missing a `Published:` date, ask the owner **one grouped question** for their production publish dates (`YYYY-MM-DD`), then update each answered proposal's header to `- **Status:** PUBLISHED` and `- **Published:** YYYY-MM-DD` (and skip any still un-published on test only).
+3. For all `SHIPPED_TEST` proposals missing a `Published:` date, ask the owner **one grouped question** for their production publish dates (`YYYY-MM-DD`), then update each answered proposal's header to `- **Status:** PUBLISHED` and `- **Published:** YYYY-MM-DD` (and skip any still un-published on test only). In the same question, ask for the finish date of each `OWNER_DONE` proposal missing `Published:` and write it to `- **Published:** YYYY-MM-DD`.
 
 ## Step 2: Due Check
 
-1. For each `PUBLISHED` or `OWNER_DONE` proposal, compute its due date as `Published:` (or owner-done date) + `Measure After` (default **28 days**, owner-adjustable assumption).
+1. For each `PUBLISHED` or `OWNER_DONE` proposal, compute its due date as `Published:` (for `off-site`, the date the owner finished) + `Measure After` (default **28 days**, owner-adjustable assumption).
 2. A proposal is **due** when `today >= due date`.
 3. List all not-due proposals with their due dates and skip them. If none are due, report the not-due schedule and stop.
 

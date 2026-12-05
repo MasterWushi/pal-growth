@@ -1,6 +1,6 @@
 # Proposal NNN: `<Concise Title>`
 
-<!-- Status field: write only the value. Lifecycle: DRAFT -> APPROVED -> SHIPPED_TEST -> PUBLISHED -> MEASURED (off-site: DRAFT -> APPROVED -> OWNER_DONE -> MEASURED). -->
+<!-- Status field: write only the value. Lifecycle: DRAFT -> APPROVED -> SHIPPED_TEST -> PUBLISHED -> MEASURED (off-site: DRAFT -> APPROVED -> OWNER_DONE -> MEASURED). For off-site, Published holds the date the owner finished the Owner steps (YYYY-MM-DD). -->
 - **Status:** DRAFT
 - **Project Tracker ID:** `<TBD or CRM-123>`
 - **Type:** `<template-update | tier1-page-optimize | tier2-page-refresh | new-page | tech-seo | cro-update | off-site>`
