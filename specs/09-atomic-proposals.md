@@ -2,7 +2,7 @@
 
 ```yaml
 id: "09-atomic-proposals"
-status: "pending"
+status: "passed"
 depends_on:
   - "08-seo-direction-keyword-research"
 estimated_steps: 7

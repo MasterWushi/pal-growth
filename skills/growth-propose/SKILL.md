@@ -26,7 +26,7 @@ Diagnose SEO, GEO, CRO, competitor, and design opportunities across the workspac
 3. Read relevant `.agents/competitors/*.md` dossiers when evaluating comparison or competitive opportunities.
 4. Read all existing files in `proposals/*.md` to:
    - Determine the next sequential zero-padded prefix `NNN` (`001`, `002`, ...).
-   - Prevent duplicate proposals for an already-open `DRAFT` or `APPROVED` issue/URL/template.
+   - Prevent duplicate proposals for an already-open `DRAFT` or `APPROVED` defect, URL, or template (see the Step 4 overlap check).
 
 ---
 
@@ -65,22 +65,33 @@ Execute only read-only checks relevant to the chosen scope:
 
 ## Step 4: Enforce Atomic Granularity & Proposal Types
 
-Write **one atomic issue, page, or template per proposal file** (`proposals/NNN-<slug>.md`) formatted for direct copy-paste into a CRM Project Tracker.
+Write **one problem and one reviewer decision per proposal file** (`proposals/NNN-<slug>.md`) formatted for direct copy-paste into a CRM Project Tracker. The unit is the problem, not the page.
 
+- **Atomicity rule:**
+  - One proposal = **one root cause** + one change the reviewer can approve or reject on its own.
+  - One proposal can touch many pages when one root cause causes the problem on all of them (for example, one template fix).
+  - Split into separate proposals when any of these differ: root cause, lane (SEO / Copy / Design), verification method, or an owner decision that blocks one part.
+  - Technical defects (H1 count, canonical, meta, schema, redirects, sitemap) are always their own `tech-seo` or `template-update` proposal. Never bundle them into a page proposal.
+  - A part that waits on an owner fact (for example "which email is correct") is its own proposal with `Owner decision needed:` filled in. Write and show the proposals first; do not ask the owner the question before the proposals exist.
+- **Overlap check (required before writing each proposal):** Search open proposals (`Status: DRAFT` or `Status: APPROVED`) for the same scoped files and the same defect. If one exists, extend it or link the new proposal with `Depends on: <id>`; never write a second proposal for the same defect.
 - **Valid `Type` values (exact):**
   - `template-update` — Shared template, fragment, or design-system CSS update affecting multiple pages.
-  - `tier1-page-optimize` — Full Pass A + Pass B + Pass C (`/impeccable layout` + steering + `polish`) optimization of a Tier 1 money page.
-  - `tier2-page-refresh` — Targeted Pass A + Pass B + Pass C (`/impeccable normalize` + `polish`) refresh of a Tier 2 page.
+  - `tier1-page-optimize` — Full Pass A + Pass B + Pass C (`/impeccable layout` + steering + `polish`) content/design optimization of a Tier 1 money page for **one keyword cluster** from `STRATEGY.md -> Keyword Universe`. No technical defects.
+  - `tier2-page-refresh` — Targeted Pass A + Pass B + Pass C (`/impeccable normalize` + `polish`) content/design refresh of a Tier 2 page for **one keyword cluster** from `STRATEGY.md -> Keyword Universe`. No technical defects.
   - `new-page` — New page extending a locked blueprint (`landing-service`, `comparison`, or `guide-aeo`) in `.agents/growth-templates/BLUEPRINTS.md`.
     - **Dossier freshness gate:** If `Required Blueprint: comparison`, verify a dated `.agents/competitors/<slug>.md` dossier **`<90` days old** exists. If missing or stale, do NOT draft the comparison copy—either block on refreshing the dossier (`competitor-profiling` + `web-research-mcp`) or note the prerequisite blocker explicitly.
-  - `tech-seo` — Site-wide or route-level technical SEO fix (canonicals, redirects, sitemap, JSON-LD, crawlability).
+  - `tech-seo` — Site-wide or route-level technical SEO fix (H1 count, canonicals, meta, redirects, sitemap, JSON-LD, crawlability).
+- **Worked example (MLC, bundled proposals split):**
+  - 001 "One H1 and a canonical tag on every page" → `001` H1 count (`template-update`) + `00x` canonical tag (`template-update`).
+  - 002 "Contact email + legal-page descriptions" → email fix (`Owner decision needed:` which email is correct) + legal-page meta descriptions (`tech-seo`).
+  - 003 "Home duplicate H1s + Utah County local signals" → H1s are already in 001 (drop them; link with `Depends on: 001`) + local-signals `tier1-page-optimize` for one cluster.
 
 ---
 
 ## Step 5: Output Contract (`proposals/NNN-<slug>.md`)
 
 1. Write each proposal to `proposals/NNN-<slug>.md` using `.agents/growth-templates/PROPOSAL.template.md` verbatim in section layout:
-   - Header metadata with **`Status: DRAFT`**, `Project Tracker ID`, `Type`, `Target URL / Slug`, `Scoped Files`, `Target Keyword Cluster` (with `Do-Not-Chase` verification and volume/KD, or "no data", cited from the `STRATEGY.md` `## Keyword Universe` section; never a new `audithelm_keyword_metrics` call per proposal), and `Required Blueprint`.
+   - Header metadata with **`Status: DRAFT`**, `Project Tracker ID`, `Type`, `Target URL / Slug`, `Scoped Files`, `Target Keyword Cluster` (with `Do-Not-Chase` verification and volume/KD, or "no data", cited from the `STRATEGY.md` `## Keyword Universe` section; never a new `audithelm_keyword_metrics` call per proposal), `Required Blueprint`, `Depends on:` (`none` or proposal ids), and `Owner decision needed:` (`none` or the question).
    - `## Problem & Evidence (Copy to Project Tracker)` — AuditHelm data, CRO/Visual baseline findings (`1440px`/`768px`/`390px` + `impeccable` critique/audit), and `web-research-mcp` SERP / `<90`-day competitor dossier evidence.
    - `## Proposed Change (Copy to Project Tracker)` — Explicitly split into **Pass A (SEO/GEO)**, **Pass B (Copy/CRO)**, and **Pass C (Design)** lanes.
    - `## Impact & Verification Plan` — `palsync impact context` route list + test-instance verification gates.

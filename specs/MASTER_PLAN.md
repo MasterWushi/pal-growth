@@ -130,7 +130,7 @@ Must instruct the agent to:
    - CRO via `cro` skill using `.agents/product-marketing.md` + AuditHelm qualified queries + baseline screenshots.
    - Design via read-only `/impeccable critique` and `/impeccable audit` (Persuade for marketing/pricing, Read for docs/blog, Operate for console UI).
    - Impact check via `palsync impact context` for shared fragment/CSS proposals.
-4. **Atomic Granularity:** One issue/page/template per file. Valid types: `template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page` (using `.agents/growth-templates/BLUEPRINTS.md`; requires <90-day competitor dossier for comparison), `tech-seo`.
+4. **Atomic Granularity:** One problem and one reviewer decision per file: one root cause + one change the reviewer can approve or reject on its own. One proposal can touch many pages when one root cause causes the problem on all of them. Split when root cause, lane (SEO / Copy / Design), verification method, or a blocking owner decision differs. Technical defects (H1 count, canonical, meta, schema, redirects, sitemap) are always their own `tech-seo` or `template-update` proposal; `tier1-page-optimize` and `tier2-page-refresh` hold only content/design work for one keyword cluster from `STRATEGY.md -> Keyword Universe`. Before writing, search open (`DRAFT`, `APPROVED`) proposals for the same scoped files and defect; extend or link with `Depends on:`, never duplicate. A part that waits on an owner fact is its own proposal with `Owner decision needed:` filled in. Include the MLC worked example in the skill. Valid types: `template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page` (using `.agents/growth-templates/BLUEPRINTS.md`; requires <90-day competitor dossier for comparison), `tech-seo`.
 5. **Evidence Discipline:** Every metric, proof point, or rival claim must cite its source (AuditHelm GSC, `web-research-mcp` URL, or `.agents/product-marketing.md`). Never invent testimonials, numbers, or pricing.
 6. **Output Contract:** Write `proposals/NNN-<slug>.md` using `.agents/growth-templates/PROPOSAL.template.md` (`Status: DRAFT`) and present a priority-sorted index reminding the user to flip approved items to `Status: APPROVED`.
 
@@ -190,7 +190,7 @@ Must include metadata header (`Last Updated`, `Site Archetype`, `Primary Convers
 
 ### 3.7 `templates/PROPOSAL.template.md`
 
-Must include header metadata (`Status: DRAFT`, `Project Tracker ID`, `Type`, `Target URL / Slug`, `Scoped Files`, `Target Keyword Cluster` with Do-Not-Chase check and volume/KD (or "no data") cited from the `STRATEGY.md` keyword section, never a new `audithelm_keyword_metrics` call per proposal, `Required Blueprint`) and 5 sections:
+Must include header metadata (`Status: DRAFT`, `Project Tracker ID`, `Type`, `Target URL / Slug`, `Scoped Files`, `Target Keyword Cluster` with Do-Not-Chase check and volume/KD (or "no data") cited from the `STRATEGY.md` keyword section, never a new `audithelm_keyword_metrics` call per proposal, `Required Blueprint`, `Depends on:` (`none` or proposal ids), `Owner decision needed:` (`none` or the question)) and 5 sections. `Target Keyword Cluster` names one cluster from `STRATEGY.md -> Keyword Universe` with its total volume (or `no data`).
 
 - `## Problem & Evidence (Copy to Project Tracker)` (AuditHelm Data, CRO/Visual Finding, SERP/Competitor Evidence)
 - `## Proposed Change (Copy to Project Tracker)` (Pass A, Pass B, Pass C)

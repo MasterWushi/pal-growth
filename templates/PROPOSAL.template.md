@@ -5,8 +5,10 @@
 - **Type:** `<template-update | tier1-page-optimize | tier2-page-refresh | new-page | tech-seo>`
 - **Target URL / Slug:** `<e.g., /services/contract-review or template:service>`
 - **Scoped Files:** `<e.g., pages/contract-review.html, fragments/hero.html, workflows/web-workflow.js, pal.json, sitemap.xml>`
-- **Target Keyword Cluster:** `<primary cluster>` — **Do-Not-Chase Check:** Verified NOT in `STRATEGY.md -> Do-Not-Chase` (Business Relevance: `<score>/100`)
+- **Target Keyword Cluster:** `<one cluster name from STRATEGY.md -> Keyword Universe>` (total volume: `<sum or "no data">`) — **Do-Not-Chase Check:** Verified NOT in `STRATEGY.md -> Do-Not-Chase` (Business Relevance: `<score>/100`)
 - **Required Blueprint:** `<landing-service | comparison | guide-aeo | N/A (existing template/page)>`
+- **Depends on:** `<none | proposal ids, e.g. 001>`
+- **Owner decision needed:** `<none | the question the owner must answer before approval>`
 
 ---
 
