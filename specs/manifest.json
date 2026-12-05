@@ -32,7 +32,8 @@
     "28-proposal-safety",
     "29-learning-loop",
     "30-more-playbooks",
-    "31-audithelm-findings"
+    "31-audithelm-findings",
+    "32-lean-managed-block"
   ],
   "specs": [
     {
@@ -605,6 +606,30 @@
         "specs/manifest.json"
       ],
       "sign_of_success": "audithelm_triage and audithelm_requirements seed scored proposals through the audithelm scope and the AuditHelm Finding field, dedupe and category mapping agree across files, growth-measure records the finding state, and audithelm_update_finding is never called."
+    },
+    {
+      "id": "32-lean-managed-block",
+      "file": "specs/32-lean-managed-block.md",
+      "title": "Lean Managed Block",
+      "depends_on": [
+        "31-audithelm-findings"
+      ],
+      "estimated_steps": 5,
+      "status": "passed",
+      "attempts": 1,
+      "deliverables": [
+        "templates/CLAUDE.growth.md",
+        "templates/STRATEGY.template.md",
+        "skills/seo-direction/SKILL.md",
+        "skills/growth-propose/SKILL.md",
+        "skills/growth-execute/SKILL.md",
+        "skills/growth-measure/SKILL.md",
+        "specs/26-v3-verification.md",
+        "MASTER_PLAN.md",
+        "specs/MASTER_PLAN.md",
+        "specs/manifest.json"
+      ],
+      "sign_of_success": "The managed block is 450 words or fewer, keeps the hard rules and the analytics phrase, no rule exists only in the removed text, and the spec 26 script passes."
     }
   ],
   "chain_runbook": "specs/CHAIN.md"

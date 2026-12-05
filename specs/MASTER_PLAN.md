@@ -198,15 +198,15 @@ Must instruct the agent to:
 
 ### 3.5 `templates/CLAUDE.growth.md`
 
-Wrapped in `<!-- pal-growth:start -->` and `<!-- pal-growth:end -->` markers. Must encode:
+Wrapped in `<!-- pal-growth:start -->` and `<!-- pal-growth:end -->` markers. Lean (about 400 words or fewer) because it loads on every turn. Must encode only the rules that hold outside a skill run:
 
-- Zero-touch overrides on `palsync` (ignore `ui-replicate` & `anti-slop.md`; filter `seo-*` through `STRATEGY.md -> Do-Not-Chase`).
-- Strict context file boundaries (`PRODUCT.md`/`DESIGN.md` vs `.agents/product-marketing.md` vs `.agents/competitors/*.md` vs `STRATEGY.md` vs `.palsync/growth-profile.json` vs `PLAYBOOKS.md`), plus Business profile rule, Analytics rule, Measurement rule, and Learning loop rule.
-- HITL approval & measurement workflow (`DRAFT` -> `APPROVED` -> `SHIPPED_TEST` -> `PUBLISHED` -> `MEASURED`; `off-site`: `DRAFT` -> `APPROVED` -> `OWNER_DONE` -> `MEASURED`; `DRAFT` or `APPROVED` -> `REJECTED`, terminal).
-- Write lanes for every skill, including `growth-measure`'s DRAFT revert proposal in `proposals/` on a `loss`, the `Calibration` rows in the `Decision Log`, and the read-only production check against `NNN-protected.json`.
-- `STRATEGY.md -> Profile confirmedAt` gates `growth-propose` and `growth-execute`; `seo-direction` re-scores all clusters after a profile change. The due reminder is read-only.
-- Sequential write lanes (Pass A -> Pass B -> Pass C) + No-Clobber Rule + ban on `/impeccable live` and `generate`.
-- Test-instance verification loop: backup `NNN-before/`, Lighthouse baseline, `edit -> pal_push -> preview + impeccable detect` on rendered HTML `+ seo-verify + lighthouse` (5-point regression gate) `+ screenshot`, with at most 3 attempts per gate and restore on the 3rd failure.
+- Zero-touch `palsync` (no edits or forks; overrides only in the block; ignore `ui-replicate` & `anti-slop.md`; filter `seo-*` through `STRATEGY.md -> Do-Not-Chase`).
+- No `palsync` sync/server commands from bash (use `pal_*` MCP tools); no local rendering (test instance only, never production).
+- Analytics rule (`Never add analytics or tracking tags or tools`, no third-party analytics such as GA4, no `ab-testing` / `conversion-tracking`); no fabricated KD or volume; no `/impeccable live` or `generate`.
+- One compact context-file list (`PRODUCT.md`/`DESIGN.md`, `.agents/product-marketing.md`, `.agents/competitors/*.md`, `STRATEGY.md`, `.palsync/growth-profile.json` with the business profile rule, `.palsync/growth-data/`, `.palsync/growth-runs/`).
+- No growth edit to site code without an `APPROVED` proposal, and a one-line skill lifecycle (`growth-init` -> `seo-direction` -> `growth-propose` -> `growth-execute` -> `growth-measure`; statuses `DRAFT` ... `MEASURED`, `OWNER_DONE`, `REJECTED`).
+
+Workflow detail (Depends-on gate, 3-attempt cap, backups, lanes, No-Clobber, verification loop, `Supersedes`, `Reverts`, `Calibration`, production check, due reminder, `Profile confirmedAt` gates) lives only in the skills. The `AuditHelm Telemetry Limits` note lives in `templates/STRATEGY.template.md`.
 
 ### 3.6 `templates/STRATEGY.template.md`
 

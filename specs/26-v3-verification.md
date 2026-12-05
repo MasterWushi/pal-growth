@@ -50,7 +50,7 @@ done
 
 # 3. Cross-file consistency (each item is also required by the spec that owns the file)
 for b in landing-service comparison guide-aeo alternatives integration use-case pricing; do
-  for f in templates/BLUEPRINTS.md templates/PROPOSAL.template.md templates/CLAUDE.growth.md; do
+  for f in templates/BLUEPRINTS.md templates/PROPOSAL.template.md skills/growth-propose/SKILL.md; do
     grep -qF "$b" "$f" || { echo "$f missing blueprint $b"; exit 1; }
   done
 done
@@ -69,6 +69,8 @@ for f in skills/growth-execute/SKILL.md skills/growth-init/SKILL.md templates/CL
 done
 for f in templates/CLAUDE.growth.md AGENTS.md; do grep -qiE 'never add analytics' "$f" || { echo "$f lacks analytics rule"; exit 1; }; done
 cmp -s MASTER_PLAN.md specs/MASTER_PLAN.md
+[ "$(wc -w < templates/CLAUDE.growth.md)" -le 450 ] || { echo "managed block over 450 words"; exit 1; }
+for s in $SKILLS; do grep -qF "$s" templates/CLAUDE.growth.md || { echo "managed block lacks skill $s"; exit 1; }; done
 test -L CLAUDE.md
 
 # 4. Replaced v2 text is gone

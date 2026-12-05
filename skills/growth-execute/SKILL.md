@@ -15,7 +15,7 @@ Execute **one** human-approved on-site proposal (`proposals/NNN-<slug>.md`) usin
 - **Retry Cap:** Each Step 2 gate allows at most 3 fix-and-recheck attempts. On the 3rd failure, restore the backup and stop with `Result: FAILED at gate <N>`.
 - **Sequential Write Lanes & NO-CLOBBER Rule:** Never blend SEO, Copy, and Design edits in one pass. Snapshot protected outputs after Pass A and Pass B, and verify Pass C never alters them.
 - **No Local Rendering:** PalBuilder workflows and JEXL evaluate server-side. Never trust local file inspection alone; always push to the test instance via `pal_push` and verify rendered output.
-- **Measurement & Analytics Boundary:** Shared rules (AuditHelm limits, analytics rule, profile rule): see the `pal-growth` block in `CLAUDE.md`. Never write to `.agents/product-marketing.md -> ## Tested Learnings` at ship time; `growth-measure` writes learnings only from measured production results.
+- **Measurement & Analytics Boundary:** Shared rules: AuditHelm limits are in `.agents/growth-templates/STRATEGY.template.md` (AuditHelm Telemetry Limits); analytics and profile rules are in the `pal-growth` block in `CLAUDE.md`. Never write to `.agents/product-marketing.md -> ## Tested Learnings` at ship time; `growth-measure` writes learnings only from measured production results.
 - **Banned Modes & Files:**
   - Ignore `palbuilder-frontend`'s `ui-replicate` and `anti-slop.md`.
   - Never invoke `/impeccable live` or `/impeccable generate`.
