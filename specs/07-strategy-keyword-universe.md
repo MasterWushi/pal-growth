@@ -21,7 +21,7 @@ Give `STRATEGY.md` one place for the researched keyword list (the "Keyword Unive
 ## Hard Constraints
 
 1. The keyword list lives only in `STRATEGY.md`. Not in `product-marketing.md`, `PRODUCT.md`, or proposals (proposals cite rows).
-2. Volume and KD cells hold values from `audithelm_keyword_metrics` or the literal `no data`. Never an estimate.
+2. Volume and KD cells hold values from `audithelm_keyword_ideas` / `audithelm_keyword_metrics` or the literal `no data`. Never an estimate.
 3. Keep every existing section and heading of the template. Add; do not rename.
 
 ---
@@ -32,7 +32,7 @@ Give `STRATEGY.md` one place for the researched keyword list (the "Keyword Unive
 2. Add `## Keyword Universe` after the tier map section, with:
    - A header line: `Location:` (the location string sent to `audithelm_keyword_metrics`), `Last refreshed:`, `Rows:`, `Metrics calls this month:`.
    - A table with the columns: `Keyword | Cluster | Source | Location | Volume | KD | Intent | Business Relevance | Mapped URL | Status | Fetched`.
-   - Allowed `Source` values: `gsc`, `service-area`, `autocomplete`, `paa`, `competitor`, `owner`.
+   - Allowed `Source` values: `ideas-seeds`, `ideas-site`, `ideas-competitor`, `ideas-gap`, `gsc`, `service-area`, `autocomplete`, `paa`, `competitor`, `owner`.
    - Allowed `Status` values: `target`, `unvalidated`, `do-not-chase`, `mapped` (already ranks on the mapped URL).
    - A note: `Volume` is `no data` when the tool returns `null`; `KD` is country-level; rows older than the cache TTL are refreshed on the next `seo-direction` run.
 3. Add a `### Cluster Summary` table under it: `Cluster | Total Volume | Median KD | Best Mapped URL | Tier | Action`.

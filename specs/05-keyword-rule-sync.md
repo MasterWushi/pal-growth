@@ -21,7 +21,7 @@ target_files:
 
 ## Goal
 
-Replace the old rule "AuditHelm has no on-demand `keyword_difficulty` or `search_volume`" with one consistent rule based on `audithelm_keyword_metrics`, in every file.
+Replace the old rule "AuditHelm has no on-demand `keyword_difficulty` or `search_volume`" with one consistent rule based on `audithelm_keyword_ideas` and `audithelm_keyword_metrics`, in every file.
 
 ---
 
@@ -29,12 +29,12 @@ Replace the old rule "AuditHelm has no on-demand `keyword_difficulty` or `search
 
 1. The owner already edited 4 files with the new rule (uncommitted at the time of writing: `AGENTS.md`, `skills/seo-direction/SKILL.md`, `templates/CLAUDE.growth.md`, `templates/STRATEGY.template.md`). Keep those edits. Correct them only where they conflict with `specs/AUDITHELM_CONTRACT.md`. This spec commits them.
 2. Use one canonical rule sentence (below) everywhere, adjusted only for facts from the contract.
-3. `domain_intersection` stays unavailable unless the contract says otherwise. Keep the clause "It does not suggest new keywords" only if the contract says `- **Discovery:** no`.
+3. Competitor keyword gaps come only through `audithelm_keyword_ideas` `gap` mode (or what the contract records). Remove any "no `domain_intersection`" statement that the contract makes false.
 4. Keep the `queryPages`/`getCrawlPages` wording in this spec. Spec 06 replaces those names.
 
 Canonical rule (fix the facts in brackets from the contract):
 
-> On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` ([Google Ads volume at state/city level]; `null` volume means no or low data, never 0; [KD is country-level]; [cached 30 days]; [per-client monthly spend cap]). [It does **not** suggest new keywords.] It does **not** provide `domain_intersection`. Never fabricate KD or volume.
+> On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` ([Google Ads volume at state/city level]; `null` volume means no or low data, never 0; [KD is country-level]; [cached 30 days]; [per-client monthly spend cap]). New keyword ideas, with volume, come from `audithelm_keyword_ideas` ([modes: `seeds`, `site`, `competitor_ranked`, `gap`]); get KD for the short list from `audithelm_keyword_metrics`. Never fabricate KD or volume.
 
 ---
 
@@ -60,6 +60,7 @@ for f in $FILES; do
   grep -qF 'audithelm_keyword_metrics' "$f" || { echo "rule missing in $f"; exit 1; }
 done
 for f in AGENTS.md skills/seo-direction/SKILL.md templates/CLAUDE.growth.md MASTER_PLAN.md; do
+  grep -qF 'audithelm_keyword_ideas' "$f" || { echo "ideas tool missing in $f"; exit 1; }
   grep -q 'null' "$f" || { echo "null-volume semantics missing in $f"; exit 1; }
 done
 cmp -s MASTER_PLAN.md specs/MASTER_PLAN.md || { echo "MASTER_PLAN copies differ"; exit 1; }

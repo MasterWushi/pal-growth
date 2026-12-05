@@ -11,7 +11,7 @@ Read this file, `AGENTS.md`, `specs/manifest.json`, and your spec before you cha
 `pal-growth` was installed in `/home/wushi/PalBuilder/Major-League-Coatings` (MLC) on 2026-12-04. Four sessions used it (`~/.claude/projects/-home-wushi-PalBuilder-Major-League-Coatings/*.jsonl`). The owner asked for these changes:
 
 1. **Onboarding skill.** The 7 README onboarding steps were manual and took several sessions. The agent re-derived `seo-direction` and `growth-propose` from memory instead of loading them (only `product-marketing` was loaded with the Skill tool). → new `growth-init` skill.
-2. **Keyword research in setup and sprints.** `seo-direction` only qualifies existing GSC queries. MLC had almost no GSC data, so the agent improvised relevance scores with no volume. AuditHelm now ships `audithelm_keyword_metrics` (volume + KD for a supplied keyword list; it does **not** generate keyword ideas). → keyword discovery from seeds, enriched by `audithelm_keyword_metrics`.
+2. **Keyword research in setup and sprints.** `seo-direction` only qualifies existing GSC queries. MLC had almost no GSC data, so the agent improvised relevance scores with no volume. The owner wants to find the best keywords for each site. AuditHelm ships `audithelm_keyword_metrics` (volume + KD for a supplied list) and, per `specs/AUDITHELM_KEYWORD_IDEAS_BRIEF.md`, `audithelm_keyword_ideas` (new ideas with volume from seeds, a site, competitor rankings, and competitor gaps). → keyword discovery in `seo-direction` from both tools.
 3. **Proposals bundle two issues.** MLC proposals: 001 "One H1 and a canonical tag on every page", 002 "Fix the contact-page email in meta and add legal-page descriptions", 003 "Home page: remove duplicate H1s and add Utah County local signals". Cause: `growth-propose` Step 4 says "one atomic issue, page, or template per proposal", and the `tier1-page-optimize` type bundles all work on a page. 001 and 003 also both fix the home H1s. → one problem, one reviewer decision per proposal.
 4. **Other session findings:**
    - Skills name AuditHelm API actions (`queryPages`, `getCrawlPages`). Agents only see MCP tools (`audithelm_striking_distance`, `audithelm_triage`, `audithelm_crawl_pages`, `audithelm_page_facts`, `audithelm_dataforseo`).
@@ -64,6 +64,6 @@ If the launch fails, retry once with the same `clientRequestId`. If it fails aga
 - Never run `bin/install.sh` in this repo root. Use a `mktemp -d` sandbox.
 - Never write to the MLC workspace or any other target workspace. Read it only for evidence.
 - Never edit `palsync` or the AuditHelm pal source.
-- Never push, publish, or change external systems. Calls to `audithelm_keyword_metrics` cost money: make them only where a spec allows it.
+- Never push, publish, or change external systems. Calls to `audithelm_keyword_metrics` and `audithelm_keyword_ideas` cost money: make them only where a spec allows it.
 - Keep `MASTER_PLAN.md` and `specs/MASTER_PLAN.md` identical (`cmp`).
 - `AGENTS.md` (`CLAUDE.md` symlink) edits are allowed only where a spec lists `AGENTS.md` in `target_files`.

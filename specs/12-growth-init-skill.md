@@ -36,7 +36,7 @@ Frontmatter: `name: growth-init`, and a `description` that says it runs first-ru
    - Confirm `pal_*` and `audithelm_*` MCP tools exist. If AuditHelm is not linked, load and run `audithelm-init`.
    - Get the client id with `audithelm_clients`.
    - GSC check: `audithelm_striking_distance` with `{"minImpressions":0,"minPos":0,"maxPos":100}`. If it returns no rows, stop and tell the owner the human step: connect Search Console for this client in the AuditHelm UI, then run `/growth-init` again.
-   - Keyword check: confirm `audithelm_keyword_metrics` exists. If not, warn that keyword rows will be `unvalidated`, and continue.
+   - Keyword check: confirm `audithelm_keyword_ideas` and `audithelm_keyword_metrics` exist. If not, warn that keyword discovery is limited or rows will be `unvalidated`, and continue. Tell the owner the per-client monthly keyword spend cap (`keywordMetricsMonthlyCapUsd`) before Step 4.
    - If the workspace has no `.git`, warn that changes cannot be rolled back and suggest `git init` plus a first commit. Do not run it.
 3. **Step 1 Product marketing.** Load `product-marketing`. It must record services and service areas (needed for keyword research). Human checkpoint: show the facts and ask the owner to confirm pricing, proof, and service areas.
 4. **Step 2 Brand and design.** Load `impeccable` and run `init` (or `document` if a design exists). Tell it to read `.agents/product-marketing.md` first and to keep `PRODUCT.md`/`DESIGN.md` to tone, tokens, and patterns. Note: `/impeccable` is one skill; `init`/`document` are arguments.
@@ -73,7 +73,7 @@ assert re.search(r"^name:\s*growth-init\s*$", m.group(1), re.M), "bad name"
 assert re.search(r"^description:\s*\S+", m.group(1), re.M), "no description"
 assert len(t.splitlines()) <= 200, "skill too long"
 PY
-for s in audithelm-init audithelm_clients audithelm_striking_distance '"minImpressions":0' audithelm_keyword_metrics product-marketing impeccable competitor-profiling seo-direction growth-propose '.palsync/growth-init.md' 'Skill tool' '.agents/skills/' 'APPROVED' 'Search Console' 'service area' 'seo-context'; do
+for s in audithelm-init audithelm_clients audithelm_striking_distance '"minImpressions":0' audithelm_keyword_ideas audithelm_keyword_metrics product-marketing impeccable competitor-profiling seo-direction growth-propose '.palsync/growth-init.md' 'Skill tool' '.agents/skills/' 'APPROVED' 'Search Console' 'service area' 'seo-context'; do
   grep -qF "$s" "$f" || { echo "growth-init missing: $s"; exit 1; }
 done
 grep -qiE 'never (run|invoke) `?growth-execute' "$f" || { echo "missing growth-execute ban"; exit 1; }

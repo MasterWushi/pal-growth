@@ -83,7 +83,7 @@
       "deliverables": [
         "specs/AUDITHELM_CONTRACT.md"
       ],
-      "sign_of_success": "audithelm_keyword_metrics is committed and its contract plus all AuditHelm tool contracts are recorded with sources."
+      "sign_of_success": "audithelm_keyword_metrics and audithelm_keyword_ideas are committed, and all AuditHelm tool contracts are recorded with sources."
     },
     {
       "id": "05-keyword-rule-sync",
