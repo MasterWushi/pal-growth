@@ -12,6 +12,7 @@ Diagnose SEO, GEO, CRO, competitor, and design opportunities across the workspac
 - **Strictly read-only on site code:** NEVER create, edit, or delete files in `pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, or `sitemap.xml`. Only write inside `proposals/`.
 - **Do-Not-Chase filter:** Hard-filter out every query and topic listed in `STRATEGY.md -> Do-Not-Chase` before running or acting on any SEO/CRO diagnosis.
 - **No fabricated data:** Cite exact sources for every metric, proof point, or competitor claim (AuditHelm GSC/crawl/snapshot, `web-research-mcp` URL, `.agents/product-marketing.md`, or `<90`-day `.agents/competitors/<slug>.md`). Never fabricate KD, search volume, testimonials, metrics, or pricing.
+- **Keyword data:** On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. `growth-propose` never calls `audithelm_keyword_metrics` or `audithelm_keyword_ideas`; it cites volume/KD from `STRATEGY.md` (written by `seo-direction`).
 - **Analytics ground truth:** Assume no GA4, PostHog, or external experimentation or conversion tracking skills exist.
 - **Banned modes & safe CLI:** Never invoke `/impeccable live` or `/impeccable generate`. Never run `palsync` sync/server CLI subcommands (`push`, `pull`, `status`, `validate`, `test`, or `pkill`/`kill` on `palsync`) from bash, and do not call `pal_push` in Stage 1.
 
@@ -79,7 +80,7 @@ Write **one atomic issue, page, or template per proposal file** (`proposals/NNN-
 ## Step 5: Output Contract (`proposals/NNN-<slug>.md`)
 
 1. Write each proposal to `proposals/NNN-<slug>.md` using `.agents/growth-templates/PROPOSAL.template.md` verbatim in section layout:
-   - Header metadata with **`Status: DRAFT`**, `Project Tracker ID`, `Type`, `Target URL / Slug`, `Scoped Files`, `Target Keyword Cluster` (with `Do-Not-Chase` verification), and `Required Blueprint`.
+   - Header metadata with **`Status: DRAFT`**, `Project Tracker ID`, `Type`, `Target URL / Slug`, `Scoped Files`, `Target Keyword Cluster` (with `Do-Not-Chase` verification and volume/KD, or "no data", cited from the `STRATEGY.md` `## Keyword Universe` section; never a new `audithelm_keyword_metrics` call per proposal), and `Required Blueprint`.
    - `## Problem & Evidence (Copy to Project Tracker)` — AuditHelm data, CRO/Visual baseline findings (`1440px`/`768px`/`390px` + `impeccable` critique/audit), and `web-research-mcp` SERP / `<90`-day competitor dossier evidence.
    - `## Proposed Change (Copy to Project Tracker)` — Explicitly split into **Pass A (SEO/GEO)**, **Pass B (Copy/CRO)**, and **Pass C (Design)** lanes.
    - `## Impact & Verification Plan` — `palsync impact context` route list + test-instance verification gates.

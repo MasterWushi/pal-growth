@@ -14,6 +14,7 @@
 
 - **AuditHelm Data:**
   - GSC (`queryPages`) / Crawl (`getCrawlPages`) / Monthly DataForSEO Snapshot: `<exact observed metrics, dates, and URLs — never fabricate KD or volume>`
+  - Keyword volume/KD (`audithelm_keyword_metrics`, via `STRATEGY.md -> Keyword Universe`): `<volume / KD, fetch date, location — or "no data">`
 - **CRO / Visual Finding:**
   - Baseline `palsync screenshot` (`1440px`, `768px`, `390px`) & read-only `/impeccable critique` + `/impeccable audit` + `cro` findings: `<specific friction, layout, or hierarchy issues>`
   - Context alignment with `.agents/product-marketing.md` (ICP, proof points, VoC objections) and `DESIGN.md` tokens.

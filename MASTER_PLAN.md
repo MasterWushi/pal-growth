@@ -11,7 +11,7 @@ Build a standalone repository named `pal-growth` that installs an SEO, CRO, comp
 - **Zero Changes to `palsync`:** Do not edit `palsync` code or bundled skills. All existing `palsync` plumbing (`palbuilder-frontend`, `palbuilder-seo`) and deterministic primitives (`audithelm`, `seoLocal`, `seoAudit`, `lighthouse`, `screenshot`, `preview`, `regression`, `completionGate`) are reused untouched. Overrides live strictly in the target repo's `CLAUDE.md`.
 - **AuditHelm Telemetry Limits:**
   - AuditHelm provides GSC (`queryPages`), site crawl (`getCrawlPages`), and fixed monthly DataForSEO snapshots (backlinks, referring domains, Maps pack, Lighthouse lab scores, `competitors_domain`, LLM mentions, tracked AI Overview citations, GBP info/reviews, spam scores).
-  - AuditHelm does **NOT** provide on-demand keyword difficulty (`keyword_difficulty`), search volume (`search_volume`), or competitor keyword gaps (`domain_intersection`).
+  - On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. Competitor keyword gaps come only from `audithelm_keyword_ideas` `gap` mode.
   - Live SERP inspection, weak-SERP competition checks, and competitor dossier research must use `web-research-mcp`. Never fabricate KD or search volume.
 - **No Local PalBuilder Rendering:** `palsync` cannot render PalBuilder pages locally (workflows and JEXL evaluate server-side). Every visual/performance check must follow:
   `edit -> pal_push` (saves to server-side test instance, NOT published production) `-> palsync preview / screenshot (1440px, 768px, 390px) / lighthouse`.
@@ -100,7 +100,7 @@ YAML frontmatter:
 Must instruct the agent to:
 
 1. **Prerequisites:** Read `.agents/product-marketing.md` (stop if missing), `.agents/competitors/*.md` (flag any dossier missing or >90 days old), and existing `STRATEGY.md`.
-2. **Pull Telemetry (AuditHelm):** GSC `queryPages`, crawl inventory (`getCrawlPages`), AI Visibility (`competitors_domain`, tracked AI Overview citations, LLM mentions, GBP reviews for VoC). Explicitly state AuditHelm has no on-demand KD/volume/`domain_intersection`—never fabricate KD.
+2. **Pull Telemetry (AuditHelm):** GSC `queryPages`, crawl inventory (`getCrawlPages`), AI Visibility (`competitors_domain`, tracked AI Overview citations, LLM mentions, GBP reviews for VoC). Get keyword ideas from `audithelm_keyword_ideas` (competitor gaps from `gap` mode) and volume/KD from `audithelm_keyword_metrics`; report a `null` volume as "no data"—never fabricate KD or volume.
 3. **Map Site Templates & 80/20 Tiers:** Group crawled URLs by PalBuilder template/archetype and assign Tier 1 (max 5–10 money pages), Tier 2 (supporting/compare), or Tier 3 (long-tail/blog).
 4. **Qualify Existing GSC Queries (Anti-Noise Filter):** Classify into Money/Target, Support, or Do-Not-Chase. Hard rule: Business Relevance < 60/100 -> `STRATEGY.md -> Do-Not-Chase` regardless of impressions or position.
 5. **Live SERP & Competitor Gap Discovery (`web-research-mcp`):** Validate 5–15 high-relevance candidates + comparison clusters (`[Competitor] alternative`, `[Us] vs [Competitor]`, `[A] vs [B]`). Use Weak-SERP Proxy (forums, thin local directories, outdated posts >2 yrs, generic aggregators) to mark Winnable / Quick Win and record the Required SERP Format.
@@ -182,7 +182,7 @@ Must include metadata header (`Last Updated`, `Site Archetype`, `Primary Convers
 
 ### 3.7 `templates/PROPOSAL.template.md`
 
-Must include header metadata (`Status: DRAFT`, `Project Tracker ID`, `Type`, `Target URL / Slug`, `Scoped Files`, `Target Keyword Cluster` with Do-Not-Chase check, `Required Blueprint`) and 5 sections:
+Must include header metadata (`Status: DRAFT`, `Project Tracker ID`, `Type`, `Target URL / Slug`, `Scoped Files`, `Target Keyword Cluster` with Do-Not-Chase check and volume/KD (or "no data") cited from the `STRATEGY.md` keyword section, never a new `audithelm_keyword_metrics` call per proposal, `Required Blueprint`) and 5 sections:
 
 - `## Problem & Evidence (Copy to Project Tracker)` (AuditHelm Data, CRO/Visual Finding, SERP/Competitor Evidence)
 - `## Proposed Change (Copy to Project Tracker)` (Pass A, Pass B, Pass C)

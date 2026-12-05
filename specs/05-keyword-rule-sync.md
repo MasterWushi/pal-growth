@@ -2,7 +2,7 @@
 
 ```yaml
 id: "05-keyword-rule-sync"
-status: "pending"
+status: "passed"
 depends_on:
   - "04-audithelm-contract"
 estimated_steps: 6

@@ -11,7 +11,7 @@ Establish the site-wide SEO and growth strategy in `STRATEGY.md` before running 
 
 - **Write target:** Only write or update `STRATEGY.md` (using `.agents/growth-templates/STRATEGY.template.md`). Never edit site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, `sitemap.xml`).
 - **Context boundaries:** Keep brand tokens in `PRODUCT.md`/`DESIGN.md`, ICP/offers/pricing/proof in `.agents/product-marketing.md`, dated rival dossiers in `.agents/competitors/<slug>.md`, and strategic tiering/gaps in `STRATEGY.md`.
-- **AuditHelm telemetry limits:** AuditHelm provides GSC (`queryPages`), crawl inventory (`getCrawlPages`), and fixed monthly DataForSEO snapshots only. It does **NOT** provide on-demand `keyword_difficulty`, `search_volume`, or `domain_intersection`. Never fabricate KD or search volume.
+- **AuditHelm telemetry limits:** AuditHelm provides GSC (`queryPages`), crawl inventory (`getCrawlPages`), and fixed monthly DataForSEO snapshots. On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. Never fabricate KD or search volume.
 - **Analytics ground truth:** Assume no GA4, PostHog, or external experimentation or conversion tracking skills exist; rely solely on AuditHelm and `web-research-mcp`.
 - **Safe CLI rule:** Never run `palsync` sync/server CLI subcommands (`push`, `pull`, `status`, `validate`, `test`, or `pkill`/`kill` on `palsync`) from bash. Use `pal_*` MCP tools for any sync, and offline helpers (`palsync audithelm ...`, `palsync seo ...`) only when needed.
 
@@ -37,7 +37,7 @@ Gather available ground-truth telemetry from AuditHelm MCP tools / snapshots:
    - `competitors_domain` overlap signals.
    - Tracked AI Overview citations and LLM mentions.
    - Backlinks, referring domains, Maps pack, and GBP info/reviews (mine GBP reviews for real VoC phrases and objections).
-4. **Reminder:** Do not guess or invent `keyword_difficulty`, `search_volume`, or `domain_intersection` metrics. Use `web-research-mcp` in Step 5 for live SERP validation.
+4. **Reminder:** Do not guess or invent `keyword_difficulty`, `search_volume`, or `domain_intersection` metrics; get keyword ideas from `audithelm_keyword_ideas`, KD and volume from `audithelm_keyword_metrics`, and report a `null` volume as "no data". Use `web-research-mcp` in Step 5 for live SERP validation.
 
 ---
 

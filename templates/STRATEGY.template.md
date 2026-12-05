@@ -5,7 +5,7 @@
 - **Primary Conversion Goal:** `<e.g., Book a Demo / Request Quote / Start Trial>`
 - **Telemetry Sources:** AuditHelm (`queryPages` GSC, `getCrawlPages`, monthly DataForSEO snapshots) + `web-research-mcp` (live SERP & competitor inspection)
 
-> **AuditHelm Telemetry Limits:** AuditHelm provides GSC (`queryPages`), crawl inventory (`getCrawlPages`), and fixed monthly DataForSEO snapshots (backlinks, referring domains, Maps pack, Lighthouse lab scores, `competitors_domain`, LLM mentions, tracked AI Overview citations, GBP info/reviews, spam scores). It does **NOT** provide on-demand `keyword_difficulty`, `search_volume`, or `domain_intersection`. Use `web-research-mcp` for live SERP validation and never fabricate KD or search volume.
+> **AuditHelm Telemetry Limits:** AuditHelm provides GSC (`queryPages`), crawl inventory (`getCrawlPages`), and fixed monthly DataForSEO snapshots (backlinks, referring domains, Maps pack, Lighthouse lab scores, `competitors_domain`, LLM mentions, tracked AI Overview citations, GBP info/reviews, spam scores). On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. Use `web-research-mcp` for live SERP validation and never fabricate KD or search volume.
 
 ---
 

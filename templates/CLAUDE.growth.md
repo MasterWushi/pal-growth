@@ -25,7 +25,7 @@ Keep each context file strictly within its scope to prevent drift:
 
 **Telemetry & Analytics Ground Truth:**
 
-- **AuditHelm limits:** AuditHelm provides GSC (`queryPages`), crawl inventory (`getCrawlPages`), and monthly DataForSEO snapshots only. It has **no** on-demand `keyword_difficulty`, `search_volume`, or `domain_intersection`. Never fabricate KD or search volume.
+- **AuditHelm limits:** AuditHelm provides GSC (`queryPages`), crawl inventory (`getCrawlPages`), and monthly DataForSEO snapshots. On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. Never fabricate KD or search volume.
 - **Live SERP research:** Use `web-research-mcp` for live SERP inspection, weak-SERP competition checks, and competitor dossier verification.
 - **AuditHelm-only analytics:** Assume no GA4, PostHog, or A/B testing APIs exist. Never install, reference, or suggest external A/B testing or conversion tracking skills.
 
