@@ -459,8 +459,8 @@
         "24-installer-and-rules"
       ],
       "estimated_steps": 4,
-      "status": "pending",
-      "attempts": 0,
+      "status": "passed",
+      "attempts": 1,
       "deliverables": [
         "README.md"
       ],

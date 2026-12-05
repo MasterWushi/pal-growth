@@ -2,7 +2,7 @@
 
 ```yaml
 id: "25-readme-v3"
-status: "pending"
+status: "passed"
 depends_on:
   - "24-installer-and-rules"
 estimated_steps: 4

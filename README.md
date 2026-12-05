@@ -19,16 +19,18 @@ Running `bin/install.sh` from the root of a target `palsync` workspace installs 
    - `copy-editing`
    - `competitor-profiling`
    - `competitors`
-3. **4 custom `pal-growth` skills** (copied into `.agents/skills/<name>` with `.claude/skills/<name>` symlinks to `../../.agents/skills/<name>`):
-   - `growth-init` — first-run onboarding in one command (`/growth-init`). Loads each sub-skill in order, resumes where a past run stopped, and stops at the first proposal index. Never runs `growth-execute`.
-   - `seo-direction` — AuditHelm + `web-research-mcp` strategy, keyword discovery and validation (`audithelm_keyword_ideas` + `audithelm_keyword_metrics`), 80/20 tiers, `Do-Not-Chase` filtering, and `STRATEGY.md` authoring.
-   - `growth-propose` — Stage 1 read-only discovery generating atomic proposals (one problem, one decision; `- **Status:** DRAFT`) in `proposals/NNN-<slug>.md`.
-   - `growth-execute` — Stage 2 runner for proposals whose `**Status:**` value is `APPROVED` using sequential `SEO -> Copy -> Design` lanes, `pal_push` to the test instance, and deterministic verification gates.
-4. **4 workspace templates** copied into `.agents/growth-templates/`:
-   - `CLAUDE.growth.md`
-   - `STRATEGY.template.md`
-   - `PROPOSAL.template.md`
-   - `BLUEPRINTS.md` (`landing-service`, `comparison`, `guide-aeo` blueprints + 5-step Mechanical Wiring Checklist)
+3. **5 custom `pal-growth` skills** (copied into `.agents/skills/<name>` with `.claude/skills/<name>` symlinks to `../../.agents/skills/<name>`):
+   - `growth-init` — first-run onboarding in one command (`/growth-init`). Confirms the business profile first, loads each sub-skill in order, resumes where a past run stopped, and stops at the first proposal index. Never runs `growth-execute`.
+   - `seo-direction` — loads the matching `PLAYBOOKS.md` section, pulls AuditHelm telemetry into `.palsync/growth-data/`, runs keyword discovery and validation (`audithelm_keyword_ideas` + `audithelm_keyword_metrics`), scores 4-part Business Relevance (`<60/100` -> `Do-Not-Chase`), inspects live SERPs and AI visibility (`web-research-mcp`), maps 80/20 tiers, and writes `STRATEGY.md`.
+   - `growth-propose` — Stage 1 read-only discovery guided by `PLAYBOOKS.md` and `STRATEGY.md`, generating atomic, scored, forecast-backed proposals (`- **Status:** DRAFT`) in `proposals/NNN-<slug>.md`.
+   - `growth-execute` — Stage 2 runner for on-site proposals whose `**Status:**` value is `APPROVED` (never `off-site`), using sequential `SEO -> Copy -> Design` lanes with `.palsync/growth-runs/` snapshot protection, `pal_push` to the test instance, deterministic verification gates, and a GSC baseline receipt (`SHIPPED_TEST`).
+   - `growth-measure` — post-publish measurement loop (`/growth-measure`). Checks `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` proposals after `Measure After` (default `28 days`), accounts for confounders and AuditHelm caps, compares observed results against `Forecast`, assigns a verdict (`win` / `neutral` / `loss` / `inconclusive`), and writes `## Tested Learnings` only from confirmed wins or losses.
+4. **5 workspace templates** copied into `.agents/growth-templates/`:
+   - `CLAUDE.growth.md` — managed `CLAUDE.md` rules block (`<!-- pal-growth:start -->` ... `<!-- pal-growth:end -->`).
+   - `STRATEGY.template.md` — structured `STRATEGY.md` layout (tiers, `Keyword Universe`, `Do-Not-Chase`, competitor gaps, internal links, backlog, `Decision Log`, `Off-Site & AI Visibility`).
+   - `PROPOSAL.template.md` — atomic proposal format with `Score`, `Success Metric`, `Forecast`, `Baseline`, `Measure After`, `Published`, `Verification Receipt`, and `Measurement`.
+   - `BLUEPRINTS.md` — 7 locked `new-page` blueprints (`landing-service`, `comparison`, `guide-aeo`, `alternatives`, `integration`, `use-case`, `pricing`) + 5-step Mechanical Wiring Checklist.
+   - `PLAYBOOKS.md` — cited evidence playbooks per business type (`b2b-saas`, `local-service`, `generic`).
 5. **`CLAUDE.md` managed block**:
    - Idempotently injects or updates the `<!-- pal-growth:start -->` ... `<!-- pal-growth:end -->` rules block without disturbing existing repository instructions.
 6. **`proposals/` directory**:
@@ -54,9 +56,9 @@ cd /path/to/your-palsync-site
 /path/to/pal-growth/bin/install.sh
 ```
 
-**After install, restart the agent session** so that `/` lists the new skills (`/growth-init`, `/seo-direction`, `/growth-propose`, `/growth-execute`, and the marketing skills). `/impeccable` is one menu entry: `init`, `document`, `critique`, `polish`, `layout`, ... are arguments to it (for example `/impeccable init`), not separate skills.
+**After install, restart the agent session** so that `/` lists the new skills (`/growth-init`, `/seo-direction`, `/growth-propose`, `/growth-execute`, `/growth-measure`, and the marketing skills). `/impeccable` is one menu entry: `init`, `document`, `critique`, `polish`, `layout`, ... are arguments to it (for example `/impeccable init`), not separate skills.
 
-> **Updates:** Re-running `bin/install.sh` is the **only supported update path** for `pal-growth` and its upstream skills. Do not run standalone `impeccable update` or `skills update` directly, as `bin/install.sh` re-applies `impeccable` pruning, keeps only the 6 allowed `marketingskills`, refreshes the 4 custom skills and `.agents/growth-templates/`, and updates the `CLAUDE.md` managed block idempotently.
+> **Updates:** Re-running `bin/install.sh` is the **only supported update path** for `pal-growth` and its upstream skills. Do not run standalone `impeccable update` or `skills update` directly, as `bin/install.sh` re-applies `impeccable` pruning, keeps only the 6 allowed `marketingskills`, refreshes the 5 custom skills and `.agents/growth-templates/`, and updates the `CLAUDE.md` managed block idempotently.
 
 ---
 
@@ -75,40 +77,42 @@ PAL_GROWTH_PROVIDERS="claude,codex" /path/to/pal-growth/bin/install.sh
 
 ---
 
-## First-Run Onboarding Order (7 Steps)
+## First-Run Onboarding Order
 
 **Run `/growth-init`** once in a new `palsync` workspace after `bin/install.sh` finishes and the agent session restarts. It loads each sub-skill (it never does a step from memory), records progress in `.palsync/growth-init.md`, and on a rerun skips each step whose artifact is complete. A rerun never pays for keywords again.
 
 What `/growth-init` does, in order:
 
-1. **Preflight (Step 0):** Confirms the `pal_*` and `audithelm_*` MCP tools (runs `audithelm-init` if AuditHelm is not linked), gets the client id, and checks Search Console with `audithelm_striking_distance` `{"minImpressions":0,"minPos":0,"maxPos":100}`. It checks for `audithelm_keyword_ideas`/`audithelm_keyword_metrics`, states the monthly keyword spend cap, and warns if the workspace has no `.git`.
+1. **Step 0 — Preflight:** Confirms the `pal_*` and `audithelm_*` MCP tools (runs `audithelm-init` if AuditHelm is not linked), gets the client id, and checks Search Console with `audithelm_striking_distance` `{"minImpressions":0,"minPos":0,"maxPos":100}`. It checks for `audithelm_keyword_ideas`/`audithelm_keyword_metrics`, states the monthly keyword spend cap, and warns if the workspace has no `.git`.
    - **Human step (Search Console):** if the check returns no rows, `/growth-init` stops. Connect Search Console for this client in the AuditHelm UI, then run `/growth-init` again.
-2. **Product-marketing context (`product-marketing`):** Writes `.agents/product-marketing.md` with ICP, offers, pricing, verified proof points, Voice-of-Customer (VoC) objections, the competitor list, services, and service areas (city and state).
-   - **Human checkpoint 1:** you confirm pricing, proof, and service areas.
-3. **Brand & design context (`/impeccable init` or `/impeccable document`):** Writes `PRODUCT.md` and `DESIGN.md` with brand tone, visual tokens, and component patterns only (no pricing, offers, or rival claims).
-4. **Dated competitor dossiers (`competitor-profiling` + `web-research-mcp`):** Writes `.agents/competitors/<slug>.md` with sourced facts, dated `<90` days old, for each key competitor.
-5. **SEO direction & keyword research (`seo-direction`):** Pulls AuditHelm telemetry (GSC `audithelm_striking_distance` with wide bounds, `audithelm_crawl_pages`, `audithelm_dataforseo` snapshots), runs [keyword research](#keyword-research), qualifies queries (`<60/100` business relevance -> `Do-Not-Chase`), validates winnable SERPs via `web-research-mcp`, maps 80/20 tiers, and writes `STRATEGY.md`. It also fills the `.palsync/seo-context.md` stub (if it holds placeholders) for the `palsync` `seo-*` skills.
+2. **Step 0b — Business profile (`.palsync/growth-profile.json`):** Asks one grouped question for `businessType` (`b2b-saas`, `local-service`, `ecommerce`, `professional-services`, `publisher`, `other`), `salesMotion`, `primaryConversion`, `market` (`level` + `value`), and optional `dealSize`, writes `.palsync/growth-profile.json`, and tells you to commit it.
+   - **Playbook mapping:** `b2b-saas` and `local-service` load their evidence-backed sections in `.agents/growth-templates/PLAYBOOKS.md`. All other business types load `generic` (no type-specific evidence yet; the skill tells the owner).
+3. **Step 1 — Product-marketing context (`product-marketing`):** Writes `.agents/product-marketing.md` with ICP, offers, pricing, verified proof points, Voice-of-Customer (VoC) objections, and the competitor list (plus services and service areas for `local-service`, or products, ICP, and market otherwise).
+   - **Human checkpoint 1:** you confirm pricing, proof, and market or service areas.
+4. **Step 2 — Brand & design context (`/impeccable init` or `/impeccable document`):** Writes `PRODUCT.md` and `DESIGN.md` with brand tone, visual tokens, and component patterns only (no pricing, offers, or rival claims).
+5. **Step 3 — Dated competitor dossiers (`competitor-profiling` + `web-research-mcp`):** Writes `.agents/competitors/<slug>.md` with sourced facts, dated `<90` days old, for each key competitor.
+6. **Step 4 — SEO direction & keyword research (`seo-direction`):** Reads only the matching `PLAYBOOKS.md` section, pulls AuditHelm telemetry into `.palsync/growth-data/`, runs [keyword research](#keyword-research), scores 4-part Business Relevance (`<60/100` -> `Do-Not-Chase`), validates winnable SERPs and AI visibility via `web-research-mcp`, maps 80/20 tiers, and writes `STRATEGY.md`. It also fills the `.palsync/seo-context.md` stub (if it holds placeholders) for the `palsync` `seo-*` skills.
    - **Human checkpoint 2:** you confirm the tiers, the top keyword clusters, and `Do-Not-Chase`.
-6. **First Stage 1 proposals (`growth-propose`, scope `site-wide`):** Writes atomic `- **Status:** DRAFT` files in `proposals/NNN-<slug>.md` and shows the priority-sorted proposal index first, then the open `Owner decision needed:` questions.
-7. **Hand back — you execute approved work (`growth-execute`):** `/growth-init` stops at the proposal index and never runs `growth-execute`. Review each proposal, set the approved ones to `- **Status:** APPROVED`, then run `growth-execute` on one approved proposal at a time. It runs **Pass A (SEO/GEO) -> Pass B (Copy/CRO) -> Pass C (Design)**, pushes via `pal_push` to the PalBuilder **test instance**, passes all deterministic gates (`seoLocal`, `preview` + `impeccable detect`, `seo-verify`, `lighthouse`, `1440px`/`768px`/`390px` `screenshot`, `regression`/`completionGate`), and records `- **Status:** SHIPPED_TEST`.
+7. **Step 5 — First Stage 1 proposals (`growth-propose`, scope `site-wide`):** Writes atomic, scored, forecast-backed `- **Status:** DRAFT` files in `proposals/NNN-<slug>.md`.
+8. **Step 6 — Hand back:** Shows the score-sorted proposal index first, then the open `Owner decision needed:` questions. `/growth-init` never runs `growth-execute`. Review each proposal, set approved ones to `- **Status:** APPROVED`, and run `growth-execute` on one approved on-site proposal at a time.
 
 ---
 
 ## Keyword Research
 
-`seo-direction` finds keywords with real volume; it does not only qualify existing GSC queries. Never invent a keyword, a volume, or a KD.
+`seo-direction` finds keywords with real demand in the target market; it does not only qualify existing GSC queries. Never invent a keyword, a volume, or a KD.
 
-1. **Seeds:** services × service areas from `.agents/product-marketing.md`, GSC queries (wide bounds), competitor dossier pages, and owner-named terms.
-2. **Expand with `audithelm_keyword_ideas`:** `seeds` mode (max 20 seeds per call), `site` mode (the client domain), and `competitor_ranked` + `gap` modes (keywords a competitor ranks for and the client does not) for the top 3 competitors.
-3. **Supplement:** Google autocomplete and People Also Ask questions for the service area, via `web-research-mcp`.
-4. **Short list:** cluster the candidates, then keep the clusters with volume, or with high relevance and no data.
-5. **Score with `audithelm_keyword_metrics`:** KD for the short list (max 200 keywords), and volume where it is missing.
-6. **Write `STRATEGY.md -> Keyword Universe`:** clusters with volume, KD, source, Business Relevance, and target URL (`target`, `mapped`, `do-not-chase`, or `unvalidated`).
+1. **Seeds:** GSC queries (wide bounds), `.agents/product-marketing.md` (products, use cases, integrations, and competitors; or services × service areas for `local-service`), competitor dossier pages, and owner-named terms.
+2. **Expand with `audithelm_keyword_ideas`:** `seeds` mode (max 20 seeds per call), `site` mode (the client domain), and `competitor_ranked` + `gap` modes (keywords a competitor ranks for and the client does not) for the top 3 competitors (sales calls/lost deals first for `b2b-saas` and `professional-services`, then `competitors_domain`, then SERP overlap).
+3. **Supplement:** Google autocomplete and People Also Ask questions for the target `market` via `web-research-mcp`.
+4. **Short list:** cluster candidates by intent, keeping clusters with volume or high-relevance/BOFU clusters with `no data`.
+5. **Score with `audithelm_keyword_metrics`:** KD for the short list (max 200 keywords), and volume where missing. Rank clusters by Business Relevance, buying stage (`BOFU` > `MOFU` > `TOFU`), `PLAYBOOKS.md` priority (valuing BOFU terms by buying intent and deal size rather than raw volume alone), then volume/KD.
+6. **Write `STRATEGY.md -> Keyword Universe`:** clusters with stage, volume, KD, source, 4-part Business Relevance, and target URL (`target`, `mapped`, `do-not-chase`, or `unvalidated`).
 
 **Limits (from `specs/AUDITHELM_CONTRACT.md`):**
 
 - A `null` volume means no data or low data, never 0. It is written as `no data`.
-- Volume uses the state/city location of the service area. KD is country-level only, and the `competitor_ranked`/`gap` modes are country-level only.
+- Location comes from `.palsync/growth-profile.json` `market`: `local-service` uses `state` or `city` level; other types use `country` (or main country for `global`). KD and `competitor_ranked`/`gap` modes are country-level only.
 - AuditHelm caches results for 30 days; a cache hit costs $0.
 - Both tools share a per-client monthly spend cap (`keywordMetricsMonthlyCapUsd`, default $2) and a workspace DataForSEO cap. At `spend_cap_client` or `spend_cap_workspace`, paid calls stop and the remaining keywords are `unvalidated`.
 - Call limits per run: at most 12 `audithelm_keyword_ideas` calls on a first run and 4 on a sprint refresh, unless the owner approves more. The skill shows the expected cost before the calls.
@@ -117,12 +121,25 @@ What `/growth-init` does, in order:
 
 ---
 
-## Proposals
+## Proposals, Blueprints & Lifecycle
 
 - **One problem, one decision:** each `proposals/NNN-<slug>.md` file holds one root cause and one change you can approve or reject on its own. One proposal can touch many pages when one root cause (for example, one template) causes the problem on all of them. Different root causes, lanes, verification methods, or blocking owner questions go in separate proposals.
-- **`Depends on:`** `none` or the proposal ids that must ship first. `growth-propose` checks open proposals for the same defect and links them instead of a duplicate.
-- **`Owner decision needed:`** `none` or the question you must answer before approval (for example, which email is correct). The agent shows the proposals first and asks the questions after the index.
-- **Status values:** `DRAFT` -> `APPROVED` -> `SHIPPED_TEST`. Type the value only: `- **Status:** APPROVED`. `growth-propose` writes `DRAFT`, you set `APPROVED`, and `growth-execute` sets `SHIPPED_TEST`.
+- **Proposal types (`Type:`):** `template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page`, `tech-seo`, `cro-update` (one conversion change: CTA, form, proof, pricing visibility, or self-reported attribution), and `off-site` (owner actions outside the site: review profiles, GBP, listicles, digital PR, links — `growth-execute` never runs it).
+- **`new-page` blueprints (`BLUEPRINTS.md`):** `landing-service`, `comparison`, `guide-aeo`, `alternatives`, `integration`, `use-case`, and `pricing` (with the 5-step Mechanical Wiring Checklist; `comparison` and `alternatives` require a `<90`-day competitor dossier).
+- **Scores & forecasts:** every proposal records `Score = Impact × Confidence ÷ Effort`, `Success Metric` (from `PLAYBOOKS.md`), `Forecast`, `Baseline`, `Measure After` (default `28 days` after publish, an owner-adjustable assumption), and blank `Published:`.
+- **`Depends on:` & `Owner decision needed:`:** `growth-propose` checks open proposals (`DRAFT`, `APPROVED`, `SHIPPED_TEST`, `PUBLISHED`, `OWNER_DONE`) for overlaps and links dependencies instead of duplicating. It shows the score-sorted proposal index first, then asks any open `Owner decision needed:` questions.
+- **Status lifecycle:**
+  - On-site: `DRAFT` -> `APPROVED` -> `SHIPPED_TEST` -> `PUBLISHED` (owner provides publish date) -> `MEASURED`
+  - `off-site`: `DRAFT` -> `APPROVED` -> `OWNER_DONE` -> `MEASURED`
+  - Write only the value on the header line (for example `- **Status:** APPROVED`).
+
+---
+
+## Data, Analytics & Measurement
+
+- **Analytics rule:** Never add analytics or tracking tags or tools, do not use third-party analytics data (for example GA4), and never install or reference `ab-testing` or `conversion-tracking`.
+- **First-party analytics:** The owner is building a **first-party analytics** source; `growth-measure` will read conversions from it once its contract is recorded and the owner has configured it. Until then, measurement uses AuditHelm GSC, AuditHelm AI visibility data, and self-reported attribution answers (`"How did you hear about us?"`) the owner supplies, and explicitly states the gap.
+- **AuditHelm GSC caps & measurement impact:** AuditHelm stores at most **25 top queries**, **25 top pages**, and **100 query/page pairs** per 28-day period (ending 3 days before sync) — it is not a full list. When a target URL or query is outside those caps, `growth-measure` records `no data: outside AuditHelm caps` and marks the verdict `inconclusive` (scheduling a `+28 days` re-check when a data gap may close) rather than guessing. GSC comparisons never span the late-2025 `&num=100` change.
 
 ---
 
@@ -130,8 +147,24 @@ What `/growth-init` does, in order:
 
 Repeat this loop for ongoing growth sprints:
 
-1. **Refresh telemetry, keywords & stale context (`seo-direction`):** Refresh any competitor dossier older than 90 days (`.agents/competitors/<slug>.md`) and re-run `seo-direction` against latest AuditHelm GSC/crawl/AI visibility data and `web-research-mcp` SERP checks to update `STRATEGY.md`. It starts from `.palsync/growth-keywords.json` and makes paid `audithelm_keyword_ideas`/`audithelm_keyword_metrics` calls only for new seeds, competitors, or owner terms and for results older than 90 days. Commit the updated keyword store.
-2. **Discover & propose (`growth-propose`):** Run scoped read-only audits (`template:<name>`, `url:<path>`, `new-pages`, or `site-wide`) filtered by `STRATEGY.md -> Do-Not-Chase` to generate new atomic `- **Status:** DRAFT` proposals in `proposals/NNN-<slug>.md`.
-3. **Human triage & approval:** Review `DRAFT` proposals alongside your CRM Project Tracker, add any guidance under `## Approval Notes`, answer each `Owner decision needed:` question, and set selected proposals to `- **Status:** APPROVED` (type the value only).
-4. **Execute & verify on test instance (`growth-execute`):** Execute each `APPROVED` proposal in strict `SEO -> Copy -> Design` lanes (obeying the No-Clobber rule), push to the test instance via `pal_push`, and pass every deterministic verification gate to reach `- **Status:** SHIPPED_TEST`.
-5. **Publish & log learnings:** Review the test instance and `## Verification Receipt`, publish approved test changes to production in PalBuilder, and confirm `STRATEGY.md -> Decision Log` (and `.agents/product-marketing.md -> ## Tested Learnings` when messaging changed) reflects the shipped outcome.
+1. **Refresh telemetry, keywords & stale context (`seo-direction`):** Refresh any competitor dossier older than 90 days (`.agents/competitors/<slug>.md`) and re-run `seo-direction` against latest AuditHelm telemetry (saved in `.palsync/growth-data/`), AI visibility data, and `web-research-mcp` SERP checks to update `STRATEGY.md`. It starts from `.palsync/growth-keywords.json` and makes paid `audithelm_keyword_ideas`/`audithelm_keyword_metrics` calls only for new seeds, competitors, or owner terms and for results older than 90 days. Commit the updated keyword store.
+2. **Discover & propose (`growth-propose`):** Run scoped read-only audits (`site-wide`, `template:<name>`, `url:<path>`, or `new-pages`) guided by `PLAYBOOKS.md` and filtered by `STRATEGY.md -> Do-Not-Chase` to generate scored, forecast-backed `- **Status:** DRAFT` proposals in `proposals/NNN-<slug>.md`.
+3. **Human triage & approval:** Review `DRAFT` proposals, answer any `Owner decision needed:` questions, add guidance under `## Approval Notes`, and set selected proposals to `- **Status:** APPROVED` (for `off-site` proposals, perform the `Owner steps:` outside the site and set `- **Status:** OWNER_DONE`).
+4. **Execute & verify on test instance (`growth-execute`):** Execute each `APPROVED` on-site proposal in strict `SEO -> Copy -> Design` lanes (protecting Pass A/B outputs in `.palsync/growth-runs/`), push to the **test instance** via `pal_push`, and pass every deterministic gate (`seoLocal`, `preview` + `impeccable detect`, `seo-verify`, `lighthouse`, `1440px`/`768px`/`390px` `screenshot`, `regression`/`completionGate`) to reach `- **Status:** SHIPPED_TEST`.
+5. **Publish & measure (`growth-measure`):** Publish verified test changes to production in PalBuilder. After `Measure After` (default **28 days**), run `growth-measure`: it asks for publish dates, checks live telemetry and confounders, compares results against `Forecast`, sets `- **Status:** MEASURED` with verdict `win` / `neutral` / `loss` / `inconclusive`, logs to `STRATEGY.md -> Decision Log`, and writes `.agents/product-marketing.md -> ## Tested Learnings` **only** from confirmed wins or losses.
+
+---
+
+## Companion & Workspace Files
+
+Never store companion files under `.palsync/cache/` (`palsync` ignores and may delete that folder):
+
+| Path | Purpose | Git handling |
+| --- | --- | --- |
+| `.palsync/growth-profile.json` | Confirmed business profile (`businessType`, `salesMotion`, `primaryConversion`, `market`). | **Commit** |
+| `.palsync/growth-keywords.json` | Saved paid `audithelm_keyword_ideas` and `audithelm_keyword_metrics` results (prevents re-buying for 90 days). | **Commit** |
+| `.palsync/growth-init.md` | `growth-init` onboarding progress state. | Commit or keep in workspace |
+| `.palsync/seo-context.md` | Site context read by `palsync` `seo-*` skills (populated by `growth-init` if placeholders). | Commit |
+| `.palsync/growth-data/` | Raw AuditHelm JSON responses saved per date (`YYYY-MM-DD/<tool>.json`) to keep bulk payloads out of context. | **Can be git-ignored** |
+| `.palsync/growth-runs/` | No-clobber snapshots of protected Pass A/B values saved by `growth-execute`. | Commit or git-ignore |
+| `proposals/.work/` | Per-URL Stage 1 scratch notes created during `growth-propose`. | **Can be git-ignored** |
