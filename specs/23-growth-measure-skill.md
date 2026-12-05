@@ -2,7 +2,7 @@
 
 ```yaml
 id: "23-growth-measure-skill"
-status: "pending"
+status: "passed"
 depends_on:
   - "22-execute-realign"
 estimated_steps: 7
