@@ -2,7 +2,7 @@
 
 ```yaml
 id: "13-installer-and-deliverables"
-status: "pending"
+status: "passed"
 depends_on:
   - "12-growth-init-skill"
 estimated_steps: 8

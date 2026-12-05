@@ -73,13 +73,14 @@ set -euo pipefail
 
 REPO_ROOT="$(pwd)"
 
-# 1. Exact 9 deliverable files & executable bit
+# 1. Exact 10 deliverable files & executable bit
 for f in \
   README.md \
   bin/install.sh \
   skills/seo-direction/SKILL.md \
   skills/growth-propose/SKILL.md \
   skills/growth-execute/SKILL.md \
+  skills/growth-init/SKILL.md \
   templates/CLAUDE.growth.md \
   templates/STRATEGY.template.md \
   templates/PROPOSAL.template.md \
@@ -91,8 +92,8 @@ test -x bin/install.sh
 # 2. Shell syntax check
 bash -n bin/install.sh
 
-# 3. YAML frontmatter check on all 3 skills
-for skill in seo-direction growth-propose growth-execute; do
+# 3. YAML frontmatter check on all 4 skills
+for skill in seo-direction growth-propose growth-execute growth-init; do
   python3 - "skills/$skill/SKILL.md" "$skill" <<'PY'
 import sys, re
 path, expected = sys.argv[1], sys.argv[2]
@@ -115,7 +116,7 @@ trap 'rm -rf "$SANDBOX"' EXIT
 (cd "$SANDBOX" && bash "$REPO_ROOT/bin/install.sh")
 (cd "$SANDBOX" && bash "$REPO_ROOT/bin/install.sh")
 
-for skill in seo-direction growth-propose growth-execute; do
+for skill in seo-direction growth-propose growth-execute growth-init; do
   test -f "$SANDBOX/.agents/skills/$skill/SKILL.md"
   test -L "$SANDBOX/.claude/skills/$skill"
   test -f "$SANDBOX/.claude/skills/$skill/SKILL.md"

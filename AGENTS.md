@@ -12,10 +12,10 @@ This repo has no build step, no runtime code, and no package manifest. It ships 
 
 ## Repo Layout
 
-**Shipped deliverables (exactly 9 files):** `README.md`, `bin/install.sh` (`0755`), `skills/{seo-direction,growth-propose,growth-execute}/SKILL.md`, and `templates/{CLAUDE.growth.md,STRATEGY.template.md,PROPOSAL.template.md,BLUEPRINTS.md}`. Do not add shipped files without updating `MASTER_PLAN.md` and the spec 03 verification script.
+**Shipped deliverables (exactly 10 files):** `README.md`, `bin/install.sh` (`0755`), `skills/{seo-direction,growth-propose,growth-execute,growth-init}/SKILL.md`, and `templates/{CLAUDE.growth.md,STRATEGY.template.md,PROPOSAL.template.md,BLUEPRINTS.md}`. Do not add shipped files without updating `MASTER_PLAN.md` and the spec 03 verification script.
 
 - `bin/install.sh` — idempotent installer, run from the target workspace root. Must stay portable (Linux + macOS, `set -euo pipefail`, `perl -0777` instead of GNU-only `sed -i`).
-- `skills/<name>/SKILL.md` — the 3 custom skills, copied to the target's `.agents/skills/<name>/`.
+- `skills/<name>/SKILL.md` — the 4 custom skills, copied to the target's `.agents/skills/<name>/`.
 - `templates/` — copied to the target's `.agents/growth-templates/`. `templates/CLAUDE.growth.md` is the managed block injected into the **target** workspace's `CLAUDE.md`; it is not this repo's `CLAUDE.md`.
 - `MASTER_PLAN.md` and `specs/MASTER_PLAN.md` — identical copies of the build spec. `specs/manifest.json` references `specs/MASTER_PLAN.md`. Change both together.
 - `specs/NN-*.md` + `specs/manifest.json` — build specs and their status (see Spec Workflow).

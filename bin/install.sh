@@ -27,6 +27,11 @@ fi
 echo "==> Installing pal-growth from: $GROWTH_REPO"
 echo "==> Providers: $PROVIDERS"
 
+if [ ! -d .git ]; then
+  echo "WARNING: this workspace is not a git repository. Changes from this install cannot be rolled back." >&2
+  echo "WARNING: to keep a restore point, first run: git init && git add -A && git commit -m baseline" >&2
+fi
+
 # 1. Install or update impeccable (project-scoped)
 echo "==> Installing/updating impeccable (scope: project)..."
 npx --yes impeccable install \
@@ -94,7 +99,7 @@ fi
 # 4. Install custom pal-growth skills (.agents/skills + .claude/skills symlinks) and proposals/
 echo "==> Installing custom pal-growth skills and proposals/..."
 mkdir -p .agents/skills .claude/skills proposals
-for skill in seo-direction growth-propose growth-execute; do
+for skill in seo-direction growth-propose growth-execute growth-init; do
   if [ ! -f "$GROWTH_REPO/skills/$skill/SKILL.md" ]; then
     echo "Error: missing '$GROWTH_REPO/skills/$skill/SKILL.md'." >&2
     exit 1
@@ -134,14 +139,8 @@ cat <<'EOF'
 
 pal-growth installed successfully.
 
-First-Run Onboarding Order (7 steps):
-  1. Connect palsync & AuditHelm in this workspace (run audithelm-init; verify pal_* and audithelm_* MCP tools).
-  2. Run /impeccable init (or /impeccable document) to create PRODUCT.md and DESIGN.md (tokens, patterns, tone only).
-  3. Run product-marketing to create .agents/product-marketing.md (ICP, offers, pricing, proof points, VoC, competitors).
-  4. Run competitor-profiling + web-research-mcp to create dated dossiers in .agents/competitors/<slug>.md (<90d old).
-  5. Run seo-direction to pull AuditHelm telemetry, validate live SERPs via web-research-mcp, set 80/20 tiers & Do-Not-Chase, and write STRATEGY.md.
-  6. Run growth-propose (read-only Stage 1) to generate atomic Status: DRAFT proposals in proposals/NNN-<slug>.md; review and flip approved items to Status: APPROVED.
-  7. Run growth-execute (Stage 2) on one Status: APPROVED proposal at a time (Pass A SEO -> Pass B Copy -> Pass C Design -> pal_push test instance -> verification gates -> Status: SHIPPED_TEST).
+Next: restart your agent session, then run /growth-init.
+For the manual onboarding steps, see the pal-growth README.md.
 
 To update pal-growth or upstream skills later, re-run bin/install.sh from this workspace root.
 EOF

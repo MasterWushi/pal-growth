@@ -34,7 +34,7 @@ Build a standalone repository named `pal-growth` that installs an SEO, CRO, comp
 
 ## 2. Target Repository Structure
 
-Create the following exact directory tree (9 files):
+Create the following exact directory tree (10 files):
 
 ```text
 pal-growth/
@@ -46,7 +46,9 @@ pal-growth/
 │   │   └── SKILL.md
 │   ├── growth-propose/
 │   │   └── SKILL.md
-│   └── growth-execute/
+│   ├── growth-execute/
+│   │   └── SKILL.md
+│   └── growth-init/
 │       └── SKILL.md
 └── templates/
     ├── CLAUDE.growth.md
@@ -67,6 +69,7 @@ Required behavior:
 
 1. Auto-detect `GROWTH_REPO` from the script's own path (overridable via `PAL_GROWTH_DIR`). Default `PROVIDERS="${PAL_GROWTH_PROVIDERS:-claude,codex,pi}"`.
 2. Verify `$GROWTH_REPO/skills` and `$GROWTH_REPO/templates` exist; exit 1 with a clear error if not.
+   - If the target workspace has no `.git`, print a warning that the install `cannot be rolled back` and advise `git init && git add -A && git commit -m baseline`. Warn only; do not stop.
 3. Install/update `impeccable` project-scoped.
    - **Agent Verification Task:** Before finalizing `bin/install.sh`, run `npx --yes impeccable --help` (and `install --help`) on the local machine to verify exact non-interactive CLI flags (e.g., `--scope project --providers "$PROVIDERS"`). Adjust flags if upstream CLI syntax differs.
 4. Prune unneeded `impeccable` files in both `.claude/skills/impeccable` and `.agents/skills/impeccable` (if present):
@@ -80,7 +83,7 @@ Required behavior:
    - `competitor-profiling`
    - `competitors`
    - **Agent Verification Task:** Verify `npx --yes skills add --help` on the local machine to confirm exact non-interactive flags (`--skill <name> -y`).
-6. Install the 3 custom `pal-growth` skills (`seo-direction`, `growth-propose`, `growth-execute`):
+6. Install the 4 custom `pal-growth` skills (`seo-direction`, `growth-propose`, `growth-execute`, `growth-init`):
    - `mkdir -p .agents/skills .claude/skills proposals`
    - Copy each skill folder from `$GROWTH_REPO/skills/<name>` to `.agents/skills/<name>` and symlink `.claude/skills/<name> -> ../../.agents/skills/<name>` (matching `palsync`'s `.agents/skills` + `.claude/skills` symlink convention).
 7. Copy templates from `$GROWTH_REPO/templates/*` into `.agents/growth-templates/`.
@@ -88,7 +91,7 @@ Required behavior:
    - Ensure `CLAUDE.md` exists (`touch CLAUDE.md`).
    - If `<!-- pal-growth:start -->` exists, replace everything between `<!-- pal-growth:start -->` and `<!-- pal-growth:end -->` with the contents of `$GROWTH_REPO/templates/CLAUDE.growth.md` (use `perl -0777` with `$ENV{GROWTH_BLOCK}` so special characters `/` and `&` never break replacement).
    - Otherwise append a newline and `templates/CLAUDE.growth.md`.
-9. Print the 7-step first-run onboarding order on completion.
+9. On completion, print: "Next: restart your agent session, then run `/growth-init`." and a one-line pointer to the README for the manual onboarding steps.
 
 ### 3.2 `skills/seo-direction/SKILL.md`
 
@@ -210,20 +213,30 @@ Must define 3 locked PalBuilder page blueprints extending `palsync`'s `web-page.
 
 Document what gets installed, how to run `bin/install.sh` (noting it is the only supported update path), environment variables (`PAL_GROWTH_PROVIDERS`, `PAL_GROWTH_DIR`), the 7-step first-run onboarding order, and the 5-step sprint loop.
 
+### 3.10 `skills/growth-init/SKILL.md`
+
+First-run onboarding in one command (`/growth-init`). It runs the onboarding steps in order and stops at the first proposal index. It never runs `growth-execute`.
+
+1. **Hard rules:** Load each sub-skill with the Skill tool (other agents read `.agents/skills/<name>/SKILL.md` in full). Never do a step from memory.
+2. **Resume:** Record progress in `.palsync/growth-init.md`. On a rerun, skip each step whose artifact check passes (`.agents/product-marketing.md`, `PRODUCT.md`/`DESIGN.md`, dossiers `<90d`, `STRATEGY.md` + `.palsync/growth-keywords.json`, `proposals/`). A rerun never pays for keywords again.
+3. **Step 0 — Preflight:** Confirm `pal_*` and `audithelm_*` tools (run `audithelm-init` if not linked), get the client id, call `audithelm_striking_distance` with `{"minImpressions":0,"minPos":0,"maxPos":100}` (stop if no rows), check `audithelm_keyword_ideas`/`audithelm_keyword_metrics` and state the monthly keyword spend cap, and warn if the workspace has no `.git`.
+4. **Steps 1–5:** `product-marketing` (owner confirms pricing, proof, service areas) -> `impeccable` (`PRODUCT.md`, `DESIGN.md`) -> `competitor-profiling` + `web-research-mcp` dossiers -> `seo-direction` (keyword research + `STRATEGY.md`, owner confirms) -> `growth-propose` (first `DRAFT` proposals).
+5. **Step 6 — Hand back:** Show the proposal index first, then the open owner decisions and how to approve a proposal (`- **Status:** APPROVED`) and run `growth-execute`.
+
 ---
 
 ## 4. Verification Plan (Agent Must Run Before Completing)
 
 Run all of the following checks before reporting done:
 
-1. **Structure Check:** Confirm all 9 files exist in the exact paths listed in Section 2 and `bin/install.sh` has executable permissions (`test -x bin/install.sh`).
+1. **Structure Check:** Confirm all 10 files exist in the exact paths listed in Section 2 and `bin/install.sh` has executable permissions (`test -x bin/install.sh`).
 2. **Shell Syntax Check:** Run `bash -n bin/install.sh` (must exit 0).
-3. **YAML Frontmatter Check:** Confirm all 3 `skills/*/SKILL.md` files start with valid `---` frontmatter containing `name:` and `description:`.
+3. **YAML Frontmatter Check:** Confirm all 4 `skills/*/SKILL.md` files start with valid `---` frontmatter containing `name:` and `description:`.
 4. **CLI Flag Verification:** Check `npx --yes impeccable --help` and `npx --yes skills add --help` locally and update `bin/install.sh` if any flag names differ.
 5. **Idempotency & Sandbox Smoke Test:**
    - Create a temporary directory (`mktemp -d`), run `bash /path/to/pal-growth/bin/install.sh` inside it twice.
    - Verify:
-     - `.agents/skills/{seo-direction,growth-propose,growth-execute}` exist and `.claude/skills/*` symlinks resolve cleanly.
+     - `.agents/skills/{seo-direction,growth-propose,growth-execute,growth-init}` exist and `.claude/skills/*` symlinks resolve cleanly.
      - `.agents/growth-templates/` contains all 4 template files.
      - `proposals/` directory was created.
      - `CLAUDE.md` contains `<!-- pal-growth:start -->` exactly once (not duplicated on the second run).
