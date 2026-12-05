@@ -32,7 +32,7 @@ Add a keyword discovery and validation step to `seo-direction`. It runs at setup
 1. Follow `specs/CHAIN.md` Run protocol steps 1–2. Read `specs/AUDITHELM_CONTRACT.md`, `skills/seo-direction/SKILL.md`, and the spec 07 template sections.
 2. Add a new step **"Keyword Discovery & Validation"** after the telemetry step and before relevance scoring, with sub-steps:
    1. **Seeds.** Collect from: GSC (`audithelm_striking_distance` with wide bounds), services × service areas from `product-marketing.md`, competitor dossier page titles/H1s, owner-named terms.
-   2. **Expand.** For each service seed, use `web-research-mcp` to collect Google autocomplete suggestions and People Also Ask questions for the service area. Record the source and date.
+   2. **Expand.** For each service seed, use `web-research-mcp` to collect Google autocomplete suggestions and People Also Ask questions for the service area. Record the source and date. If `specs/AUDITHELM_CONTRACT.md` says `- **Discovery:** yes`, also add the tool's keyword ideas for each service seed, inside the same cost cap (constraint 3), with `Source` = `audithelm-ideas`.
    3. **Clean.** Lowercase, dedupe, drop brand terms of rivals unless a comparison page is planned, and group into clusters (one cluster = one search intent = one target URL).
    4. **Score.** Call `audithelm_keyword_metrics` in batches with the location. Reuse rows inside the cache TTL from the existing `STRATEGY.md`.
    5. **Qualify.** Score Business Relevance 0–100 against `product-marketing.md`. Below 60 → `do-not-chase` and add to `Do-Not-Chase`.

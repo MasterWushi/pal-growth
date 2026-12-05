@@ -21,6 +21,7 @@ Prove that the v2 changes hold together, then end the chain. This spec fixes sma
 1. Never run `bin/install.sh` in this repo root.
 2. Never write to MLC or any other target workspace.
 3. No handoff. This is the last spec.
+4. Exception to `specs/CHAIN.md` Run protocol step 3: you may make one-line consistency fixes in any file that specs 04–14 changed. List each fix in the commit body.
 
 ---
 

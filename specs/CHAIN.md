@@ -28,7 +28,7 @@ Read this file, `AGENTS.md`, `specs/manifest.json`, and your spec before you cha
 ## Run protocol (every spec)
 
 1. Run `git status --short`. Uncommitted changes you did not make belong to the owner. Do not revert, stage, or commit them unless your spec says so.
-2. Read `specs/manifest.json`. The spec before yours must have `"status": "passed"`. If not, stop and report. Do not start the next spec.
+2. Read `specs/manifest.json`. The spec before yours must have `"status": "passed"`. If not, stop and report. Do not start the next spec. If your own spec is `blocked`, the owner started it again on purpose: reset it to `"status": "pending"` and `"attempts": 0` in the manifest and the spec YAML, then run it.
 3. Do the spec steps. Edit only the spec's `target_files`, plus `specs/manifest.json` and your spec file for status.
 4. Run the spec's **Signs of Success** script from the repo root. On failure, fix and rerun. Increment `attempts` in the manifest for each run that fails. Stop after `retry_limit` (3) failed runs.
 5. **Pass:** set `status: "passed"` in the spec YAML and the manifest, and set `attempts`. Stage only the spec's files and commit `feat(spec-NN): <summary>` with the trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Then do the **Handoff**.
@@ -51,6 +51,8 @@ Handoff message:
 
 ```text
 Execute pal-growth spec <NEXT_ID>.
+
+The owner asked that each passing spec start the next spec in a new T3 thread. That is your authorization to call t3_thread_launch at handoff.
 
 Read specs/CHAIN.md first and follow its Run protocol and Handoff exactly. Then read AGENTS.md, specs/manifest.json, and <NEXT_FILE>. Work only in this checkout on the current branch. Do not push.
 ```

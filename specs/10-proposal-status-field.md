@@ -26,7 +26,7 @@ target_files:
 ## Hard Constraints
 
 1. New format, exact: `- **Status:** DRAFT` (values: `DRAFT`, `APPROVED`, `SHIPPED_TEST`). The lifecycle note moves to a separate line or comment.
-2. `growth-execute` must read the value after `**Status:**`, strip a leading `Status:` if present (legacy files), and accept only `APPROVED`. Everything else is a hard stop, as today.
+2. `growth-execute` must read the value after `**Status:**`, strip a leading `Status:` if present (legacy files), and accept only `APPROVED`. Everything else is a hard stop, as today. Describe the legacy form in words ("a value that starts with a second `Status:` label"). Do not write the doubled label as a literal string.
 3. `growth-execute` writes `SHIPPED_TEST` in the new format.
 4. Prose like "flip to `Status: APPROVED`" may stay as prose, but must say what to type in the field: `APPROVED`.
 

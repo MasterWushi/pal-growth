@@ -29,12 +29,12 @@ Replace the old rule "AuditHelm has no on-demand `keyword_difficulty` or `search
 
 1. The owner already edited 4 files with the new rule (uncommitted at the time of writing: `AGENTS.md`, `skills/seo-direction/SKILL.md`, `templates/CLAUDE.growth.md`, `templates/STRATEGY.template.md`). Keep those edits. Correct them only where they conflict with `specs/AUDITHELM_CONTRACT.md`. This spec commits them.
 2. Use one canonical rule sentence (below) everywhere, adjusted only for facts from the contract.
-3. `domain_intersection` stays unavailable unless the contract says otherwise.
+3. `domain_intersection` stays unavailable unless the contract says otherwise. Keep the clause "It does not suggest new keywords" only if the contract says `- **Discovery:** no`.
 4. Keep the `queryPages`/`getCrawlPages` wording in this spec. Spec 06 replaces those names.
 
 Canonical rule (fix the facts in brackets from the contract):
 
-> On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` ([Google Ads volume at state/city level]; `null` volume means no or low data, never 0; [KD is country-level]; [cached 30 days]; [per-client monthly spend cap]). It does **not** suggest new keywords and does **not** provide `domain_intersection`. Never fabricate KD or volume.
+> On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` ([Google Ads volume at state/city level]; `null` volume means no or low data, never 0; [KD is country-level]; [cached 30 days]; [per-client monthly spend cap]). [It does **not** suggest new keywords.] It does **not** provide `domain_intersection`. Never fabricate KD or volume.
 
 ---
 
