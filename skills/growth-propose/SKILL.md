@@ -12,8 +12,7 @@ Diagnose SEO, GEO, CRO, competitor, and design opportunities across the workspac
 - **Strictly read-only on site code:** NEVER create, edit, or delete files in `pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, or `sitemap.xml`. Only write inside `proposals/`.
 - **Do-Not-Chase filter:** Hard-filter out every query and topic listed in `STRATEGY.md -> Do-Not-Chase` before running or acting on any SEO/CRO diagnosis.
 - **No fabricated data:** Cite exact sources for every metric, proof point, or competitor claim (AuditHelm `audithelm_striking_distance` GSC, `audithelm_crawl_pages` crawl, `audithelm_dataforseo` snapshot; CLI fallback `palsync audithelm <command> --json`; `web-research-mcp` URL, `.agents/product-marketing.md`, or `<90`-day `.agents/competitors/<slug>.md`). Never fabricate KD, search volume, testimonials, metrics, or pricing.
-- **Keyword data:** On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. `growth-propose` never calls `audithelm_keyword_metrics` or `audithelm_keyword_ideas`; it cites volume/KD from `STRATEGY.md` (written by `seo-direction`).
-- **Analytics ground truth:** Never add analytics tags or tools. If the site already has an analytics tag (for example GA4), do not use its data; AuditHelm and `web-research-mcp` are the only data sources. Never install or reference `ab-testing` or `conversion-tracking`.
+- **Shared rules & keyword data:** AuditHelm limits, analytics rule, and profile rule: see the `pal-growth` block in `CLAUDE.md`. `growth-propose` never calls `audithelm_keyword_metrics` or `audithelm_keyword_ideas`; it cites volume/KD from `STRATEGY.md` (written by `seo-direction`).
 - **Banned modes & safe CLI:** Never invoke `/impeccable live` or `/impeccable generate`. Never run `palsync` sync/server CLI subcommands (`push`, `pull`, `status`, `validate`, `test`, or `pkill`/`kill` on `palsync`) from bash, and do not call `pal_push` in Stage 1.
 
 ---
@@ -22,7 +21,7 @@ Diagnose SEO, GEO, CRO, competitor, and design opportunities across the workspac
 
 1. Read `STRATEGY.md`.
    - **HARD STOP if missing:** Stop immediately. Say that `STRATEGY.md` is missing and that the `seo-direction` skill makes it (or `growth-init` on a first setup).
-2. Read `.agents/product-marketing.md` (ICP, offers, pricing, proof points, VoC objections), `PRODUCT.md`, and `DESIGN.md` (tokens, patterns, tone only).
+2. Read `.palsync/growth-profile.json` and only the matching section of `.agents/growth-templates/PLAYBOOKS.md`, plus `.agents/product-marketing.md` (ICP, offers, pricing, proof points, VoC objections), `PRODUCT.md`, and `DESIGN.md` (tokens, patterns, tone only).
    - **HARD STOP if `.agents/product-marketing.md` is missing:** Say that the file is missing and that the `product-marketing` skill makes it (or `growth-init` on a first setup).
 3. Read relevant `.agents/competitors/*.md` dossiers when evaluating comparison or competitive opportunities.
    - If a dossier needed for a comparison is missing or `>90` days old, name the `.agents/competitors/<slug>.md` file and the `competitor-profiling` skill that makes it.
@@ -46,6 +45,9 @@ Support any of these 4 invocation scopes (default to `site-wide` if unspecified)
 ## Step 3: Run Read-Only Diagnostics
 
 Execute only read-only checks relevant to the chosen scope.
+
+- **One URL at a time:** For each scoped URL (or each representative URL of a template): capture, critique, write the finding to `proposals/.work/<url-slug>.md`, then drop the screenshots from the working set before the next URL. If your agent supports subagents, run one subagent per URL and give it only: the URL, the matching section of `.agents/growth-templates/PLAYBOOKS.md`, the relevant `STRATEGY.md` rows (including `Do-Not-Chase`), and the output path `proposals/.work/<url-slug>.md`.
+- **Load external skills on demand:** Load `cro` and `impeccable` only for proposal types that need a visual or CRO finding (`tier1-page-optimize`, `tier2-page-refresh`, `new-page`, or a visual `template-update`). Skip them for `tech-seo` or non-visual `template-update` work. When loading either skill, read only the reference files the chosen mode (`Persuade`, `Read`, or `Operate`) needs.
 
 **Stage 1 checks by proposal type (required):**
 - `tier1-page-optimize`, `tier2-page-refresh`, `new-page`: a baseline `screenshot` of the current test instance at **`1440px`**, **`768px`**, and **`390px`** plus `/impeccable critique` are required before the proposal is written. Baseline screenshots are read-only and allowed. If a check cannot run, do not write the proposal; report the exact error.
@@ -104,6 +106,7 @@ Write **one problem and one reviewer decision per proposal file** (`proposals/NN
 
 ## Step 5: Output Contract (`proposals/NNN-<slug>.md`)
 
+0. **Re-read before each proposal:** Before writing each `proposals/NNN-<slug>.md` file from the `proposals/.work/<url-slug>.md` findings, re-read `STRATEGY.md -> Do-Not-Chase`, the Step 4 atomicity rule, and open `proposals/*.md` (overlap check).
 1. Write each proposal to `proposals/NNN-<slug>.md` using `.agents/growth-templates/PROPOSAL.template.md` verbatim in section layout:
    - Header metadata with `- **Status:** DRAFT` (the value only; no second label), `Project Tracker ID`, `Type`, `Target URL / Slug`, `Scoped Files`, `Target Keyword Cluster` (with `Do-Not-Chase` verification and volume/KD, or "no data", cited from the `STRATEGY.md` `## Keyword Universe` section; never a new `audithelm_keyword_metrics` call per proposal), `Required Blueprint`, `Depends on:` (`none` or proposal ids), and `Owner decision needed:` (`none` or the question).
    - `## Problem & Evidence (Copy to Project Tracker)` — AuditHelm data, CRO/Visual baseline findings (`1440px`/`768px`/`390px` + `impeccable` critique/audit), and `web-research-mcp` SERP / `<90`-day competitor dossier evidence.

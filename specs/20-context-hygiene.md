@@ -2,7 +2,7 @@
 
 ```yaml
 id: "20-context-hygiene"
-status: "pending"
+status: "passed"
 depends_on:
   - "19-seo-direction-realign"
 estimated_steps: 7
