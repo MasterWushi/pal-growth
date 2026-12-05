@@ -2,7 +2,7 @@
 
 ```yaml
 id: "04-audithelm-contract"
-status: "pending"
+status: "passed"
 depends_on:
   - "03-installer-readme-and-verification"
 estimated_steps: 8

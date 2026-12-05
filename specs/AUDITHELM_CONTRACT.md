@@ -1,0 +1,123 @@
+# AuditHelm Contract (recorded 2026-12-04)
+
+Specs 05–15 cite this file for AuditHelm tool facts. Paths are relative to `/home/wushi/Projects/`: `palsync/...` is the palsync CLI/MCP (`main` at `caa6374`), `Audithelm-V1/...` is `PalBuilder/Audithelm-V1` (the AuditHelm pal, `main` at `95470b9`).
+
+**Gate:** both keyword tools are committed on `main`. `audithelm_keyword_metrics` came in palsync `0f31bf2`, `audithelm_keyword_ideas` in palsync `caa6374`, and the `getKeywordIdeas` action in Audithelm-V1 `95470b9`.
+
+**Live calls:** skipped (tool not exposed in session). This session had no `audithelm_*` MCP tools. Output shapes below come from source and palsync test fixtures.
+
+## Shared rules (all AuditHelm MCP tools)
+
+- Tools are registered only when the AuditHelm config is complete. The server adds them mid-session with `tools/list_changed` (`palsync/src/mcp/audithelmTools.js:128`, `palsync/src/mcp/server.js:54`).
+- `clientId` is an optional positive integer. When omitted, palsync uses the workspace link in `.palsync/audithelm.json`, else `invalid_input` naming `palsync audithelm link` (`palsync/src/mcp/audithelmTools.js:11`, `palsync/src/core/audithelm.js:113`).
+- Success returns the API JSON plus a `message` field holding the JSON text (`palsync/src/mcp/audithelmTools.js:15`). Failure returns `{ok:false,error,message,action}` (`palsync/src/mcp/audithelmTools.js:19`).
+- Transport errors: `not_configured`, `auth_failed` (HTTP 401/403), `bad_response`, `network_error` (`palsync/src/core/audithelm.js:124`, `palsync/src/core/audithelm.js:144`, `palsync/src/core/audithelm.js:154`). Default timeout 30 s (`palsync/src/core/audithelm.js:10`). palsync adds a fixed hint per server error code (`palsync/src/core/audithelm.js:22`).
+
+## audithelm_keyword_metrics
+
+- **MCP name:** `audithelm_keyword_metrics` (`palsync/src/mcp/audithelmTools.js:72`). **CLI:** `palsync audithelm keyword-metrics [clientId] <keyword...> [--location ...] [--language ...] [--refresh] [--json]` (`palsync/src/cli/audithelmCommand.js:23`). **API action:** `getKeywordMetrics`, 90 s timeout (`palsync/src/core/audithelm.js:177`, `palsync/src/core/audithelm.js:261`; handler `Audithelm-V1/workflows/api.js:674`).
+- **Inputs:**
+  - `keywords` (required): array of 1–1000 strings, each 1–80 characters (`palsync/src/mcp/audithelmTools.js:72`). The server also rejects a keyword over 10 words with `bad_keyword` (`Audithelm-V1/workflows/libs/keywordMetrics.js:7`, `Audithelm-V1/workflows/libs/keywordMetrics.js:284`). Duplicates are dropped (`Audithelm-V1/workflows/libs/keywordMetrics.js:252`). More than 1000 gives `keyword_cap` (`Audithelm-V1/workflows/libs/keywordMetrics.js:255`).
+  - `location` (optional): a state or city name, or a Google Ads location code. Examples: `"Utah"`, `"Provo,Utah,United States"` (a city needs its state) (`palsync/src/mcp/audithelmTools.js:73`). A name is title-cased and gets the country suffix; digits are a location code (`Audithelm-V1/workflows/libs/keywordMetrics.js:293`). Default: the state in the client's `mapsLocation`, else the client's country (`Audithelm-V1/workflows/libs/keywordMetrics.js:304`). An unknown name gives `bad_location` "location not found: X" (`Audithelm-V1/workflows/libs/keywordMetrics.js:656`).
+  - Countries: US, CA, GB, AU only; unknown `searchLocationCode` falls back to `2840` (United States) (`Audithelm-V1/workflows/libs/keywordMetrics.js:11`, `Audithelm-V1/workflows/libs/keywordMetrics.js:541`).
+  - `language` (optional): default `en` (`Audithelm-V1/workflows/libs/keywordMetrics.js:10`).
+  - `refresh` (optional bool): skips the cache and makes a paid call (`Audithelm-V1/workflows/libs/keywordMetrics.js:38`).
+  - `clientId` (optional): see Shared rules.
+- **Output:** top level `cost`, `location`, `locationCode`, `difficultyLocation`, `language`, `rows` (`Audithelm-V1/workflows/api.js:674`). Each row: `keyword`, `searchVolume`, `monthlySearches`, `cpc`, `competition`, `keywordDifficulty`, `difficultyError`, `location`, `locationCode`, `difficultyLocation`, `fetchedAt`, `fromCache` (`Audithelm-V1/workflows/libs/keywordMetrics.js:962`, fixture `palsync/test/audithelm.test.js:400`).
+- **Semantics:**
+  - `searchVolume: null` means no data or low data. It is never 0; empty or invalid values become `null` (`Audithelm-V1/workflows/libs/keywordMetrics.js:895`).
+  - Volume uses the state/city `location`. `keywordDifficulty` is country-level only; `difficultyLocation` is the country name (`Audithelm-V1/workflows/libs/keywordMetrics.js:64`, `Audithelm-V1/workflows/libs/keywordMetrics.js:141`).
+  - Cache TTL 30 days, keyed by client, keyword, location code, and language (`Audithelm-V1/workflows/libs/keywordMetrics.js:9`, `Audithelm-V1/workflows/libs/keywordMetrics.js:319`). A cache hit has `fromCache: true` and costs 0.
+  - Spend caps: see `## Limits and costs`.
+
+## audithelm_keyword_ideas
+
+- **MCP name:** `audithelm_keyword_ideas` (`palsync/src/mcp/audithelmTools.js:82`). **CLI:** `palsync audithelm keyword-ideas [clientId] --mode <...> [seed...] [--domain <host>] [--competitor <host>] [--location ...] [--language ...] [--limit <n>] [--min-volume <n>] [--refresh] [--json]` (`palsync/src/cli/audithelmCommand.js:24`). **API action:** `getKeywordIdeas`, 120 s timeout in palsync (`palsync/src/core/audithelm.js:313`; handler `Audithelm-V1/workflows/api.js:699`).
+- **Inputs** (`palsync/src/mcp/audithelmTools.js:85`):
+  - `mode` (required): `seeds` | `site` | `competitor_ranked` | `gap` (`Audithelm-V1/workflows/libs/keywordIdeas.js:231`). Another value gives `bad_mode` (`Audithelm-V1/workflows/libs/keywordIdeas.js:35`).
+  - `seeds`: 1–20 strings, each 1–80 characters and at most 10 words. More than 20 gives `seed_cap`; the count is taken before duplicates are dropped (`Audithelm-V1/workflows/libs/keywordIdeas.js:5`, `Audithelm-V1/workflows/libs/keywordIdeas.js:260`).
+  - `domain`: the site for `site` mode (default: the client's domain) and the ranked domain for `competitor_ranked` (required there) (`Audithelm-V1/workflows/libs/keywordIdeas.js:68`).
+  - `competitorDomain`: required for `gap` (`Audithelm-V1/workflows/libs/keywordIdeas.js:74`).
+  - `location`, `language`, `refresh`, `clientId`: as in `audithelm_keyword_metrics`.
+  - `limit`: integer 1–1000, default 200 (`Audithelm-V1/workflows/libs/keywordIdeas.js:6`, `Audithelm-V1/workflows/libs/keywordIdeas.js:235`).
+  - `minVolume`: number ≥ 0. It filters the returned rows only, not the paid call (`Audithelm-V1/workflows/libs/keywordIdeas.js:40`, `Audithelm-V1/workflows/libs/keywordIdeas.js:864`).
+- **Modes and providers:**
+
+  | `mode` | Provider endpoint | Location | `keywordDifficulty` | Rank fields |
+  |---|---|---|---|---|
+  | `seeds` | Google Ads `keywords_for_keywords` | state/city | `null` | none |
+  | `site` | Google Ads `keywords_for_site` | state/city | `null` | none |
+  | `competitor_ranked` | Labs `ranked_keywords` | country | yes | `rankPosition`, `rankUrl` |
+  | `gap` | Labs `domain_intersection` (`intersections:false`) | country | yes | `rankPosition`, `rankUrl` (competitor) |
+
+  Sources: `Audithelm-V1/workflows/libs/keywordIdeas.js:12` (endpoints), `Audithelm-V1/workflows/libs/keywordIdeas.js:105` (Ads location), `Audithelm-V1/workflows/libs/keywordIdeas.js:113` (Labs country), `Audithelm-V1/workflows/libs/keywordIdeas.js:472` (Ads rows set difficulty `null`), `Audithelm-V1/workflows/libs/keywordIdeas.js:550` (Labs rows), `Audithelm-V1/workflows/libs/keywordIdeas.js:500` (gap body). Labs modes ignore a state/city `location` with no error.
+- **Output:** top level `cost`, `mode`, `location`, `locationCode`, `language`, `truncated`, `rows` (fixture `palsync/test/audithelm.test.js:503`). Each row: `keyword`, `searchVolume`, `monthlySearches`, `cpc`, `competition`, `keywordDifficulty`, `location`, `locationCode`, `fetchedAt`, `fromCache`, `source` (= mode), `seedKeyword`, `domain`, `rankPosition`, `rankUrl` (`Audithelm-V1/workflows/libs/keywordIdeas.js:876`). Rows are sorted by search volume (`Audithelm-V1/workflows/libs/keywordIdeas.js:421`).
+- **Semantics:**
+  - `searchVolume: null` means no or low data, never 0 (same rule as metrics).
+  - All rows carry volume. Only Labs modes (`competitor_ranked`, `gap`) carry `keywordDifficulty`. For `seeds`/`site` rows, get KD with `audithelm_keyword_metrics`.
+  - Cache TTL 30 days (`Audithelm-V1/workflows/libs/keywordIdeas.js:11`). A stored set serves a request only when its `limit` ≤ the stored `fetchedLimit`; a larger `limit` makes a new paid call (`Audithelm-V1/workflows/libs/keywordIdeas.js:644`). Served volumes also fill the keyword-metrics cache (`Audithelm-V1/workflows/libs/keywordIdeas.js:197`).
+  - `truncated: true` when `minVolume` or `limit` cut rows, or the provider had more rows than were stored (`Audithelm-V1/workflows/libs/keywordIdeas.js:859`).
+  - `seedKeyword` is always empty; no endpoint in use returns it (`Audithelm-V1/workflows/libs/keywordIdeas.js:476`, `Audithelm-V1/workflows/libs/keywordIdeas.js:558`).
+- **Differences from `specs/AUDITHELM_KEYWORD_IDEAS_BRIEF.md`:**
+  1. `seedKeyword` is never filled (brief `specs/AUDITHELM_KEYWORD_IDEAS_BRIEF.md:27`).
+  2. No Google Ads policy-keyword filter; only long keywords and duplicates are dropped (`Audithelm-V1/workflows/libs/keywordIdeas.js:465`; brief `specs/AUDITHELM_KEYWORD_IDEAS_BRIEF.md:39`).
+  3. The cache key also needs `limit` ≤ `fetchedLimit` (`Audithelm-V1/workflows/libs/keywordIdeas.js:644`; brief `specs/AUDITHELM_KEYWORD_IDEAS_BRIEF.md:35`).
+  4. Only served rows fill the metrics cache, not every fetched row (`Audithelm-V1/workflows/libs/keywordIdeas.js:197`; brief `specs/AUDITHELM_KEYWORD_IDEAS_BRIEF.md:35`).
+  5. `truncated` is also true when the provider total exceeds the stored rows (`Audithelm-V1/workflows/libs/keywordIdeas.js:859`; brief `specs/AUDITHELM_KEYWORD_IDEAS_BRIEF.md:28`).
+  6. Labs modes reserve `limit × $0.00012` before the call, not the actual row count (`Audithelm-V1/workflows/libs/keywordIdeas.js:136`; brief `specs/AUDITHELM_KEYWORD_IDEAS_BRIEF.md:53`).
+  7. Labs modes silently use the country when a state/city `location` is given (`Audithelm-V1/workflows/libs/keywordIdeas.js:113`; brief `specs/AUDITHELM_KEYWORD_IDEAS_BRIEF.md:34`).
+  8. `seed_cap` counts entries before duplicates are dropped (`Audithelm-V1/workflows/libs/keywordIdeas.js:260`; brief `specs/AUDITHELM_KEYWORD_IDEAS_BRIEF.md:29`).
+  9. The Google Ads 12-requests-per-minute limit returns `provider_error`, not its own code (`Audithelm-V1/workflows/libs/keywordIdeas.js:154`; brief `specs/AUDITHELM_KEYWORD_IDEAS_BRIEF.md:37` allows a clear error).
+- **Rule impact for spec 05:** `gap` mode is an on-demand `domain_intersection` call (`Audithelm-V1/workflows/libs/keywordIdeas.js:15`). The current rule "It has **no** on-demand `domain_intersection`" (`AGENTS.md`, Hard Constraints) is now wrong and must change.
+
+## GSC tools
+
+- **`audithelm_striking_distance`** (`palsync/src/mcp/audithelmTools.js:58`). CLI: `palsync audithelm striking-distance [clientId] [--min-impressions 100] [--min-pos 8] [--max-pos 20] [--json]` (`palsync/src/cli/audithelmCommand.js:19`). API action: `getSearchConsole` (`palsync/src/core/audithelm.js:439`).
+  - Inputs: `minImpressions` (default 100), `minPos` (default 8), `maxPos` (default 20), `clientId`. All must be ≥ 0 and `minPos` ≤ `maxPos` (`palsync/src/core/audithelm.js:430`). There is no `limit` input.
+  - Default bounds hide data on low-traffic sites. On MLC the defaults returned "No Search Console data is stored for this client"; the wide bounds `{"minImpressions":0,"minPos":0,"maxPos":100}` returned 50 rows (`specs/CHAIN.md:18`). Use the wide bounds first, then filter.
+  - The "No Search Console data" note appears only when no SC aggregate is stored at all (`palsync/src/core/audithelm.js:440`). With stored data and no matching rows, the result is empty lists, not that note.
+  - Output with query/page pairs: `{ok,clientId,bounds,groupedByPage:true,period{start,end,property},totals{queries,pages,upsideClicks},pages[{page,upsideClicks,impressions,clicks,queries[{query,clicks,impressions,ctr,position,upsideClicks}]}],note}` (`palsync/src/core/audithelm.js:443`). Without pairs: `groupedByPage:false` with separate `pages` and `queries` lists (`palsync/src/core/audithelm.js:461`). `upsideClicks = max(0, round(impressions × 0.10 − clicks))` (`palsync/src/core/audithelm.js:396`).
+  - **Row cap source:** neither palsync nor `getSearchConsole` has a `limit` or a 50 cap (`Audithelm-V1/workflows/api.js:425`). The caps are set when AuditHelm stores GSC samples: 25 top queries and 25 top pages (`SAMPLE_LIMIT`, `Audithelm-V1/workflows/gsc.js:96`) and 100 query/page pairs (`QUERY_PAGE_LIMIT`, `Audithelm-V1/workflows/gsc.js:100`). 25 queries + 25 pages = the 50 rows seen on MLC (`groupedByPage:false`). No parameter can raise these caps.
+- **`audithelm_triage`** (`palsync/src/mcp/audithelmTools.js:54`). Inputs: `all` (bool, default false), `clientId`. Calls `getLatestCheck`, `listFindings`, `getCheckResults`, `getSearchConsole` (`palsync/src/core/audithelm.js:368`). Output: `ok`, `clientId`, `clientName`, `check`, `counts{findingsTotal,findingsActive,resultsTotal,resultsShown,byOutcome}`, `findings` (active only), `assignees`, `results` (hides `healthy`/`not_applicable` unless `all`), `resultsFilter`, `searchConsole` (`palsync/src/core/audithelm.js:374`). `searchConsole` is compact: totals plus `topQueries`/`topPages` capped at 10 rows, or `null` (`palsync/src/core/audithelm.js:52`, `palsync/src/core/audithelm.js:351`). CLI: `palsync audithelm triage [clientId] [--all] [--json]` (`palsync/src/cli/audithelmCommand.js:18`).
+
+## Crawl and page tools
+
+- **`audithelm_clients`** (`palsync/src/mcp/audithelmTools.js:51`). No inputs. Action `listClients` (`palsync/src/core/audithelm.js:171`). Output `clients[]{clientId,name,host,status}` (`palsync/src/cli/audithelmCommand.js:81`). CLI: `palsync audithelm clients [--json]` (`palsync/src/cli/audithelmCommand.js:17`).
+- **`audithelm_crawl_pages`** (`palsync/src/mcp/audithelmTools.js:66`). Input: `clientId`. Action `getCrawlPages` (`palsync/src/core/audithelm.js:173`). Returns all crawl rows of the latest complete audit, with no row cap; `count` is the full count (`Audithelm-V1/workflows/api.js:590`, `Audithelm-V1/workflows/api.js:611`). Row fields include `url`, `statusCode`, `finalUrl`, `title`, plus meta description, canonical, and H1 (`palsync/src/cli/audithelmCommand.js:124`, `palsync/src/mcp/audithelmTools.js:67`). CLI: `palsync audithelm crawl-pages [clientId] [--json]` (`palsync/src/cli/audithelmCommand.js:20`).
+- **`audithelm_page_facts`** (`palsync/src/mcp/audithelmTools.js:117`). Inputs: `url` (optional, exact page URL, trailing slash ignored), `clientId`. Action `getPageFacts` (`palsync/src/core/audithelm.js:217`). Output `clientId,checkId,count,truncated,pages[]` with `pageUrl`, `htmlLang`, `viewport`, `headingLevels`, and image/link/hreflang/entity/mixed-content facts (`palsync/test/audithelmFixData.test.js:64`, `palsync/src/cli/audithelmCommand.js:160`). Server cap 200 rows (`API_FACT_LIMIT`, `Audithelm-V1/workflows/api.js:34`). CLI: `palsync audithelm page-facts [clientId] [--url <pageUrl>] [--json]` (`palsync/src/cli/audithelmCommand.js:27`).
+- **`audithelm_dataforseo`** (`palsync/src/mcp/audithelmTools.js:69`). Input: `clientId`. Action `getDataForSeo` (`palsync/src/core/audithelm.js:174`). Output `{ok, dataForSeo}`; `dataForSeo` is `null` with no complete monthly snapshot. Fields: `period`, `checkId`, `completedAt`, `backlinks{backlinks,referringDomains,newReferringDomains,lostReferringDomains,rank}`, `pageSpeed[]{url,labState,labScore}` (`palsync/src/cli/audithelmCommand.js:128`). Trust `labScore` only when `labState` is `complete`. CLI: `palsync audithelm dataforseo [clientId] [--json]` (`palsync/src/cli/audithelmCommand.js:21`).
+
+## Limits and costs
+
+| Item | Value | Source |
+|---|---|---|
+| Keywords per `audithelm_keyword_metrics` call | 1000 | `Audithelm-V1/workflows/libs/keywordMetrics.js:6` |
+| Seeds per `audithelm_keyword_ideas` call | 20 | `Audithelm-V1/workflows/libs/keywordIdeas.js:5` |
+| `limit` for ideas | default 200, max 1000 | `Audithelm-V1/workflows/libs/keywordIdeas.js:6` |
+| Keyword length | 80 characters, 10 words | `Audithelm-V1/workflows/libs/keywordMetrics.js:7` |
+| Cache TTL (both tools) | 30 days | `Audithelm-V1/workflows/libs/keywordMetrics.js:9` |
+| Metrics cost | $0.09 if any volume miss + $0.012 + $0.00012 × KD keywords | `Audithelm-V1/workflows/libs/keywordMetrics.js:13`, `Audithelm-V1/workflows/libs/keywordMetrics.js:99` |
+| Ideas cost, `seeds`/`site` | $0.09 per call | `Audithelm-V1/workflows/libs/keywordIdeas.js:137` |
+| Ideas cost, `competitor_ranked`/`gap` | $0.012 + $0.00012 × `limit` (reserved) | `Audithelm-V1/workflows/libs/keywordIdeas.js:16`, `Audithelm-V1/workflows/libs/keywordIdeas.js:136` |
+| Cache hit | $0 (`fromCache: true`) | `Audithelm-V1/workflows/libs/keywordIdeas.js:217` |
+| Client monthly cap (both tools share it) | `clients.keywordMetricsMonthlyCapUsd`, default $2 | `Audithelm-V1/workflows/libs/keywordMetrics.js:12`, `Audithelm-V1/workflows/libs/keywordMetrics.js:425`, `Audithelm-V1/workflows/libs/keywordIdeas.js:139` |
+| Workspace monthly cap | `dataforseoMonthlyCapUsd`; absent or ≤ 0 blocks every paid call | `Audithelm-V1/workflows/libs/dfsCap.js:8`, `Audithelm-V1/workflows/libs/dfsCap.js:88` |
+| Google Ads rate | 12 requests per minute, else `provider_error` "retry in N seconds" | `Audithelm-V1/workflows/libs/keywordMetrics.js:534` |
+| GSC samples | 25 queries, 25 pages, 100 query/page pairs | `Audithelm-V1/workflows/gsc.js:96`, `Audithelm-V1/workflows/gsc.js:100` |
+
+Cap errors:
+- `spend_cap_client`: "the client keyword metrics cap was reached" (`Audithelm-V1/workflows/libs/keywordMetrics.js:107`, `Audithelm-V1/workflows/libs/keywordIdeas.js:143`).
+- `spend_cap_workspace`: "the workspace monthly DataForSEO cap was reached" (`Audithelm-V1/workflows/libs/keywordMetrics.js:111`, `Audithelm-V1/workflows/libs/keywordIdeas.js:147`).
+- Other codes: `not_found`, `not_configured` ("DataForSEO credentials are not configured"), `bad_keyword`, `keyword_cap`, `seed_cap`, `bad_mode`, `bad_domain`, `bad_location`, `provider_error` (`Audithelm-V1/workflows/libs/keywordMetrics.js:47`, `Audithelm-V1/workflows/libs/keywordMetrics.js:51`, `palsync/src/core/audithelm.js:27`).
+
+## Discovery
+
+- **Discovery:** yes (audithelm_keyword_ideas: seeds, site, competitor_ranked, gap)
+- Source: `palsync/src/mcp/audithelmTools.js:85`, `Audithelm-V1/workflows/libs/keywordIdeas.js:231`.
+
+## Sources
+
+- palsync `main` `caa6374`: `palsync/src/mcp/audithelmTools.js`, `palsync/src/core/audithelm.js`, `palsync/src/cli/audithelmCommand.js`, `palsync/src/mcp/server.js`, `palsync/test/audithelm.test.js`, `palsync/test/audithelmFixData.test.js`.
+- Audithelm-V1 `main` `95470b9`: `Audithelm-V1/workflows/api.js`, `Audithelm-V1/workflows/libs/keywordMetrics.js`, `Audithelm-V1/workflows/libs/keywordIdeas.js`, `Audithelm-V1/workflows/libs/dfsCap.js`, `Audithelm-V1/workflows/gsc.js`.
+- Brief: `specs/AUDITHELM_KEYWORD_IDEAS_BRIEF.md`. MLC session evidence: `specs/CHAIN.md:18`.
+- Live calls: skipped (tool not exposed in session), 2026-12-04.
