@@ -211,7 +211,12 @@ Must define 3 locked PalBuilder page blueprints extending `palsync`'s `web-page.
 
 ### 3.9 `README.md`
 
-Document what gets installed, how to run `bin/install.sh` (noting it is the only supported update path), environment variables (`PAL_GROWTH_PROVIDERS`, `PAL_GROWTH_DIR`), the 7-step first-run onboarding order, and the 5-step sprint loop.
+Document what gets installed (4 custom skills, 4 templates), how to run `bin/install.sh` (noting it is the only supported update path), environment variables (`PAL_GROWTH_PROVIDERS`, `PAL_GROWTH_DIR`), the 7-step first-run onboarding order, and the 5-step sprint loop.
+
+1. **Install:** a one-shot `git clone --depth 1 <repo-url> /tmp/pal-growth && /tmp/pal-growth/bin/install.sh && rm -rf /tmp/pal-growth` block; commit or `git init` the target workspace before install; restart the agent session after install (`/impeccable` is one entry; `init`, `document`, `critique`, ... are arguments).
+2. **Onboarding:** lead with "Run `/growth-init`"; the 7 steps describe what `/growth-init` does, in its order, with the 2 human checkpoints and the Search Console human step.
+3. **Keyword research:** seeds -> `audithelm_keyword_ideas` (`seeds`, `site`, `competitor_ranked`, `gap`) + autocomplete / People Also Ask -> short list -> `audithelm_keyword_metrics` -> `STRATEGY.md -> Keyword Universe`, with the `specs/AUDITHELM_CONTRACT.md` limits and the `.palsync/growth-keywords.json` store (90-day reuse; the owner commits it; sprint step 1).
+4. **Proposals:** one problem / one decision, `Depends on:`, `Owner decision needed:`, and status values `DRAFT` -> `APPROVED` -> `SHIPPED_TEST` (type the value only).
 
 ### 3.10 `skills/growth-init/SKILL.md`
 

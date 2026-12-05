@@ -270,8 +270,8 @@
         "13-installer-and-deliverables"
       ],
       "estimated_steps": 6,
-      "status": "pending",
-      "attempts": 0,
+      "status": "passed",
+      "attempts": 1,
       "deliverables": [
         "README.md",
         "MASTER_PLAN.md",

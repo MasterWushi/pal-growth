@@ -2,7 +2,7 @@
 
 ```yaml
 id: "14-readme-v2"
-status: "pending"
+status: "passed"
 depends_on:
   - "13-installer-and-deliverables"
 estimated_steps: 6
