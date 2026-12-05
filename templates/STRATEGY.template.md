@@ -24,6 +24,33 @@ Group crawled URLs (`audithelm_crawl_pages`) by PalBuilder template/archetype an
 
 ---
 
+## Keyword Universe
+
+The researched keyword list for this site. This is the only curated keyword list: `product-marketing.md`, `PRODUCT.md`, and proposals do not hold one (proposals cite rows from this table).
+
+- **Location:** `<location string sent to audithelm_keyword_metrics, e.g., Utah or Provo,Utah,United States>`
+- **Last refreshed:** YYYY-MM-DD
+- **Rows:** 0
+- **Metrics calls this month:** 0
+- **Data source:** `.palsync/growth-keywords.json`
+
+| Keyword | Cluster | Source | Location | Volume | KD | Intent | Business Relevance | Mapped URL | Status | Fetched |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `<keyword>` | `<cluster>` | `ideas-seeds` | `<location>` | `<searchVolume>` / `no data` | `<keywordDifficulty>` / `no data` | `commercial` / `transactional` / `informational` / `navigational` | `<0–100>` | `/<slug>` / `—` | `target` | YYYY-MM-DD |
+
+- **Allowed `Source` values:** `ideas-seeds`, `ideas-site`, `ideas-competitor`, `ideas-gap`, `gsc`, `service-area`, `autocomplete`, `paa`, `competitor`, `owner`.
+- **Allowed `Status` values:** `target`, `unvalidated`, `do-not-chase`, `mapped` (already ranks on the mapped URL).
+
+> **Note:** `Volume` and `KD` hold only values from `audithelm_keyword_ideas` / `audithelm_keyword_metrics`, or the literal `no data`. Never estimate them. `Volume` is `no data` when the tool returns `null` (never 0). `KD` is country-level. Raw rows and the paid-call history are in `.palsync/growth-keywords.json`. See the refresh rule in `seo-direction`.
+
+### Cluster Summary
+
+| Cluster | Total Volume | Median KD | Best Mapped URL | Tier | Action |
+| --- | --- | --- | --- | --- | --- |
+| `<cluster>` | `<sum of Volume rows>` / `no data` | `<median KD>` / `no data` | `/<slug>` | Tier 1 | `optimize existing` / `new page` / `do-not-chase` |
+
+---
+
 ## 2. Do-Not-Chase (Disqualified Queries & Topics)
 
 > **Hard Rule:** Any GSC query or candidate topic with **Business Relevance < 60/100** goes here regardless of impressions, clicks, or ranking position. Both `seo-*` skills and `growth-propose` must hard-filter out every entry in this table.
@@ -73,6 +100,14 @@ All new-page candidates must be validated via live SERP inspection (`web-researc
 | `/compare/<us>-vs-<them>` | `<us vs them>` | `90` | `<SERP evidence URL>` | Comparison table + verdict | `comparison` | P1 |
 | `/services/<service>` | `<service keyword>` | `95` | `<SERP evidence URL>` | Service landing page | `landing-service` | P1 |
 | `/guides/<topic>` | `<question query>` | `75` | `<SERP evidence URL>` | Direct-answer guide | `guide-aeo` | P2 |
+
+### Unvalidated Candidates
+
+New-page ideas without live SERP validation or without metrics go here, not in the SERP-validated table above. Move a row up only after it passes SERP validation and has a `Keyword Universe` row.
+
+| Proposed URL / Slug | Target Cluster | Business Relevance | Reason Not Validated | Next Step | Date Added |
+| --- | --- | --- | --- | --- | --- |
+| `/<slug>` | `<cluster>` | `<0–100>` | `no SERP check yet` / `no metrics (Volume: no data)` | `<web-research-mcp SERP check / audithelm_keyword_metrics>` | YYYY-MM-DD |
 
 ---
 

@@ -173,11 +173,13 @@ Wrapped in `<!-- pal-growth:start -->` and `<!-- pal-growth:end -->` markers. Mu
 Must include metadata header (`Last Updated`, `Site Archetype`, `Primary Conversion Goal`, `Telemetry Sources`) and 7 tables/sections:
 
 1. Site Template Map & 80/20 Tiers
+   - `## Keyword Universe` (unnumbered, after the tier map): header (`Location`, `Last refreshed`, `Rows`, `Metrics calls this month`, data source `.palsync/growth-keywords.json`); table `Keyword | Cluster | Source | Location | Volume | KD | Intent | Business Relevance | Mapped URL | Status | Fetched`; `Volume`/`KD` only from `audithelm_keyword_ideas`/`audithelm_keyword_metrics` or `no data`; plus `### Cluster Summary` (`Cluster | Total Volume | Median KD | Best Mapped URL | Tier | Action`). The only curated keyword list (not in `product-marketing.md`, `PRODUCT.md`, or proposals).
 2. Do-Not-Chase (Disqualified Queries & Topics)
 3. Competitor Landscape & Exploitable Gaps (with Dossier Date)
 4. Priority Existing Pages & Templates (1 Primary Cluster Per URL)
 5. Cannibalization & Internal Linking Fixes
 6. New Page Backlog (SERP-Validated via `web-research-mcp`, with Weak-SERP Signal, Required SERP Format, Blueprint)
+   - `### Unvalidated Candidates`: ideas without SERP validation or without metrics, with the reason per row. The SERP-validated table holds validated items only; never rename its heading.
 7. Decision Log
 
 ### 3.7 `templates/PROPOSAL.template.md`
