@@ -2,7 +2,7 @@
 
 ```yaml
 id: "18-saas-blueprints"
-status: "pending"
+status: "passed"
 depends_on:
   - "17-playbooks"
 estimated_steps: 5

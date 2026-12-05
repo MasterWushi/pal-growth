@@ -11,16 +11,21 @@
 
 ## 1. Site Template Map & 80/20 Tiers
 
-Group crawled URLs (`audithelm_crawl_pages`) by PalBuilder template/archetype and assign 80/20 priority tiers:
-- **Tier 1 (Max 5–10 Money Pages):** Highest revenue/conversion impact; receives full SEO + Copy + `/impeccable layout` + steering + `polish`.
-- **Tier 2 (Supporting & Compare Pages):** Comparison, alternative, and secondary service pages; receives SEO + Copy + `/impeccable normalize` + `polish`.
+Group crawled URLs (`audithelm_crawl_pages`) by PalBuilder template/archetype and assign 80/20 priority tiers. **Tiers come from `PLAYBOOKS.md -> <playbook> -> Tier 1 pages`.**
+- **Tier 1 (Max 5–10 Money Pages):** Highest revenue/conversion impact per `PLAYBOOKS.md`; receives full SEO + Copy + `/impeccable layout` + steering + `polish`.
+- **Tier 2 (Supporting Pages):** Secondary commercial, workflow, or supporting pages; receives SEO + Copy + `/impeccable normalize` + `polish`.
 - **Tier 3 (Long-Tail & Guides/Blog):** Informational and AEO pages; inherits template fixes + `seo-autofix`.
 
-| Template / Archetype | Blueprint (`BLUEPRINTS.md`) | URL Pattern | Page Count | Assigned Tier | Notes |
-| --- | --- | --- | --- | --- | --- |
-| Service / Landing | `landing-service` | `/services/*` | 0 | Tier 1 | Core conversion pages |
-| Comparison | `comparison` | `/compare/*` | 0 | Tier 2 | Requires `<90d` competitor dossier |
-| AEO Guide / Blog | `guide-aeo` | `/guides/*` | 0 | Tier 3 | Direct answer + internal links to Tier 1/2 |
+> Replace the example rows below with the site's actual templates/URLs matching `.agents/growth-templates/PLAYBOOKS.md` -> `<playbook>`:
+
+| Playbook Example | Template / Archetype | Blueprint (`BLUEPRINTS.md`) | URL Pattern | Page Count | Assigned Tier | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `b2b-saas` | Homepage / Product | `landing-service` | `/`, `/product/*` | 0 | Tier 1 | Core positioning + primary CTA |
+| `b2b-saas` | Pricing | `pricing` | `/pricing` | 0 | Tier 1 | Visible starting price, cost drivers, 3 tiers |
+| `b2b-saas` | Comparison / Alternatives | `comparison`, `alternatives` | `/compare/*`, `/alternatives/*` | 0 | Tier 1 | BOFU sales pages; requires `<90d` dossier; link from product & pricing |
+| `b2b-saas` | Integration / Use-Case | `integration`, `use-case` | `/integrations/*`, `/use-cases/*` | 0 | Tier 2 | Workflow with real UI + segment proof |
+| `b2b-saas` | AEO Guide / Blog | `guide-aeo` | `/guides/*` | 0 | Tier 3 | Direct answer + internal links to Tier 1/2 |
+| `local-service` | Service / Service-Area | `landing-service` | `/services/*` | 0 | Tier 1 | Dedicated page per service + geo relevance |
 
 ---
 

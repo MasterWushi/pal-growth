@@ -1,6 +1,6 @@
 # PalBuilder Page Blueprints (`BLUEPRINTS.md`)
 
-All new pages (`Type: new-page`) must extend `palsync`'s `web-page.html` and `web-workflow.js` conventions using one of the 3 locked blueprints below. Never invent ad-hoc page structures.
+All new pages (`Type: new-page`) must extend `palsync`'s `web-page.html` and `web-workflow.js` conventions using one of the 7 locked blueprints below. Never invent ad-hoc page structures.
 
 **Global PalBuilder Requirements:**
 - Use valid PalBuilder `c-tags`, `cpresource` asset references, and `DESIGN.md` CSS tokens/classes (`palbuilder-frontend`).
@@ -75,12 +75,92 @@ Use for Tier 2/3 educational guides, definitions, and Answer Engine Optimization
 
 ---
 
+## Blueprint 4: `alternatives`
+
+Use for `[Competitor] alternatives` B2B SaaS bottom-of-funnel pages extending `web-page.html` + `web-workflow.js`. Treat as a sales page, not an article; place on the main site and link from product and pricing pages.
+
+> **Mandatory Prerequisite:** You MUST read a dated `.agents/competitors/<slug>.md` dossier that is **`<90` days old** with verified source URLs before generating or editing an `alternatives` page. If missing or stale (`>=90` days), STOP and refresh the dossier via `competitor-profiling` + `web-research-mcp` first.
+
+### Locked Section Structure
+
+1. **Hero (Who Switches & Why):**
+   - Single `<h1>` targeting `[Competitor] alternatives` + clear positioning summary (what the product does, who it is for, and why teams switch) with one primary CTA.
+2. **Honest Fit Table:**
+   - Scannable side-by-side matrix comparing credible alternatives (capabilities, pricing model, support, ideal fit) using only verified facts from `.agents/product-marketing.md` and `<90d` `.agents/competitors/<slug>.md` dossiers.
+3. **Migration Path:**
+   - Concrete switching steps, data import/export support, onboarding timeline, and risk reduction.
+4. **Proof From Switchers:**
+   - Specific, checkable proof (metrics, named outcomes, or customer quotes) from teams who switched, strictly sourced from `.agents/product-marketing.md` (never fabricated).
+5. **FAQ + `FAQPage` JSON-LD + Final CTA:**
+   - Switching, contract, and pricing-objection FAQs matching visible DOM content with valid `FAQPage` JSON-LD schema, followed by one primary CTA band.
+
+---
+
+## Blueprint 5: `integration`
+
+Use for `[Product] + [Tool]` B2B SaaS bottom-of-funnel integration pages extending `web-page.html` + `web-workflow.js`. Place on the main site and link from product and pricing pages.
+
+### Locked Section Structure
+
+1. **Hero (What the Integration Does):**
+   - Single `<h1>` (`[Product] + [Tool]`) + concise summary of what the integration syncs or automates, who it is for, and one primary CTA.
+2. **Setup Steps With Real UI:**
+   - 3–5 scannable setup steps showing real product UI/screens (`cpresource` assets) and prerequisites.
+3. **Use Cases:**
+   - 2–4 concrete cross-tool workflows grounded in `.agents/product-marketing.md`, backed by specific, checkable proof where available.
+4. **Limits & Compatibility:**
+   - Honest scope boundaries: supported plans/tiers, sync cadence or rate limits, permissions, and what is not included.
+5. **FAQ + `FAQPage` JSON-LD + Final CTA:**
+   - Setup, plan-eligibility, and security FAQs matching visible DOM content with valid `FAQPage` JSON-LD schema (plus `SoftwareApplication` JSON-LD where applicable), followed by one primary CTA band.
+
+---
+
+## Blueprint 6: `use-case`
+
+Use for role- or industry-specific B2B SaaS pages extending `web-page.html` + `web-workflow.js`. Place on the main site and link from product and pricing pages.
+
+### Locked Section Structure
+
+1. **Hero (The Job to Be Done):**
+   - Single `<h1>` naming the role or industry + the core job to be done, clear positioning (what it does, who it is for, what to do next), and one primary CTA.
+2. **Workflow With Real Product UI:**
+   - Step-by-step workflow demonstrating how the segment uses the product with real product UI (`cpresource` assets) grounded in `.agents/product-marketing.md`.
+3. **Proof From That Segment:**
+   - Specific, checkable proof (verified metrics, customer quotes, or case study references) from that role or industry, strictly sourced from `.agents/product-marketing.md` (never fabricated).
+4. **Segment Objections & FAQ (`FAQPage` JSON-LD):**
+   - Address role/industry adoption, compliance, rollout time, and ROI objections in Q&A format backed by valid `FAQPage` JSON-LD schema matching visible DOM content.
+5. **Final CTA:**
+   - One primary CTA matched to `.palsync/growth-profile.json` `salesMotion` and `primaryConversion` (avoid competing demo/trial/sales buttons).
+
+---
+
+## Blueprint 7: `pricing`
+
+Use for SaaS pricing and pricing-adjacent pages extending `web-page.html` + `web-workflow.js`. Ground all numbers, tiers, exclusions, and proof in `.agents/product-marketing.md`.
+
+### Locked Section Structure
+
+1. **Hero & Visible Price / Starting Point:**
+   - Single `<h1>` + visible price or starting point (never hide pricing completely) and one primary CTA aligned to how the product is bought (`salesMotion`).
+2. **3 Tiers (Intended Tier Distinct):**
+   - 3-tier comparison with the intended/recommended tier visually distinct and concise, verifiable feature/limit differences from `.agents/product-marketing.md`.
+3. **Cost Drivers (Seats, Usage, Add-Ons):**
+   - Explicit explanation of what scales total price (seats, usage volume, environments, add-ons) so buyers can forecast spend.
+4. **What Is Excluded:**
+   - Clear list of features, integrations, services, or SLAs excluded from lower plans or priced separately.
+5. **Contract / Cancel / Export / Support FAQ (`FAQPage` JSON-LD):**
+   - Direct answers to billing term, cancellation, data export, and support objections matching visible DOM content with valid `FAQPage` JSON-LD schema.
+6. **One Primary CTA + Checkable Proof:**
+   - Specific, checkable customer or SLA proof paired with one primary CTA (no competing demo/trial/sales buttons).
+
+---
+
 ## Mechanical Wiring Checklist (5 Steps for Every `new-page`)
 
 Complete all 5 steps in order before running verification gates:
 
 1. **Create Page File (`pages/<slug>.html`):**
-   - Clone the locked section skeleton (`landing-service`, `comparison`, or `guide-aeo`) following `web-page.html` conventions (`c-tags`, `cpresource`, `DESIGN.md` tokens).
+   - Clone the locked section skeleton (`landing-service`, `comparison`, `guide-aeo`, `alternatives`, `integration`, `use-case`, or `pricing`) following `web-page.html` conventions (`c-tags`, `cpresource`, `DESIGN.md` tokens).
 2. **Wire Route & Manifest (`workflows/` + `pal.json`):**
    - Add or update the route handler in `workflows/` following `web-workflow.js` conventions and register the page/route entry in `pal.json`.
 3. **Update `sitemap.xml`:**

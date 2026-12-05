@@ -40,7 +40,7 @@ All site changes follow a strict two-stage Human-in-the-Loop workflow using `pro
    - Strictly **read-only** on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`).
    - Writes one atomic proposal per issue/page/template in `proposals/NNN-<slug>.md` with the header line `- **Status:** DRAFT`.
    - Valid proposal `Type` values: `template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page`, `tech-seo`.
-   - Valid `Required Blueprint` values (for `new-page`): `landing-service`, `comparison`, `guide-aeo` (defined in `.agents/growth-templates/BLUEPRINTS.md`).
+   - Valid `Required Blueprint` values (for `new-page`): `landing-service`, `comparison`, `guide-aeo`, `alternatives`, `integration`, `use-case`, `pricing` (defined in `.agents/growth-templates/BLUEPRINTS.md`).
 2. **Stage 2 (`growth-execute`) — Approved Execution Only:**
    - Only runs on a single proposal whose `**Status:**` value is `APPROVED` (legacy files: ignore a second `Status:` label before the value). Hard-stop immediately if the value is `DRAFT` or anything other than `APPROVED`.
    - Upon passing all test-instance gates, rewrites the header line as `- **Status:** SHIPPED_TEST` and appends `## Verification Receipt`.
