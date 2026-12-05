@@ -236,8 +236,8 @@
         "11-propose-run-hygiene"
       ],
       "estimated_steps": 9,
-      "status": "pending",
-      "attempts": 0,
+      "status": "passed",
+      "attempts": 1,
       "deliverables": [
         "skills/growth-init/SKILL.md"
       ],

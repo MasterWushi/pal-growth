@@ -1,0 +1,108 @@
+---
+name: growth-init
+description: First-run pal-growth onboarding in one command. Runs the AuditHelm and Search Console check, product-marketing, brand/design context (impeccable), dated competitor dossiers, keyword research + STRATEGY.md (seo-direction), and the first DRAFT proposals (growth-propose). Resumes where a past run stopped. Never runs growth-execute.
+---
+
+# `growth-init` — First-Run Onboarding
+
+Run the full `pal-growth` onboarding once, in order, and stop at the first proposal index. If a past run stopped, continue from the first step that is not done.
+
+## Hard Rules
+
+- **Load each sub-skill; never paraphrase it.** In Claude Code, load the sub-skill with the Skill tool. In other agents (`codex`, `pi`, `opencode`, ...), read `.agents/skills/<name>/SKILL.md` in full before the step. Never do a step from memory.
+- **Never run `growth-execute`.** This skill ends at the proposal index. Execution needs an owner `APPROVED` status, one proposal at a time.
+- **Resume, do not redo.** An artifact that exists and is complete is not overwritten. To refresh it, ask the owner first.
+- **Write lanes:** `growth-init` itself writes only `.palsync/growth-init.md` and, in Step 4, `.palsync/seo-context.md` (only if it holds placeholders). The sub-skills write their own artifacts. `seo-direction` writes `.palsync/growth-keywords.json`.
+- **No site code:** Never edit `pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, or `sitemap.xml`. Never run `palsync` sync/server CLI subcommands (`push`, `pull`, `status`, `validate`, `test`, or `pkill`/`kill` on `palsync`) from bash. Use `pal_*` MCP tools.
+- **Analytics ground truth:** Never add analytics tags or tools. If the site already has an analytics tag (for example GA4), do not use its data. AuditHelm and `web-research-mcp` are the only data sources.
+- **Show, then ask:** At each human checkpoint, show the facts or results first, then ask. Ask one checkpoint at a time.
+
+---
+
+## Resume Table
+
+Before Step 0, read `.palsync/growth-init.md` (if present) and run each check below. Skip a step only when its check passes. After each step, update its row in `.palsync/growth-init.md`.
+
+| Step | Artifact that proves it is done | Check |
+|---|---|---|
+| 1 Product marketing | `.agents/product-marketing.md` | File exists, has ICP, offers, pricing, proof, services, and service areas, and `.palsync/growth-init.md` records the owner confirmation. |
+| 2 Brand and design | `PRODUCT.md`, `DESIGN.md` | Both files exist and are not empty. |
+| 3 Competitor dossiers | `.agents/competitors/<slug>.md` | One dated dossier for each key competitor in `product-marketing.md`, each `<90` days old. |
+| 4 Strategy and keywords | `STRATEGY.md`, `.palsync/growth-keywords.json` | `STRATEGY.md` has tiers, `## Keyword Universe`, and `Do-Not-Chase`; the keyword store has rows; the owner confirmation is recorded. |
+| 5 First proposals | `proposals/NNN-<slug>.md` | At least one proposal file exists and `.palsync/growth-init.md` marks Step 5 `done`. |
+| 6 Hand back | none | Always run. |
+
+Step 0 always runs; it is cheap and read-only. A rerun never pays for keywords again: if Step 4 passes its check, skip it, and `seo-direction` reuses the keyword store.
+
+State file format (`.palsync/growth-init.md`):
+
+```markdown
+# growth-init progress
+| Step | Status | Date | Notes |
+|---|---|---|---|
+| 0 Preflight | done | YYYY-MM-DD | clientId=..., GSC rows=..., keyword cap=$... |
+| 1 Product marketing | pending / done / blocked | YYYY-MM-DD | owner confirmed pricing, proof, service areas |
+```
+
+---
+
+## Step 0: Preflight
+
+1. Confirm that `pal_*` and `audithelm_*` MCP tools exist. If AuditHelm is not linked, load and run `audithelm-init`, then continue.
+2. Get the client id with `audithelm_clients`. If more than one client matches, ask the owner which one.
+3. **Search Console check:** call `audithelm_striking_distance` with `{"minImpressions":0,"minPos":0,"maxPos":100}`. Do not use the default bounds. If it returns no rows, stop. Tell the owner the human step: connect Search Console for this client in the AuditHelm UI, then run `/growth-init` again.
+4. **Keyword check:** confirm that `audithelm_keyword_ideas` and `audithelm_keyword_metrics` exist. If one is missing, warn that keyword discovery is limited or keyword rows will be `unvalidated`, and continue. Before Step 4, tell the owner the per-client monthly keyword spend cap (`keywordMetricsMonthlyCapUsd`, default $2).
+5. **Git check:** if the workspace has no `.git`, warn that changes cannot be rolled back. Suggest `git init` and a first commit. Do not run them.
+6. Write the Step 0 row in `.palsync/growth-init.md`.
+
+---
+
+## Step 1: Product Marketing
+
+1. Load `product-marketing` (Skill tool, or `.agents/skills/product-marketing/SKILL.md`). Let it write `.agents/product-marketing.md`.
+2. Make sure the file records ICP, offers, pricing, verified proof, VoC objections, the competitor list, the services, and each service area (city and state). Keyword research in Step 4 needs the services and the service area.
+3. **Human checkpoint:** show the recorded facts. Ask the owner to confirm pricing, proof, and service areas. Record the answer in `.palsync/growth-init.md`.
+
+---
+
+## Step 2: Brand and Design
+
+1. Load `impeccable`. `/impeccable` is one skill; `init` and `document` are its arguments, not separate skills.
+2. Run `init`, or `document` if the site already has a design.
+3. Tell it to read `.agents/product-marketing.md` first, and to keep `PRODUCT.md` and `DESIGN.md` to tone, tokens, and patterns only (no pricing, offers, or rival claims).
+4. Never run `/impeccable live` or `/impeccable generate`.
+
+---
+
+## Step 3: Competitor Dossiers
+
+1. Load `competitor-profiling` and use `web-research-mcp` for the research.
+2. Write one `.agents/competitors/<slug>.md` for each key competitor in `.agents/product-marketing.md`. Date each dossier and cite a source for each fact.
+3. Refresh only dossiers that are missing or `>90` days old.
+
+---
+
+## Step 4: Strategy and Keyword Research
+
+1. Load `seo-direction`. It runs keyword discovery and validation (`audithelm_keyword_ideas`, then `audithelm_keyword_metrics`), saves paid results in `.palsync/growth-keywords.json`, and writes `STRATEGY.md` with the `## Keyword Universe`.
+2. **Human checkpoint:** show the 80/20 tiers, the top keyword clusters (volume, KD, target URL), and `Do-Not-Chase`. Ask the owner to confirm. Record the answer in `.palsync/growth-init.md`.
+3. **`.palsync/seo-context.md`:** the `palsync` skills `seo-triage`, `seo-striking`, `seo-geo`, `seo-fix`, and `seo-autofix` read this file. If the file holds placeholders (the `audithelm-init` stub, for example `<what the site sells or does, one line>`), fill each line from `.agents/product-marketing.md` and `STRATEGY.md`: Product, Audience, Primary topics (top clusters), Competitors, Claims to avoid. Keep its format. If the file has real content, do not change it.
+
+---
+
+## Step 5: First Proposals
+
+1. Load `growth-propose` with scope `site-wide`.
+2. Let it write `proposals/NNN-<slug>.md` files with `- **Status:** DRAFT` and its priority-sorted index.
+3. Mark Step 5 `done` in `.palsync/growth-init.md`.
+
+---
+
+## Step 6: Hand Back
+
+1. Show the proposal index first, with a link to each proposal file. Do not ask a question before the index.
+2. Then list the open owner decisions (each proposal's `Owner decision needed:` field) and the human steps:
+   - Review each proposal.
+   - To approve one, set its line to `- **Status:** APPROVED`.
+   - Then run `growth-execute` on one approved proposal.
+3. Update `.palsync/growth-init.md` and stop. Never run `growth-execute` from this skill.

@@ -2,7 +2,7 @@
 
 ```yaml
 id: "12-growth-init-skill"
-status: "pending"
+status: "passed"
 depends_on:
   - "11-propose-run-hygiene"
 estimated_steps: 9
