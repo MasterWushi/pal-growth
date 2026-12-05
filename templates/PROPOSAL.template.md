@@ -4,6 +4,7 @@
 - **Status:** DRAFT
 - **Rejected Reason:** `<set with REJECTED: why the owner rejected it; otherwise blank>`
 - **Project Tracker ID:** `<TBD or CRM-123>`
+- **AuditHelm Finding:** `<none | findingId (reqId, priority)>`
 - **Type:** `<template-update | tier1-page-optimize | tier2-page-refresh | new-page | tech-seo | cro-update | off-site>`
 - **Target URL / Slug:** `<e.g., /services/contract-review or template:service or off-site:g2>`
 - **Scoped Files:** `<e.g., pages/contract-review.html, fragments/hero.html, workflows/web-workflow.js, pal.json, sitemap.xml — or N/A for off-site>`
@@ -97,3 +98,4 @@
 ## Measurement
 
 - **Production Check:** `match | mismatch (<fields>) | not checked (<exact error>)`
+- **AuditHelm finding:** `resolved | still active (<status>)` (context only; never the verdict metric unless the `Success Metric` says so)

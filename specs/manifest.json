@@ -31,7 +31,8 @@
     "26-v3-verification",
     "28-proposal-safety",
     "29-learning-loop",
-    "30-more-playbooks"
+    "30-more-playbooks",
+    "31-audithelm-findings"
   ],
   "specs": [
     {
@@ -580,6 +581,30 @@
         "specs/manifest.json"
       ],
       "sign_of_success": "ecommerce, professional-services, and publisher playbooks map to their own sections and every cited URL has an evidence record."
+    },
+    {
+      "id": "31-audithelm-findings",
+      "file": "specs/31-audithelm-findings.md",
+      "title": "AuditHelm Findings to Proposals",
+      "depends_on": [
+        "30-more-playbooks"
+      ],
+      "estimated_steps": 6,
+      "status": "passed",
+      "attempts": 1,
+      "deliverables": [
+        "specs/AUDITHELM_CONTRACT.md",
+        "skills/growth-propose/SKILL.md",
+        "skills/growth-measure/SKILL.md",
+        "templates/PROPOSAL.template.md",
+        "templates/CLAUDE.growth.md",
+        "AGENTS.md",
+        "MASTER_PLAN.md",
+        "specs/MASTER_PLAN.md",
+        "README.md",
+        "specs/manifest.json"
+      ],
+      "sign_of_success": "audithelm_triage and audithelm_requirements seed scored proposals through the audithelm scope and the AuditHelm Finding field, dedupe and category mapping agree across files, growth-measure records the finding state, and audithelm_update_finding is never called."
     }
   ],
   "chain_runbook": "specs/CHAIN.md"
