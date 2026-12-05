@@ -6,6 +6,40 @@ Standalone, zero-touch SEO, CRO, competitor research, and web design workflow ov
 
 ---
 
+## Flows at a Glance
+
+You install once, onboard once, and then repeat the sprint loop. Rounded nodes are skills. Hexagons are owner steps.
+
+```mermaid
+flowchart LR
+  INST["bin/install.sh<br/>then restart session"] --> INIT(["/growth-init<br/>one-time onboarding"])
+  INIT --> DIR
+  subgraph LOOP["Sprint loop"]
+    DIR(["seo-direction<br/>refresh STRATEGY.md"]) --> PROP(["growth-propose<br/>DRAFT proposals"])
+    PROP --> TRI{{"Owner triage"}}
+    TRI -->|"on-site: APPROVED"| EXE(["growth-execute<br/>SHIPPED_TEST"])
+    TRI -->|"off-site: APPROVED"| OWN{{"Owner does Owner steps<br/>OWNER_DONE"}}
+    EXE --> PUB{{"Owner publishes<br/>in PalBuilder"}}
+    PUB --> MEA(["growth-measure<br/>after Measure After"])
+    OWN --> MEA
+    MEA -->|"next sprint"| DIR
+  end
+```
+
+### Who Reads and Writes What
+
+Each skill writes only in its own lane. Only `growth-execute` edits site code, and only the proposal's `Scoped Files`.
+
+| Skill | Reads | Writes |
+| --- | --- | --- |
+| `growth-init` | Runs the sub-skills below in order | `.palsync/growth-init.md`, `.palsync/growth-profile.json`, `.palsync/seo-context.md` (if it holds placeholders) |
+| `seo-direction` | `.palsync/growth-profile.json`, one `PLAYBOOKS.md` section, `.agents/product-marketing.md`, `.agents/competitors/`, AuditHelm, `web-research-mcp` | `STRATEGY.md`, `.palsync/growth-keywords.json`, `.palsync/growth-data/` |
+| `growth-propose` | Profile, playbook section, `STRATEGY.md`, `.agents/product-marketing.md`, `PRODUCT.md`, `DESIGN.md`, dossiers, open proposals, test-instance screenshots | `proposals/NNN-<slug>.md`, `proposals/.work/` |
+| `growth-execute` | One `APPROVED` proposal, profile, playbook section, `STRATEGY.md`, `.agents/product-marketing.md`, `PRODUCT.md`, `DESIGN.md`, dossiers | `Scoped Files` in `pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, `sitemap.xml`; `.palsync/growth-runs/`; proposal status and `## Verification Receipt`; `STRATEGY.md -> Decision Log` |
+| `growth-measure` | Shipped proposals, profile, AuditHelm GSC and AI visibility, owner attribution answers | Proposal status, `Published:`, `## Measurement`; `STRATEGY.md -> Decision Log`; `## Tested Learnings` (`win` / `loss` only); `.palsync/growth-data/` |
+
+---
+
 ## What Gets Installed
 
 Running `bin/install.sh` from the root of a target `palsync` workspace installs and configures:
@@ -39,6 +73,19 @@ Running `bin/install.sh` from the root of a target `palsync` workspace installs 
 ---
 
 ## Installation & Updates
+
+```mermaid
+flowchart LR
+  C{{"Commit the target workspace"}} --> I["bin/install.sh<br/>from the workspace root"]
+  I --> P["impeccable, pruned"]
+  I --> M["6 marketing skills"]
+  I --> S["5 pal-growth skills<br/>+ .claude/skills symlinks"]
+  I --> T[".agents/growth-templates/"]
+  I --> B["CLAUDE.md managed block"]
+  I --> D["proposals/"]
+  P & M & S & T & B & D --> R{{"Restart the agent session"}}
+  R --> G(["/growth-init"])
+```
 
 > **Commit first.** Commit the target workspace before you install (or run `git init && git add -A && git commit -m baseline` if it is not a git repository). The installer changes `CLAUDE.md`, `.agents/`, `.claude/`, and `.pi/`; a commit lets you roll these changes back. `bin/install.sh` prints a warning when the workspace has no `.git`.
 
@@ -80,6 +127,28 @@ PAL_GROWTH_PROVIDERS="claude,codex" /path/to/pal-growth/bin/install.sh
 ## First-Run Onboarding Order
 
 **Run `/growth-init`** once in a new `palsync` workspace after `bin/install.sh` finishes and the agent session restarts. It loads each sub-skill (it never does a step from memory), records progress in `.palsync/growth-init.md`, and on a rerun skips each step whose artifact is complete. A rerun never pays for keywords again.
+
+```mermaid
+flowchart TD
+  A(["/growth-init"]) --> S0["Step 0: Preflight<br/>pal_* and audithelm_* tools, client id"]
+  S0 --> GSC{"Search Console<br/>returns rows?"}
+  GSC -->|"no"| H0{{"STOP: connect Search Console<br/>in AuditHelm UI, then rerun"}}
+  GSC -->|"yes"| S0b["Step 0b: Business profile<br/>.palsync/growth-profile.json"]
+  S0b --> PB{"businessType"}
+  PB -->|"b2b-saas"| PBS["b2b-saas playbook"]
+  PB -->|"local-service"| PBL["local-service playbook"]
+  PB -->|"all other types"| PBG["generic playbook"]
+  PBS & PBL & PBG --> S1["Step 1: product-marketing<br/>.agents/product-marketing.md"]
+  S1 --> C1{{"Checkpoint 1: owner confirms<br/>pricing, proof, market"}}
+  C1 --> S2["Step 2: /impeccable init or document<br/>PRODUCT.md and DESIGN.md"]
+  S2 --> S3["Step 3: competitor-profiling<br/>dated competitor dossiers"]
+  S3 --> S4["Step 4: seo-direction<br/>STRATEGY.md and keyword store"]
+  S4 --> C2{{"Checkpoint 2: owner confirms<br/>tiers, clusters, Do-Not-Chase"}}
+  C2 --> S5["Step 5: growth-propose site-wide<br/>DRAFT proposals"]
+  S5 --> S6(["Step 6: Hand back<br/>index first, then owner questions"])
+```
+
+On a rerun, `/growth-init` skips each step whose artifact is complete. It never runs `growth-execute`.
 
 What `/growth-init` does, in order:
 
@@ -133,6 +202,21 @@ What `/growth-init` does, in order:
   - `off-site`: `DRAFT` -> `APPROVED` -> `OWNER_DONE` -> `MEASURED`
   - Write only the value on the header line (for example `- **Status:** APPROVED`).
 
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> DRAFT: growth-propose
+  DRAFT --> APPROVED: owner sets Status
+  APPROVED --> SHIPPED_TEST: growth-execute (on-site)
+  SHIPPED_TEST --> PUBLISHED: owner publishes, growth-measure records date
+  PUBLISHED --> PUBLISHED: inconclusive, Next Check +28 days
+  PUBLISHED --> MEASURED: growth-measure verdict
+  APPROVED --> OWNER_DONE: owner does Owner steps (off-site)
+  OWNER_DONE --> OWNER_DONE: inconclusive, Next Check +28 days
+  OWNER_DONE --> MEASURED: growth-measure verdict
+  MEASURED --> [*]
+```
+
 ---
 
 ## Data, Analytics & Measurement
@@ -152,6 +236,62 @@ Repeat this loop for ongoing growth sprints:
 3. **Human triage & approval:** Review `DRAFT` proposals, answer any `Owner decision needed:` questions, add guidance under `## Approval Notes`, and set selected proposals to `- **Status:** APPROVED` (for `off-site` proposals, perform the `Owner steps:` outside the site, then set `- **Status:** OWNER_DONE` and `- **Published:**` to the finish date).
 4. **Execute & verify on test instance (`growth-execute`):** Execute each `APPROVED` on-site proposal in strict `SEO -> Copy -> Design` lanes (protecting Pass A/B outputs in `.palsync/growth-runs/`), push to the **test instance** via `pal_push`, and pass every deterministic gate (`seoLocal`, `preview` + `impeccable detect`, `seo-verify`, `lighthouse`, `1440px`/`768px`/`390px` `screenshot`, `regression`/`completionGate`) to reach `- **Status:** SHIPPED_TEST`.
 5. **Publish & measure (`growth-measure`):** Publish verified test changes to production in PalBuilder. After `Measure After` (default **28 days**), run `growth-measure`: it asks for publish dates, checks live telemetry and confounders, compares results against `Forecast`, sets `- **Status:** MEASURED` with verdict `win` / `neutral` / `loss` / `inconclusive`, logs to `STRATEGY.md -> Decision Log`, and writes `.agents/product-marketing.md -> ## Tested Learnings` **only** from confirmed wins or losses.
+
+### `growth-execute` Flow
+
+Every hard stop happens before any file changes. Each failed gate sends the work back to the lane that owns the fix.
+
+```mermaid
+flowchart TD
+  A(["growth-execute on one proposal"]) --> G1{"Status is APPROVED?"}
+  G1 -->|"no"| X1["STOP, no edits"]
+  G1 -->|"yes"| G2{"Type is off-site?"}
+  G2 -->|"yes"| X2["STOP: owner does it,<br/>then sets OWNER_DONE"]
+  G2 -->|"no"| G3{"growth-profile.json exists?"}
+  G3 -->|"no"| X3["STOP: run growth-init"]
+  G3 -->|"yes"| G4{"Cluster in Do-Not-Chase, or<br/>comparison dossier 90+ days old?"}
+  G4 -->|"yes"| X4["STOP: fix strategy or refresh dossier"]
+  G4 -->|"no"| NP{"Type is new-page?"}
+  NP -->|"yes"| W["Blueprint + 5-step wiring<br/>page, route, pal.json, sitemap, links"]
+  NP -->|"no"| PA
+  W --> PA["Pass A: SEO / GEO<br/>seo-fix, seo-autofix (skip if N/A)"]
+  PA --> PB["Pass B: Copy / CRO<br/>copywriting, copy-editing"]
+  PB --> SN["Save Pass A + B protected values<br/>.palsync/growth-runs/NNN-protected.json"]
+  SN --> PC["Pass C: Design with impeccable<br/>or skipped with reason"]
+  PC --> L1["1. seoLocal + AST checks"]
+  L1 --> L2["2. pal_push to test instance"]
+  L2 --> L3{"3. preview: protected values same<br/>and impeccable detect not exit 2?"}
+  L3 -->|"fail"| PC
+  L3 -->|"pass"| L4{"4. seo-verify"}
+  L4 -->|"fail"| PA
+  L4 -->|"pass"| L5{"5. lighthouse"}
+  L5 -->|"SEO fail"| PA
+  L5 -->|"design fail"| PC
+  L5 -->|"pass"| L6["6. screenshot 1440, 768, 390 px<br/>STATE: VERIFIED"]
+  L6 --> L7["7. regression + completionGate"]
+  L7 --> R(["Receipt + GSC baseline<br/>Status SHIPPED_TEST, Decision Log row"])
+```
+
+### `growth-measure` Flow
+
+`growth-measure` makes no paid calls and never edits site code.
+
+```mermaid
+flowchart TD
+  A(["growth-measure"]) --> S["Select SHIPPED_TEST, PUBLISHED,<br/>and OWNER_DONE proposals"]
+  S --> Q["One grouped question for missing<br/>publish or finish dates"]
+  Q --> D{"today is on or after<br/>Published + Measure After?"}
+  D -->|"no"| N["List as not due"]
+  D -->|"yes"| T["Collect telemetry: GSC, AI visibility,<br/>conversions (no data for now)"]
+  T --> C["Check confounders: core updates,<br/>other edits, seasonality, num=100 change"]
+  C --> V{"Verdict"}
+  V -->|"win or loss"| WL["MEASURED + Decision Log<br/>+ Tested Learnings"]
+  V -->|"neutral"| NE["MEASURED + Decision Log"]
+  V -->|"inconclusive, data gap may close"| IR["Keep status, Next Check +28 days"]
+  V -->|"inconclusive, other cause"| IM["MEASURED + Decision Log"]
+  WL & NE & IR & IM --> R(["Reply: results table, not-due list,<br/>forecast calibration"])
+  N --> R
+```
 
 ---
 
