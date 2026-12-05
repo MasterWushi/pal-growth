@@ -1,8 +1,8 @@
 # SEO & Growth Strategy (`STRATEGY.md`)
 
 - **Last Updated:** YYYY-MM-DD
-- **Site Archetype:** `<e.g., B2B SaaS / Local Service / Multi-Location / Agency>`
-- **Primary Conversion Goal:** `<e.g., Book a Demo / Request Quote / Start Trial>`
+- **Business Type:** `<from .palsync/growth-profile.json: businessType / salesMotion>`
+- **Primary Conversion Goal:** `<from .palsync/growth-profile.json: primaryConversion>`
 - **Telemetry Sources:** AuditHelm (`audithelm_striking_distance` GSC, `audithelm_crawl_pages`, `audithelm_dataforseo` monthly snapshots) + `web-research-mcp` (live SERP & competitor inspection)
 
 > **AuditHelm Telemetry Limits:** AuditHelm provides GSC (`audithelm_striking_distance` full query list, `audithelm_triage` top 10 + totals), crawl inventory (`audithelm_crawl_pages`, per-URL facts `audithelm_page_facts`), and monthly DataForSEO snapshots (`audithelm_dataforseo`) (backlinks, referring domains, Maps pack, Lighthouse lab scores, `competitors_domain`, LLM mentions, tracked AI Overview citations, GBP info/reviews, spam scores). On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. Use `web-research-mcp` for live SERP validation and never fabricate KD or search volume.

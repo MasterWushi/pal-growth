@@ -19,6 +19,8 @@ Establish the site-wide SEO and growth strategy in `STRATEGY.md` before running 
 
 ## Step 1: Prerequisites (Read Context First)
 
+0. **Business profile rule:** Before any recommendation, read `.palsync/growth-profile.json`. If it is missing, ask the owner once for business type, sales motion, primary conversion, and market, write the file, and continue. The owner can change it at any time; re-read it on each run. Load only the matching section of `.agents/growth-templates/PLAYBOOKS.md`.
+   - Ask one grouped question (`businessType`: `b2b-saas` | `local-service` | `ecommerce` | `professional-services` | `publisher` | `other`; `salesMotion`: `sales-led` | `product-led` | `hybrid` | `call-or-visit` | `checkout`; `primaryConversion`: `book-demo` | `start-trial` | `sign-up` | `request-quote` | `call` | `purchase` | `subscribe` | `other`; `market`: `{level: global|country|state|city, value}`; optional `dealSize`) and write `.palsync/growth-profile.json` (`version: 1`, `confirmedAt: YYYY-MM-DD`; tell the owner to commit it; never write it into `.agents/product-marketing.md` or `.palsync/cache/`). **HARD STOP** only if the owner does not answer.
 1. Read `.agents/product-marketing.md`.
    - **HARD STOP if missing:** Stop immediately. Say that `.agents/product-marketing.md` is missing and that the `product-marketing` skill makes it (or `growth-init` on a first setup). Run it first so ICP, offers, pricing, verified proof points, and Voice-of-Customer (VoC) objections exist before qualifying keywords.
 2. Read all existing competitor dossiers in `.agents/competitors/*.md`.
@@ -45,11 +47,11 @@ Gather available ground-truth telemetry from AuditHelm MCP tools / snapshots. If
 
 ## Step 3: Keyword Discovery & Validation
 
-Find the best keywords for the site: real demand in the service area, high business relevance, and a SERP the site can win. Run this step at setup (through `growth-init`) and on every sprint refresh. The limits and costs below come from the `pal-growth` AuditHelm contract (`specs/AUDITHELM_CONTRACT.md` in the `pal-growth` repo).
+Find the best keywords for the site: real demand in the target market, high business relevance, and a SERP the site can win. Run this step at setup (through `growth-init`) and on every sprint refresh. The limits and costs below come from the `pal-growth` AuditHelm contract (`specs/AUDITHELM_CONTRACT.md` in the `pal-growth` repo).
 
-**Source rule:** Candidate keywords come only from real sources: `audithelm_keyword_ideas` rows, GSC rows, `product-marketing.md` services × service areas, live Google autocomplete / People Also Ask via `web-research-mcp`, competitor dossier pages, and owner input. Never invent a keyword "because it sounds likely". Volume comes only from `audithelm_keyword_ideas` or `audithelm_keyword_metrics` rows; KD only from `audithelm_keyword_metrics`. Write a `null` volume as `no data`, never 0.
+**Source rule:** Candidate keywords come only from real sources: `audithelm_keyword_ideas` rows, GSC rows, `product-marketing.md` (services × service areas for `local-service`, or products, use cases, integrations, and competitors otherwise), live Google autocomplete / People Also Ask via `web-research-mcp`, competitor dossier pages, and owner input. Never invent a keyword "because it sounds likely". Volume comes only from `audithelm_keyword_ideas` or `audithelm_keyword_metrics` rows; KD only from `audithelm_keyword_metrics`. Write a `null` volume as `no data`, never 0.
 
-**Location rule:** Take the location from the service area in `.agents/product-marketing.md`, at the most specific level the tool supports (city needs its state, e.g. `"Provo,Utah,United States"`; else the state). Never default to national data for a local business. If no service area is recorded, ask the owner once and stop this step. Note: `competitor_ranked` and `gap` (Labs) modes and KD are country-level only.
+**Location rule:** Take the location from `market` in `.palsync/growth-profile.json`. `local-service` keeps the most specific level the tool supports (city needs its state, e.g. `"Provo,Utah,United States"`; else the state; never default to national data for a local business). Every other `businessType` uses `market.value` at country level (or the main country for `global`). Note: `competitor_ranked` and `gap` (Labs) modes and KD are country-level only.
 
 **Keyword store (`.palsync/growth-keywords.json`):** Save every paid result to this file before you use it, so no result is bought twice. Format:
 
@@ -72,13 +74,13 @@ Find the best keywords for the site: real demand in the service area, high busin
 
 Sub-steps:
 
-1. **Seeds.** Collect seeds from: GSC (`audithelm_striking_distance` with wide bounds `{"minImpressions":0,"minPos":0,"maxPos":100}`), services × service areas from `product-marketing.md`, competitor dossier page titles/H1s, and owner-named terms.
+1. **Seeds.** Collect seeds from: GSC (`audithelm_striking_distance` with wide bounds `{"minImpressions":0,"minPos":0,"maxPos":100}`), services × service areas from `product-marketing.md` (only when `businessType` is `local-service`; other types seed from products, use cases, integrations, and competitor names in `product-marketing.md`), competitor dossier page titles/H1s, and owner-named terms.
 2. **Expand with AuditHelm.** Call `audithelm_keyword_ideas` in this order:
-   1. `seeds` mode with the service seeds (max 20 seeds per call).
+   1. `seeds` mode with the collected seeds (max 20 seeds per call).
    2. `site` mode for the client domain.
    3. `competitor_ranked` and `gap` modes for the top 3 competitors from `.agents/competitors/` (rank them by SERP overlap).
    Keep `source`, `rankPosition`, and `rankUrl` (and `competitor`) on each row.
-3. **Supplement.** For each service seed, use `web-research-mcp` to collect Google autocomplete suggestions and People Also Ask questions for the service area. Record the source and date.
+3. **Supplement.** For each core seed, use `web-research-mcp` to collect Google autocomplete suggestions and People Also Ask questions for the target `market`. Record the source and date.
 4. **Clean.** Lowercase and dedupe. Drop brand terms of rivals unless a comparison page is planned. Group into clusters: one cluster = one search intent = one target URL.
 5. **Score.** Build the short list: clusters with volume, or with high relevance and `no data`. Call `audithelm_keyword_metrics` on it for KD, and for volume on supplement keywords that have none. Reuse rows inside the cache TTL from the keyword store and the existing `STRATEGY.md`. Rank clusters by volume, Business Relevance, KD, current position, and competitor gap. Explain the top 10 in one line each.
 6. **Qualify.** Score Business Relevance 0–100 against `product-marketing.md` (same rule as Step 5). Below 60 → status `do-not-chase` and add to `Do-Not-Chase`.
@@ -155,7 +157,7 @@ Apply the **Weak-SERP Proxy** to evaluate winnability without fabricating KD:
 ## Step 8: Output Contract (`STRATEGY.md`)
 
 1. Write or update `STRATEGY.md` strictly following the structure and all 7 sections/tables defined in `.agents/growth-templates/STRATEGY.template.md`:
-   - Metadata header (`Last Updated`, `Site Archetype`, `Primary Conversion Goal`, `Telemetry Sources`)
+   - Metadata header (`Last Updated`, `Business Type`, `Primary Conversion Goal`, `Telemetry Sources`)
    - `1. Site Template Map & 80/20 Tiers`
    - `Keyword Universe` + `Cluster Summary` (from Step 3)
    - `2. Do-Not-Chase (Disqualified Queries & Topics)`

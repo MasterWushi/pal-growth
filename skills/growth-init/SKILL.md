@@ -1,6 +1,6 @@
 ---
 name: growth-init
-description: First-run pal-growth onboarding in one command. Runs the AuditHelm and Search Console check, product-marketing, brand/design context (impeccable), dated competitor dossiers, keyword research + STRATEGY.md (seo-direction), and the first DRAFT proposals (growth-propose). Resumes where a past run stopped. Never runs growth-execute.
+description: First-run pal-growth onboarding in one command. Runs the AuditHelm and Search Console check, business profile gate, product-marketing, brand/design context (impeccable), dated competitor dossiers, keyword research + STRATEGY.md (seo-direction), and the first DRAFT proposals (growth-propose). Resumes where a past run stopped. Never runs growth-execute.
 ---
 
 # `growth-init` — First-Run Onboarding
@@ -12,7 +12,7 @@ Run the full `pal-growth` onboarding once, in order, and stop at the first propo
 - **Load each sub-skill; never paraphrase it.** In Claude Code, load the sub-skill with the Skill tool. In other agents (`codex`, `pi`, `opencode`, ...), read `.agents/skills/<name>/SKILL.md` in full before the step. Never do a step from memory.
 - **Never run `growth-execute`.** This skill ends at the proposal index. Execution needs an owner `APPROVED` status, one proposal at a time.
 - **Resume, do not redo.** An artifact that exists and is complete is not overwritten. To refresh it, ask the owner first.
-- **Write lanes:** `growth-init` itself writes only `.palsync/growth-init.md` and, in Step 4, `.palsync/seo-context.md` (only if it holds placeholders). The sub-skills write their own artifacts. `seo-direction` writes `.palsync/growth-keywords.json`.
+- **Write lanes:** `growth-init` itself writes only `.palsync/growth-init.md`, `.palsync/growth-profile.json`, and, in Step 4, `.palsync/seo-context.md` (only if it holds placeholders). Never put `.palsync/growth-profile.json` under `.palsync/cache/` or write it into `.agents/product-marketing.md`. The sub-skills write their own artifacts. `seo-direction` writes `.palsync/growth-keywords.json`.
 - **No site code:** Never edit `pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, or `sitemap.xml`. Never run `palsync` sync/server CLI subcommands (`push`, `pull`, `status`, `validate`, `test`, or `pkill`/`kill` on `palsync`) from bash. Use `pal_*` MCP tools.
 - **Analytics ground truth:** Never add analytics tags or tools. If the site already has an analytics tag (for example GA4), do not use its data. AuditHelm and `web-research-mcp` are the only data sources.
 - **Show, then ask:** At each human checkpoint, show the facts or results first, then ask. Ask one checkpoint at a time.
@@ -25,7 +25,8 @@ Before Step 0, read `.palsync/growth-init.md` (if present) and run each check be
 
 | Step | Artifact that proves it is done | Check |
 |---|---|---|
-| 1 Product marketing | `.agents/product-marketing.md` | File exists, has ICP, offers, pricing, proof, services, and service areas, and `.palsync/growth-init.md` records the owner confirmation. |
+| 0b Business profile | `.palsync/growth-profile.json` | Valid JSON with `businessType`, `salesMotion`, `primaryConversion`, `market`, and `confirmedAt`. |
+| 1 Product marketing | `.agents/product-marketing.md` | File exists, has ICP, offers, pricing, proof (plus services/service areas for `local-service`, or products/ICP/market otherwise), and `.palsync/growth-init.md` records the owner confirmation. |
 | 2 Brand and design | `PRODUCT.md`, `DESIGN.md` | Both files exist and are not empty. |
 | 3 Competitor dossiers | `.agents/competitors/<slug>.md` | One dated dossier for each key competitor in `product-marketing.md`, each `<90` days old. |
 | 4 Strategy and keywords | `STRATEGY.md`, `.palsync/growth-keywords.json` | `STRATEGY.md` has tiers, `## Keyword Universe`, and `Do-Not-Chase`; the keyword store has rows; the owner confirmation is recorded. |
@@ -41,7 +42,8 @@ State file format (`.palsync/growth-init.md`):
 | Step | Status | Date | Notes |
 |---|---|---|---|
 | 0 Preflight | done | YYYY-MM-DD | clientId=..., GSC rows=..., keyword cap=$... |
-| 1 Product marketing | pending / done / blocked | YYYY-MM-DD | owner confirmed pricing, proof, service areas |
+| 0b Business profile | pending / done / blocked | YYYY-MM-DD | b2b-saas / sales-led / book-demo / United States |
+| 1 Product marketing | pending / done / blocked | YYYY-MM-DD | owner confirmed pricing, proof, and market or service areas |
 ```
 
 ---
@@ -57,11 +59,28 @@ State file format (`.palsync/growth-init.md`):
 
 ---
 
+## Step 0b: Business Profile
+
+1. Read `.palsync/growth-profile.json`. If it exists and has valid JSON with `businessType`, `salesMotion`, `primaryConversion`, `market`, and `confirmedAt`, skip to Step 1.
+2. Otherwise, ask **one grouped question** (do not ask field by field) for all 4 fields (plus optional `dealSize`):
+   - `businessType`: `b2b-saas` | `local-service` | `ecommerce` | `professional-services` | `publisher` | `other`
+   - `salesMotion`: `sales-led` | `product-led` | `hybrid` | `call-or-visit` | `checkout`
+   - `primaryConversion`: `book-demo` | `start-trial` | `sign-up` | `request-quote` | `call` | `purchase` | `subscribe` | `other`
+   - `market`: `level` (`global` | `country` | `state` | `city`) and `value` (e.g., `"United States"` or `"Provo,Utah,United States"`), plus optional `dealSize` (free text or `unknown`)
+3. Show the owner's answers back, write `.palsync/growth-profile.json`, and tell the owner to commit it (never store under `.palsync/cache/` and never copy into `.agents/product-marketing.md`):
+   ```json
+   {"version":1,"businessType":"b2b-saas","salesMotion":"sales-led","primaryConversion":"book-demo","market":{"level":"country","value":"United States"},"dealSize":"unknown","confirmedAt":"YYYY-MM-DD"}
+   ```
+4. If `businessType` is neither `b2b-saas` nor `local-service`, tell the owner it maps to the `generic` playbook (no type-specific evidence yet).
+5. Record the Step 0b row in `.palsync/growth-init.md`.
+
+---
+
 ## Step 1: Product Marketing
 
-1. Load `product-marketing` (Skill tool, or `.agents/skills/product-marketing/SKILL.md`). Let it write `.agents/product-marketing.md`.
-2. Make sure the file records ICP, offers, pricing, verified proof, VoC objections, the competitor list, the services, and each service area (city and state). Keyword research in Step 4 needs the services and the service area.
-3. **Human checkpoint:** show the recorded facts. Ask the owner to confirm pricing, proof, and service areas. Record the answer in `.palsync/growth-init.md`.
+1. Load `product-marketing` (Skill tool, or `.agents/skills/product-marketing/SKILL.md`). Tell it the `businessType` from `.palsync/growth-profile.json`, and let it write `.agents/product-marketing.md`.
+2. Make sure the file records ICP, offers, pricing, verified proof, VoC objections, and the competitor list. Record services and each service area (city and state) only when `businessType` is `local-service`; otherwise record products, ICP, and market.
+3. **Human checkpoint:** show the recorded facts. Ask the owner to confirm pricing, proof, and service areas (if `local-service`) or products, ICP, and market. Record the answer in `.palsync/growth-init.md`.
 
 ---
 

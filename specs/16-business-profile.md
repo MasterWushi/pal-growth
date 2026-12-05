@@ -2,7 +2,7 @@
 
 ```yaml
 id: "16-business-profile"
-status: "pending"
+status: "passed"
 depends_on:
   - "15-v2-verification"
 estimated_steps: 6
