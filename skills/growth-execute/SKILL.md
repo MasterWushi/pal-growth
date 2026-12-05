@@ -96,7 +96,7 @@ Run all verification gates in exact order (never skip a gate; never push to publ
    - **Hard Gate:** If `npx impeccable detect` exits with code **`2`**, execution is blocked — return to **Pass C**, resolve the flagged patterns while obeying the NO-CLOBBER rule, re-push via `pal_push`, and re-run `npx impeccable detect`.
 4. **SEO Verification:** Run `palsync seo-verify`. If it fails, return to **Pass A** to fix, re-push, and re-verify.
 5. **Lighthouse Audit:** Run `palsync lighthouse`. If scores/audits fail thresholds, return to **Pass A** or **Pass C** to remediate, re-push, and re-verify.
-6. **Multi-Viewport Visual Check:** Run `palsync screenshot` at **`1440px`**, **`768px`**, and **`390px`**. For `template-update`, capture **2–3 representative URLs** sharing the template. Inspect for overflow, clipping, contrast, or layout regressions.
+6. **Multi-Viewport Visual Check:** Run `palsync screenshot` at **`1440px`**, **`768px`**, and **`390px`**. Use the `growth-propose` **WEB page routing** and **Widths** method (`../<page>` plus `expect`; Playwright for exact widths). A capture without `STATE: VERIFIED` does not pass this step. For `template-update`, capture **2–3 representative URLs** sharing the template. Inspect for overflow, clipping, contrast, or layout regressions.
 7. **Regression & Completion:** Run `palsync regression` and `completionGate`.
 
 ---

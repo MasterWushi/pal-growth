@@ -58,6 +58,13 @@ Execute only read-only checks relevant to the chosen scope.
 2. **Visual Baseline (`palsync screenshot`):**
    - Capture read-only screenshots at **`1440px`**, **`768px`**, and **`390px`** viewports.
    - For `template:<name>`, capture **2–3 representative URLs** sharing that template.
+   - **WEB page routing:** `pal_screenshot` and `palsync screenshot` build `<landing>/index.html/<page>` when the pal lands on `/index.html`, and so render the HOME page. Pass the page as `../<page>.html` (for example `../garage-floor-coatings.html`) and always pass `expect: ["<H1 text>"]`. A result without `STATE: VERIFIED` is a FAIL, not evidence. Do not pass `action`/`params` to a web pal.
+   - **Widths:** `pal_screenshot` has only `desktop` (1280) and `mobile` (390). For exact `1440px`/`768px`/`390px`, run a Playwright script in a temp dir (not in the repo):
+     1. Get the public token URL: `palsync preview --workflow web --no-open` prints `url=https://<host>/cp-test-PAL-.../`.
+     2. Per width, open a new browser context with that viewport. Go to the token URL first (it sets the session cookie), then go to `<origin>/<page>`.
+     3. Check that the `h1` text matches the expected H1 and that `documentElement.scrollWidth` equals the viewport width. Save a `fullPage` PNG.
+   - Do not use `curl` or `impeccable shot <url>` on the token or page URL alone. Without the session they return `Test pal expired`. `impeccable shot` has no cookie option. Use the Playwright PNGs as the critique input.
+   - **Fallback wording** (use only when no valid capture is possible): `Baseline not captured: <exact error>. Visual critique skipped; assessed from pal_fetch HTML only.` Mark the proposal's baseline line with this text. Do not claim a visual finding.
 3. **CRO Analysis (`cro` skill):**
    - Evaluate above-the-fold clarity, CTA alignment with `STRATEGY.md -> Primary Conversion Goal`, trust/proof placement, and VoC objection handling using `.agents/product-marketing.md` + AuditHelm qualified queries + baseline screenshots.
 4. **Design Audit (Read-Only `impeccable`):**
