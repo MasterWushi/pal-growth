@@ -60,9 +60,9 @@ done
 for ty in template-update tier1-page-optimize tier2-page-refresh new-page tech-seo cro-update off-site; do
   for f in templates/PROPOSAL.template.md skills/growth-propose/SKILL.md; do grep -qF "$ty" "$f" || { echo "$f missing type $ty"; exit 1; }; done
 done
-for st in DRAFT APPROVED SHIPPED_TEST PUBLISHED OWNER_DONE MEASURED; do grep -qF "$st" templates/PROPOSAL.template.md || { echo "template missing status $st"; exit 1; }; done
+for st in DRAFT APPROVED REJECTED SHIPPED_TEST PUBLISHED OWNER_DONE MEASURED; do grep -qF "$st" templates/PROPOSAL.template.md || { echo "template missing status $st"; exit 1; }; done
 for st in SHIPPED_TEST PUBLISHED OWNER_DONE MEASURED; do grep -qF "$st" skills/growth-measure/SKILL.md || { echo "growth-measure missing $st"; exit 1; }; done
-for st in PUBLISHED OWNER_DONE MEASURED; do grep -qF "$st" skills/growth-execute/SKILL.md || { echo "growth-execute missing $st"; exit 1; }; done
+for st in REJECTED PUBLISHED OWNER_DONE MEASURED; do grep -qF "$st" skills/growth-execute/SKILL.md || { echo "growth-execute missing $st"; exit 1; }; done
 grep -qF MEASURED AGENTS.md || { echo "AGENTS.md lacks lifecycle"; exit 1; }
 for f in skills/growth-execute/SKILL.md skills/growth-init/SKILL.md templates/CLAUDE.growth.md AGENTS.md MASTER_PLAN.md README.md; do
   grep -qF 'growth-profile.json' "$f" || { echo "$f lacks profile file"; exit 1; }

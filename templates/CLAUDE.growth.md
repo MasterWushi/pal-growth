@@ -35,20 +35,24 @@ Keep each context file strictly within its scope to prevent drift:
 
 ## 3. Approval & Measurement Workflow (HITL)
 
-All growth changes follow a strict Human-in-the-Loop workflow using `proposals/NNN-<slug>.md`. Lifecycle: on-site `DRAFT` -> `APPROVED` -> `SHIPPED_TEST` -> `PUBLISHED` -> `MEASURED`; `off-site` `DRAFT` -> `APPROVED` -> `OWNER_DONE` -> `MEASURED`.
+All growth changes follow a strict Human-in-the-Loop workflow using `proposals/NNN-<slug>.md`. Lifecycle: on-site `DRAFT` -> `APPROVED` -> `SHIPPED_TEST` -> `PUBLISHED` -> `MEASURED`; `off-site` `DRAFT` -> `APPROVED` -> `OWNER_DONE` -> `MEASURED`; `DRAFT` or `APPROVED` -> `REJECTED` (terminal; the owner fills `- **Rejected Reason:**`).
 
 1. **Stage 1 (`growth-propose`) — Read-Only Discovery:**
    - Strictly **read-only** on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`).
    - Writes one atomic, scored, forecasted proposal per issue/page/template in `proposals/NNN-<slug>.md` with the header line `- **Status:** DRAFT`. Every proposal carries a `Success Metric`, `Forecast`, `Baseline`, and `Measure After`.
+   - Checks open proposals only (`DRAFT`, `APPROVED`, `SHIPPED_TEST`, `PUBLISHED`, `OWNER_DONE`; `REJECTED` is closed). It re-proposes a rejected target only with new evidence and `- **Supersedes:** <id>`.
    - Valid proposal `Type` values: `template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page`, `tech-seo`, `cro-update`, `off-site`.
    - Valid `Required Blueprint` values (for `new-page`): `landing-service`, `comparison`, `guide-aeo`, `alternatives`, `integration`, `use-case`, `pricing` (defined in `.agents/growth-templates/BLUEPRINTS.md`).
 2. **Stage 2 (`growth-execute`) — Approved Execution Only:**
-   - Only runs on a single proposal whose `**Status:**` value is `APPROVED` (legacy files: ignore a second `Status:` label before the value). Hard-stop immediately if the value is `DRAFT` or anything other than `APPROVED`.
+   - Only runs on a single proposal whose `**Status:**` value is `APPROVED` (legacy files: ignore a second `Status:` label before the value). Hard-stop immediately if the value is `REJECTED`, `DRAFT`, or anything other than `APPROVED`.
+   - Hard-stops when any `Depends on:` proposal is not `SHIPPED_TEST`, `PUBLISHED`, `MEASURED`, or `OWNER_DONE`.
    - Never runs `off-site` proposals. The owner does that work outside the site, then sets `- **Status:** OWNER_DONE` and `- **Published:**` to the finish date.
-   - Upon passing all test-instance gates, rewrites the header line as `- **Status:** SHIPPED_TEST` and appends `## Verification Receipt`.
+   - Backs up `Scoped Files` to `.palsync/growth-runs/NNN-before/`, records a Lighthouse baseline (`NNN-lighthouse-before.json`), allows at most 3 attempts per gate, and restores the backup after the 3rd failure.
+   - Upon passing all test-instance gates, rewrites the header line as `- **Status:** SHIPPED_TEST` and appends `## Verification Receipt`. A `- **Reverts:** <id>` proposal restores that backup in place of the content lanes and still runs every gate.
 3. **Stage 3 (`growth-measure`) — Measured Outcomes:**
-   - Checks `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` proposals after `Measure After` (default 28 days), assigns `win` / `neutral` / `loss` / `inconclusive`, and sets `- **Status:** MEASURED`.
-   - Writes only confirmed wins/losses to `## Tested Learnings` in `.agents/product-marketing.md`.
+   - Checks `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` proposals after `Measure After` (default 28 days), assigns `win` / `neutral` / `loss` / `inconclusive`, and sets `- **Status:** MEASURED`. It ignores `REJECTED`.
+   - Before the measurement clock starts, it fetches the live production `title`, meta description, canonical, and `H1` read-only and compares them with `.palsync/growth-runs/NNN-protected.json`; a `mismatch` keeps `SHIPPED_TEST`.
+   - Writes only confirmed wins/losses to `## Tested Learnings` in `.agents/product-marketing.md`. On a `loss`, it also writes a DRAFT revert proposal `proposals/NNN-revert-<slug>.md` with `- **Reverts:** <id>`.
 
 ---
 
@@ -76,12 +80,16 @@ Never blend SEO, Copy, and Design edits in one pass. Execute writes strictly in 
 
 PalBuilder workflows and JEXL evaluate server-side—there is no local rendering. Every execution must pass this exact loop against the **test instance** (never published production):
 
-1. `edit` scoped files in sequential Pass A -> Pass B -> Pass C lanes.
-2. Local lint (`seoLocal`, pal AST checks).
-3. `pal_push` to save changes to the PalBuilder test instance (fix any server validation errors).
-4. `palsync preview` -> run `npx impeccable detect` on the rendered HTML and modified CSS (exit code `2` blocks and sends you back to Pass C).
-5. `palsync seo-verify` (failure returns to Pass A).
-6. `palsync lighthouse` (failure returns to Pass A/C).
-7. `palsync screenshot` at `1440px`, `768px`, and `390px` (capture 2–3 representative URLs for `template-update`).
-8. `palsync regression` / `completionGate`.
+1. Back up every existing `Scoped Files` entry to `.palsync/growth-runs/NNN-before/`; record the git HEAD sha (or `no git`) and the new files.
+2. Record the Lighthouse baseline in `.palsync/growth-runs/NNN-lighthouse-before.json`.
+3. `edit` scoped files in sequential Pass A -> Pass B -> Pass C lanes (or restore `NNN-before/` for a `Reverts:` proposal).
+4. Local lint (`seoLocal`, pal AST checks).
+5. `pal_push` to save changes to the PalBuilder test instance (fix any server validation errors).
+6. `palsync preview` -> run `npx impeccable detect` on the rendered HTML and modified CSS (exit code `2` blocks and sends you back to Pass C).
+7. `palsync seo-verify` (failure returns to Pass A).
+8. `palsync lighthouse`: any category score more than 5 points below baseline fails (5 = owner-adjustable assumption; failure returns to Pass A/C).
+9. `palsync screenshot` at `1440px`, `768px`, and `390px` (capture 2–3 representative URLs for `template-update`).
+10. `palsync regression` / `completionGate`.
+
+Each gate allows at most 3 fix-and-recheck attempts. On the 3rd failure: restore `NNN-before/`, delete new files, undo `new-page` wiring, re-push with `pal_push`, keep `APPROVED`, and write `Result: FAILED at gate <N>`.
 <!-- pal-growth:end -->

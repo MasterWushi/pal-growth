@@ -1,7 +1,8 @@
 # Proposal NNN: `<Concise Title>`
 
-<!-- Status field: write only the value. Lifecycle: DRAFT -> APPROVED -> SHIPPED_TEST -> PUBLISHED -> MEASURED (off-site: DRAFT -> APPROVED -> OWNER_DONE -> MEASURED). For off-site, Published holds the date the owner finished the Owner steps (YYYY-MM-DD). -->
+<!-- Status field: write only the value. Lifecycle: DRAFT -> APPROVED -> SHIPPED_TEST -> PUBLISHED -> MEASURED (off-site: DRAFT -> APPROVED -> OWNER_DONE -> MEASURED); DRAFT or APPROVED -> REJECTED (terminal, set by the owner with Rejected Reason). For off-site, Published holds the date the owner finished the Owner steps (YYYY-MM-DD). growth-propose sets Supersedes; growth-measure sets Reverts. -->
 - **Status:** DRAFT
+- **Rejected Reason:** `<set with REJECTED: why the owner rejected it; otherwise blank>`
 - **Project Tracker ID:** `<TBD or CRM-123>`
 - **Type:** `<template-update | tier1-page-optimize | tier2-page-refresh | new-page | tech-seo | cro-update | off-site>`
 - **Target URL / Slug:** `<e.g., /services/contract-review or template:service or off-site:g2>`
@@ -16,6 +17,8 @@
 - **Measure After:** `<28 days after publish (default)>`
 - **Published:**
 - **Depends on:** `<none | proposal ids, e.g. 001>`
+- **Supersedes:** `<none | REJECTED proposal id this replaces, with new evidence>`
+- **Reverts:** `<none | proposal id this restores from .palsync/growth-runs/<id>-before/ (growth-measure writes it on loss)>`
 - **Owner decision needed:** `<none | the question the owner must answer before approval>`
 
 ---
@@ -73,18 +76,23 @@
 *(Filled automatically by `growth-execute` after it sets the header to `- **Status:** SHIPPED_TEST`.)*
 
 - **Executed At:** `<YYYY-MM-DD>`
+- **Backup:** `<.palsync/growth-runs/NNN-before/, git HEAD sha or "no git", new files>`
 - **Modified Files:** `<List of files modified or created>`
+- **Lighthouse Baseline:** `<baseline URL; before scores from .palsync/growth-runs/NNN-lighthouse-before.json>`
 - **Gate Results:**
   - `seoLocal` / Pal AST: `<PASS/FAIL>`
   - `pal_push` (test instance): `<PASS/FAIL + instance ID>`
   - `npx impeccable detect`: `<PASS (exit 0)>`
   - `palsync seo-verify`: `<PASS/FAIL>`
-  - `palsync lighthouse`: `<Perf / Access / Best Practices / SEO scores>`
+  - `palsync lighthouse`: `<before -> after scores; a drop >5 points fails>`
   - `palsync regression` / `completionGate`: `<PASS/FAIL>`
 - **Screenshot Paths (`1440px`, `768px`, `390px`):** `<paths>`
 - **Baseline Snapshot:** `<date, target URL GSC rows or "no data", AuditHelm GSC period dates>`
+- **Result:** `<PASS | FAILED at gate <N>: <exact error>>`
 - **Writeback:** `STRATEGY.md -> Decision Log` updated (`YES/NO`).
 
 ---
 
 ## Measurement
+
+- **Production Check:** `match | mismatch (<fields>) | not checked (<exact error>)`

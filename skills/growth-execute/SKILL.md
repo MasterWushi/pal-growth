@@ -1,6 +1,6 @@
 ---
 name: growth-execute
-description: Stage 2 execution runner. Executes a single APPROVED on-site proposal from proposals/NNN-slug.md using sequential SEO -> Copy -> Design lanes on top of palbuilder-frontend, snapshots protected outputs, pushes to the PalBuilder test instance, runs deterministic verification gates, and records a baseline receipt.
+description: Stage 2 execution runner. Executes a single APPROVED on-site proposal from proposals/NNN-slug.md using sequential SEO -> Copy -> Design lanes on top of palbuilder-frontend, backs up scoped files, records a Lighthouse baseline, pushes to the PalBuilder test instance, runs deterministic verification gates with a 3-attempt cap, and records a baseline receipt.
 ---
 
 # `growth-execute` — Stage 2 Approved Proposal Runner
@@ -9,7 +9,10 @@ Execute **one** human-approved on-site proposal (`proposals/NNN-<slug>.md`) usin
 
 ## Hard Rules
 
-- **Approval Gate:** Only execute a proposal whose header line `- **Status:**` holds the value `APPROVED` (see Step 0 for the parse rule). Never execute `off-site` proposals.
+- **Approval Gate:** Only execute a proposal whose header line `- **Status:**` holds the value `APPROVED` (see Step 0 for the parse rule). Never execute `off-site` proposals. `REJECTED` is terminal: only `growth-propose` may write a new proposal with `Supersedes:`.
+- **Dependency Gate:** Continue only when every proposal in `- **Depends on:**` is `SHIPPED_TEST`, `PUBLISHED`, `MEASURED`, or `OWNER_DONE`.
+- **Pre-Change Backup:** Before any edit, copy every existing `Scoped Files` entry to `.palsync/growth-runs/NNN-before/` and record the git HEAD sha (or `no git`) and the new files. This backup is the only restore source.
+- **Retry Cap:** Each Step 2 gate allows at most 3 fix-and-recheck attempts. On the 3rd failure, restore the backup and stop with `Result: FAILED at gate <N>`.
 - **Sequential Write Lanes & NO-CLOBBER Rule:** Never blend SEO, Copy, and Design edits in one pass. Snapshot protected outputs after Pass A and Pass B, and verify Pass C never alters them.
 - **No Local Rendering:** PalBuilder workflows and JEXL evaluate server-side. Never trust local file inspection alone; always push to the test instance via `pal_push` and verify rendered output.
 - **Measurement & Analytics Boundary:** Shared rules (AuditHelm limits, analytics rule, profile rule): see the `pal-growth` block in `CLAUDE.md`. Never write to `.agents/product-marketing.md -> ## Tested Learnings` at ship time; `growth-measure` writes learnings only from measured production results.
@@ -30,11 +33,12 @@ Execute **one** human-approved on-site proposal (`proposals/NNN-<slug>.md`) usin
      3. Legacy files: if the value starts with a second `Status:` label, remove that label.
      4. Legacy files: remove a trailing lifecycle note in the form `*( ... )*`.
      5. Trim spaces.
-   - **HARD STOP (Status):** Continue only if the result is exactly `APPROVED`. If the `**Status:**` line is missing, or the value is `DRAFT`, `SHIPPED_TEST`, `OWNER_DONE`, `PUBLISHED`, `MEASURED`, or anything other than `APPROVED`, **STOP immediately** without editing any files (`PUBLISHED` and `MEASURED` stop like `SHIPPED_TEST`).
+   - **HARD STOP (Status):** Continue only if the result is exactly `APPROVED`. If the `**Status:**` line is missing, or the value is `REJECTED`, `DRAFT`, `SHIPPED_TEST`, `OWNER_DONE`, `PUBLISHED`, `MEASURED`, or anything other than `APPROVED`, **STOP immediately** without editing any files (`PUBLISHED` and `MEASURED` stop like `SHIPPED_TEST`; `REJECTED` is terminal and stays with the owner).
    - **HARD STOP (`off-site`):** If `- **Type:**` is `off-site`, **STOP immediately** without editing any files and tell the owner that they perform this work outside the site, then set `- **Status:** OWNER_DONE` and `- **Published:** YYYY-MM-DD` (the finish date).
-2. **Profile & Playbook Gate:** Read `.palsync/growth-profile.json` and read **only** the matching `## <playbook>` section of `.agents/growth-templates/PLAYBOOKS.md` for context. Do **not** ask profile questions here; if `.palsync/growth-profile.json` is missing, **STOP immediately** and tell the owner to run `growth-init`.
-3. Confirm the proposal's `Target Keyword Cluster` is NOT in `STRATEGY.md -> Do-Not-Chase`.
-4. Load remaining required context strictly within boundaries:
+2. **Dependency Gate (Hard Stop):** For each id in `- **Depends on:**` (skip `none`), read that proposal's `- **Status:**` value. Continue only when every dependency is `SHIPPED_TEST`, `PUBLISHED`, `MEASURED`, or `OWNER_DONE`. If a dependency is `REJECTED`, **STOP immediately** without editing any files and tell the owner to remove the dependency or re-propose the work. Otherwise **STOP immediately** without editing any files and name the blocking proposal and its status.
+3. **Profile & Playbook Gate:** Read `.palsync/growth-profile.json` and read **only** the matching `## <playbook>` section of `.agents/growth-templates/PLAYBOOKS.md` for context. Do **not** ask profile questions here; if `.palsync/growth-profile.json` is missing, **STOP immediately** and tell the owner to run `growth-init`.
+4. Confirm the proposal's `Target Keyword Cluster` is NOT in `STRATEGY.md -> Do-Not-Chase`.
+5. Load remaining required context strictly within boundaries:
    - `STRATEGY.md` (tiers, `Do-Not-Chase`, 1-cluster-per-URL map, `Decision Log`).
    - `.agents/product-marketing.md` (ICP, offers, pricing, verified proof points, VoC objections; read-only here).
    - `PRODUCT.md` and `DESIGN.md` (brand tone, visual tokens, component patterns only).
@@ -46,6 +50,21 @@ Execute **one** human-approved on-site proposal (`proposals/NNN-<slug>.md`) usin
 ## Step 1: Sequential Implementation Passes (Never Blended)
 
 Operate strictly on the proposal's `Scoped Files`, executing each lane completely before starting the next.
+
+### Pre-Change Backup (Before Any Edit)
+
+Before the `new-page` pre-pass and Pass A:
+
+1. Copy every existing `Scoped Files` entry to `.palsync/growth-runs/NNN-before/<same relative path>`.
+2. Record the git HEAD sha (`git rev-parse HEAD`, or `no git` when the workspace is not a git repo) and the list of `Scoped Files` that did not exist yet (new files). Write both to the receipt `Backup:` line.
+
+### Lighthouse Baseline (Before Pass A)
+
+Run `palsync lighthouse` against the test instance for the proposal's target URL(s) and save the category scores to `.palsync/growth-runs/NNN-lighthouse-before.json`. For `new-page`, use one existing page on the same template/blueprint family as the baseline and name it in the receipt. Step 2 gate 5 compares every later score with this file.
+
+### Revert Proposals (`Reverts:`)
+
+If the proposal has `- **Reverts:** <id>`, restore every `Scoped Files` entry from `.palsync/growth-runs/<id>-before/` in place of the Pass A/B/C content work. Skip the `new-page` pre-pass and the content lanes, and still run every Step 2 gate. Restore only the files in `Scoped Files`. For files that the original `Backup:` line lists as new, delete them and undo their `new-page` wiring.
 
 ### Pre-Pass for `Type: new-page` — Blueprint & Mechanical Wiring
 
@@ -92,7 +111,7 @@ After Pass A and after Pass B, write the protected values (`title`, meta descrip
 
 ## Step 2: Push to Test Instance & Deterministic Verification
 
-Run all verification gates in exact order (never skip a gate; never push to published production):
+Run all verification gates in exact order (never skip a gate; never push to published production). Each gate allows at most **3** fix-and-recheck attempts. After the 3rd failure of any gate, follow **Restore on Failure** and stop.
 
 1. **Local Lint:** Run `seoLocal` and pal AST checks on modified files. Fix any local syntax or AST errors.
 2. **Test-Instance Push (`pal_push`):** Call the `pal_push` MCP tool to push changes to the PalBuilder **test instance** (never prod). Fix any server-side validation/JEXL errors if reported.
@@ -102,9 +121,20 @@ Run all verification gates in exact order (never skip a gate; never push to publ
    - Whenever CSS or markup changed (even if Pass C was skipped), run `npx impeccable detect` on the **rendered HTML** plus modified CSS files.
    - **Hard Gate:** If `npx impeccable detect` exits with code **`2`**, execution is blocked — return to **Pass C**, resolve the flagged patterns while obeying the NO-CLOBBER rule, re-push via `pal_push`, and re-run `npx impeccable detect`.
 4. **SEO Verification:** Run `palsync seo-verify`. If it fails, return to **Pass A** to fix, re-push, and re-verify.
-5. **Lighthouse Audit:** Run `palsync lighthouse`. If scores/audits fail thresholds, return to **Pass A** or **Pass C** to remediate, re-push, and re-verify.
+5. **Lighthouse Regression:** Run `palsync lighthouse` and compare each category score (Performance, Accessibility, Best Practices, SEO) with `.palsync/growth-runs/NNN-lighthouse-before.json`. Gate 5 fails when any category drops more than **5 points** below baseline (5 = owner-adjustable assumption; state it in the receipt). Return to **Pass A** or **Pass C** to remediate, re-push, and re-verify.
 6. **Multi-Viewport Visual Check:** Run `palsync screenshot` at **`1440px`**, **`768px`**, and **`390px`**. Use the `growth-propose` **WEB page routing** and **Widths** method (`../<page>` plus `expect`; Playwright for exact widths). A capture without `STATE: VERIFIED` does not pass this step. For `template-update`, capture **2–3 representative URLs** sharing the template. Inspect for overflow, clipping, contrast, or layout regressions.
 7. **Regression & Completion:** Run `palsync regression` and `completionGate`.
+
+### Restore on Failure (3rd Attempt)
+
+On the 3rd failed attempt of any Step 2 gate:
+
+1. Restore every `Scoped Files` entry from `.palsync/growth-runs/NNN-before/`.
+2. Delete the files recorded as new.
+3. Undo the `new-page` wiring (`workflows/` route, `pal.json`, `sitemap.xml`, internal links).
+4. Re-push with `pal_push` so the test instance is clean. If the restore push fails, report the test instance as **dirty** with the exact error.
+5. Keep `- **Status:** APPROVED`.
+6. Write `## Verification Receipt` with `Result: FAILED at gate <N>` and the exact error. Then stop.
 
 ---
 
@@ -117,10 +147,13 @@ Once all Step 2 gates pass:
    - Rewrite the header status line as exactly `- **Status:** SHIPPED_TEST`. Write only the value: drop any legacy second `Status:` label and any same-line lifecycle note.
    - Fill `## Verification Receipt` (matching `.agents/growth-templates/PROPOSAL.template.md`):
      - `Executed At` date (`YYYY-MM-DD`)
+     - `Backup`: `.palsync/growth-runs/NNN-before/`, the git HEAD sha (or `no git`), and the new files
      - `Modified Files` list
-     - `Gate Results` (`seoLocal`/Pal AST, `pal_push` test instance ID, Pass C status — `Pass C: skipped (<reason>)` if skipped — and `npx impeccable detect`, `palsync seo-verify`, `palsync lighthouse` scores, `palsync regression` / `completionGate`)
+     - `Lighthouse Baseline`: baseline URL and before scores; after scores go under `Gate Results`
+     - `Gate Results` (`seoLocal`/Pal AST, `pal_push` test instance ID, Pass C status — `Pass C: skipped (<reason>)` if skipped — and `npx impeccable detect`, `palsync seo-verify`, `palsync lighthouse` before -> after scores, `palsync regression` / `completionGate`)
      - `Screenshot Paths` (`1440px`, `768px`, `390px`)
      - `Baseline Snapshot`: date, target URL's GSC rows from the current AuditHelm period (or `no data: not in the top 25 pages / 100 pairs`), and the AuditHelm GSC period dates
+     - `Result: PASS`
      - `Writeback` confirmation
 3. **Strategy Writeback:** Append a dated row to `STRATEGY.md -> ## 7. Decision Log` documenting the proposal ID, target URL/template, summary of changes, and `"shipped to test, not measured"`.
 4. Present the `## Verification Receipt` summary. Remind the owner that changes are verified on the **test instance** (`SHIPPED_TEST`), and after the production publish, run `growth-measure` (it asks for the publish date).

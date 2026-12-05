@@ -19,8 +19,9 @@ flowchart LR
     PROP --> TRI{{"Owner triage"}}
     TRI -->|"on-site: APPROVED"| EXE(["growth-execute<br/>SHIPPED_TEST"])
     TRI -->|"off-site: APPROVED"| OWN{{"Owner does Owner steps<br/>OWNER_DONE"}}
+    TRI -->|"reject: REJECTED"| REJ{{"Terminal: no execute,<br/>no measure"}}
     EXE --> PUB{{"Owner publishes<br/>in PalBuilder"}}
-    PUB --> MEA(["growth-measure<br/>after Measure After"])
+    PUB -->|"production check match"| MEA(["growth-measure<br/>after Measure After"])
     OWN --> MEA
     MEA -->|"next sprint"| DIR
   end
@@ -34,9 +35,9 @@ Each skill writes only in its own lane. Only `growth-execute` edits site code, a
 | --- | --- | --- |
 | `growth-init` | Runs the sub-skills below in order | `.palsync/growth-init.md`, `.palsync/growth-profile.json`, `.palsync/seo-context.md` (if it holds placeholders) |
 | `seo-direction` | `.palsync/growth-profile.json`, one `PLAYBOOKS.md` section, `.agents/product-marketing.md`, `.agents/competitors/`, AuditHelm, `web-research-mcp` | `STRATEGY.md`, `.palsync/growth-keywords.json`, `.palsync/growth-data/` |
-| `growth-propose` | Profile, playbook section, `STRATEGY.md`, `.agents/product-marketing.md`, `PRODUCT.md`, `DESIGN.md`, dossiers, open proposals, test-instance screenshots | `proposals/NNN-<slug>.md`, `proposals/.work/` |
-| `growth-execute` | One `APPROVED` proposal, profile, playbook section, `STRATEGY.md`, `.agents/product-marketing.md`, `PRODUCT.md`, `DESIGN.md`, dossiers | `Scoped Files` in `pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, `sitemap.xml`; `.palsync/growth-runs/`; proposal status and `## Verification Receipt`; `STRATEGY.md -> Decision Log` |
-| `growth-measure` | Shipped proposals, profile, AuditHelm GSC and AI visibility, owner attribution answers | Proposal status, `Published:`, `## Measurement`; `STRATEGY.md -> Decision Log`; `## Tested Learnings` (`win` / `loss` only); `.palsync/growth-data/` |
+| `growth-propose` | Profile, playbook section, `STRATEGY.md`, `.agents/product-marketing.md`, `PRODUCT.md`, `DESIGN.md`, dossiers, open and `REJECTED` proposals, test-instance screenshots | `proposals/NNN-<slug>.md`, `proposals/.work/` |
+| `growth-execute` | One `APPROVED` proposal, its `Depends on:` proposals, profile, playbook section, `STRATEGY.md`, `.agents/product-marketing.md`, `PRODUCT.md`, `DESIGN.md`, dossiers | `Scoped Files` in `pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, `sitemap.xml`; `.palsync/growth-runs/` (`NNN-before/` backups, Lighthouse baselines, `NNN-protected.json`); proposal status and `## Verification Receipt`; `STRATEGY.md -> Decision Log` |
+| `growth-measure` | Shipped proposals (never `REJECTED`), profile, AuditHelm GSC and AI visibility, owner attribution answers, live production HTML | Proposal status, `Published:`, `## Measurement`; new `proposals/NNN-revert-<slug>.md` on `loss`; `STRATEGY.md -> Decision Log`; `## Tested Learnings` (`win` / `loss` only); `.palsync/growth-data/` |
 
 ---
 
@@ -57,8 +58,8 @@ Running `bin/install.sh` from the root of a target `palsync` workspace installs 
    - `growth-init` — first-run onboarding in one command (`/growth-init`). Confirms the business profile first, loads each sub-skill in order, resumes where a past run stopped, and stops at the first proposal index. Never runs `growth-execute`.
    - `seo-direction` — loads the matching `PLAYBOOKS.md` section, pulls AuditHelm telemetry into `.palsync/growth-data/`, runs keyword discovery and validation (`audithelm_keyword_ideas` + `audithelm_keyword_metrics`), scores 4-part Business Relevance (`<60/100` -> `Do-Not-Chase`), inspects live SERPs and AI visibility (`web-research-mcp`), maps 80/20 tiers, and writes `STRATEGY.md`.
    - `growth-propose` — Stage 1 read-only discovery guided by `PLAYBOOKS.md` and `STRATEGY.md`, generating atomic, scored, forecast-backed proposals (`- **Status:** DRAFT`) in `proposals/NNN-<slug>.md`.
-   - `growth-execute` — Stage 2 runner for on-site proposals whose `**Status:**` value is `APPROVED` (never `off-site`), using sequential `SEO -> Copy -> Design` lanes with `.palsync/growth-runs/` snapshot protection, `pal_push` to the test instance, deterministic verification gates, and a GSC baseline receipt (`SHIPPED_TEST`).
-   - `growth-measure` — post-publish measurement loop (`/growth-measure`). Checks `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` proposals after `Measure After` (default `28 days`), accounts for confounders and AuditHelm caps, compares observed results against `Forecast`, assigns a verdict (`win` / `neutral` / `loss` / `inconclusive`), and writes `## Tested Learnings` only from confirmed wins or losses.
+   - `growth-execute` — Stage 2 runner for on-site proposals whose `**Status:**` value is `APPROVED` (never `off-site` or `REJECTED`), using sequential `SEO -> Copy -> Design` lanes. Stops unless every `Depends on:` proposal is done, backs up `Scoped Files` to `.palsync/growth-runs/NNN-before/`, records a Lighthouse baseline, pushes to the test instance via `pal_push`, allows 3 attempts per gate (the 3rd failure restores the backup), and records a GSC baseline receipt (`SHIPPED_TEST`).
+   - `growth-measure` — post-publish measurement loop (`/growth-measure`). Checks `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` proposals after `Measure After` (default `28 days`), verifies the live production title, meta description, canonical, and `H1` against `NNN-protected.json` (read-only), accounts for confounders and AuditHelm caps, compares observed results against `Forecast`, assigns a verdict (`win` / `neutral` / `loss` / `inconclusive`), writes `## Tested Learnings` only from confirmed wins or losses, and on a `loss` writes a DRAFT revert proposal (`Reverts:`).
 4. **5 workspace templates** copied into `.agents/growth-templates/`:
    - `CLAUDE.growth.md` — managed `CLAUDE.md` rules block (`<!-- pal-growth:start -->` ... `<!-- pal-growth:end -->`).
    - `STRATEGY.template.md` — structured `STRATEGY.md` layout (tiers, `Keyword Universe`, `Do-Not-Chase`, competitor gaps, internal links, backlog, `Decision Log`, `Off-Site & AI Visibility`).
@@ -196,10 +197,12 @@ What `/growth-init` does, in order:
 - **Proposal types (`Type:`):** `template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page`, `tech-seo`, `cro-update` (one conversion change: CTA, form, proof, pricing visibility, or self-reported attribution), and `off-site` (owner actions outside the site: review profiles, GBP, listicles, digital PR, links — `growth-execute` never runs it).
 - **`new-page` blueprints (`BLUEPRINTS.md`):** `landing-service`, `comparison`, `guide-aeo`, `alternatives`, `integration`, `use-case`, and `pricing` (with the 5-step Mechanical Wiring Checklist; `comparison` and `alternatives` require a `<90`-day competitor dossier).
 - **Scores & forecasts:** every proposal records `Score = Impact × Confidence ÷ Effort`, `Success Metric` (from `PLAYBOOKS.md`), `Forecast`, `Baseline`, `Measure After` (default `28 days` after publish, an owner-adjustable assumption), and blank `Published:`.
-- **`Depends on:` & `Owner decision needed:`:** `growth-propose` checks open proposals (`DRAFT`, `APPROVED`, `SHIPPED_TEST`, `PUBLISHED`, `OWNER_DONE`) for overlaps and links dependencies instead of duplicating. It shows the score-sorted proposal index first, then asks any open `Owner decision needed:` questions.
+- **`Depends on:`, `REJECTED` & re-proposal:** `growth-propose` checks open proposals (`DRAFT`, `APPROVED`, `SHIPPED_TEST`, `PUBLISHED`, `OWNER_DONE`) for overlaps and links dependencies instead of duplicating. It does not treat `REJECTED` as open; a re-proposal of the same target and defect needs new evidence and a `Supersedes:` link. `growth-execute` stops unless every dependency is `SHIPPED_TEST`, `PUBLISHED`, `MEASURED`, or `OWNER_DONE`, and names the blocking proposal. It shows the score-sorted proposal index first, then asks any open `Owner decision needed:` questions.
+- **Backup, baseline & retries:** `growth-execute` copies every existing `Scoped Files` entry to `.palsync/growth-runs/NNN-before/`, records the git HEAD sha (or `no git`) and the new files, and saves Lighthouse scores to `NNN-lighthouse-before.json` before Pass A. Any category score more than **5 points** below baseline fails gate 5 (5 = owner-adjustable assumption). Each gate allows **3** fix-and-recheck attempts; on the 3rd failure it restores the backup, deletes new files, undoes `new-page` wiring, re-pushes with `pal_push`, keeps `APPROVED`, and writes `Result: FAILED at gate N`. A `Reverts:` proposal restores the backup in place of the content lanes and still runs every gate.
 - **Status lifecycle:**
   - On-site: `DRAFT` -> `APPROVED` -> `SHIPPED_TEST` -> `PUBLISHED` (owner provides publish date) -> `MEASURED`
   - `off-site`: `DRAFT` -> `APPROVED` -> `OWNER_DONE` -> `MEASURED`
+  - `DRAFT` or `APPROVED` -> `REJECTED` (terminal; the owner sets `- **Rejected Reason:**`).
   - Write only the value on the header line (for example `- **Status:** APPROVED`).
 
 ```mermaid
@@ -207,14 +210,17 @@ stateDiagram-v2
   direction LR
   [*] --> DRAFT: growth-propose
   DRAFT --> APPROVED: owner sets Status
+  DRAFT --> REJECTED: owner rejects with Rejected Reason
+  APPROVED --> REJECTED: owner rejects with Rejected Reason
   APPROVED --> SHIPPED_TEST: growth-execute (on-site)
-  SHIPPED_TEST --> PUBLISHED: owner publishes, growth-measure records date
+  SHIPPED_TEST --> PUBLISHED: owner publishes, production check match
   PUBLISHED --> PUBLISHED: inconclusive, Next Check +28 days
   PUBLISHED --> MEASURED: growth-measure verdict
   APPROVED --> OWNER_DONE: owner does Owner steps (off-site)
   OWNER_DONE --> OWNER_DONE: inconclusive, Next Check +28 days
   OWNER_DONE --> MEASURED: growth-measure verdict
-  MEASURED --> [*]
+  MEASURED --> [*]: loss also writes a DRAFT revert proposal
+  REJECTED --> [*]
 ```
 
 ---
@@ -223,6 +229,7 @@ stateDiagram-v2
 
 - **Analytics rule:** Never add analytics or tracking tags or tools, do not use third-party analytics data (for example GA4), and never install or reference `ab-testing` or `conversion-tracking`.
 - **First-party analytics:** The owner is building a **first-party analytics** source; `growth-measure` will read conversions from it once its contract is recorded and the owner has configured it. Until then, measurement uses AuditHelm GSC, AuditHelm AI visibility data, and self-reported attribution answers (`"How did you hear about us?"`) the owner supplies, and explicitly states the gap.
+- **Production check:** Before the measurement clock starts (and for `PUBLISHED` proposals with no check yet), `growth-measure` fetches each live production URL read-only with a web tool or `curl -sL` and compares the title, meta description, canonical, and `H1` with `.palsync/growth-runs/NNN-protected.json`. It records `Production Check: match | mismatch (<fields>) | not checked (<exact error>)`; a mismatch keeps `SHIPPED_TEST`, names the differing fields, and does not start the clock.
 - **AuditHelm GSC caps & measurement impact:** AuditHelm stores at most **25 top queries**, **25 top pages**, and **100 query/page pairs** per 28-day period (ending 3 days before sync) — it is not a full list. When a target URL or query is outside those caps, `growth-measure` records `no data: outside AuditHelm caps` and marks the verdict `inconclusive` (scheduling a `+28 days` re-check when a data gap may close) rather than guessing. GSC comparisons never span the late-2025 `&num=100` change.
 
 ---
@@ -234,8 +241,8 @@ Repeat this loop for ongoing growth sprints:
 1. **Refresh telemetry, keywords & stale context (`seo-direction`):** Refresh any competitor dossier older than 90 days (`.agents/competitors/<slug>.md`) and re-run `seo-direction` against latest AuditHelm telemetry (saved in `.palsync/growth-data/`), AI visibility data, and `web-research-mcp` SERP checks to update `STRATEGY.md`. It starts from `.palsync/growth-keywords.json` and makes paid `audithelm_keyword_ideas`/`audithelm_keyword_metrics` calls only for new seeds, competitors, or owner terms and for results older than 90 days. Commit the updated keyword store.
 2. **Discover & propose (`growth-propose`):** Run scoped read-only audits (`site-wide`, `template:<name>`, `url:<path>`, or `new-pages`) guided by `PLAYBOOKS.md` and filtered by `STRATEGY.md -> Do-Not-Chase` to generate scored, forecast-backed `- **Status:** DRAFT` proposals in `proposals/NNN-<slug>.md`.
 3. **Human triage & approval:** Review `DRAFT` proposals, answer any `Owner decision needed:` questions, add guidance under `## Approval Notes`, and set selected proposals to `- **Status:** APPROVED` (for `off-site` proposals, perform the `Owner steps:` outside the site, then set `- **Status:** OWNER_DONE` and `- **Published:**` to the finish date).
-4. **Execute & verify on test instance (`growth-execute`):** Execute each `APPROVED` on-site proposal in strict `SEO -> Copy -> Design` lanes (protecting Pass A/B outputs in `.palsync/growth-runs/`), push to the **test instance** via `pal_push`, and pass every deterministic gate (`seoLocal`, `preview` + `impeccable detect`, `seo-verify`, `lighthouse`, `1440px`/`768px`/`390px` `screenshot`, `regression`/`completionGate`) to reach `- **Status:** SHIPPED_TEST`.
-5. **Publish & measure (`growth-measure`):** Publish verified test changes to production in PalBuilder. After `Measure After` (default **28 days**), run `growth-measure`: it asks for publish dates, checks live telemetry and confounders, compares results against `Forecast`, sets `- **Status:** MEASURED` with verdict `win` / `neutral` / `loss` / `inconclusive`, logs to `STRATEGY.md -> Decision Log`, and writes `.agents/product-marketing.md -> ## Tested Learnings` **only** from confirmed wins or losses.
+4. **Execute & verify on test instance (`growth-execute`):** Execute each `APPROVED` on-site proposal only when every `Depends on:` proposal is `SHIPPED_TEST`, `PUBLISHED`, `MEASURED`, or `OWNER_DONE`. Back up `Scoped Files` to `.palsync/growth-runs/NNN-before/`, record the Lighthouse baseline, then run strict `SEO -> Copy -> Design` lanes (protecting Pass A/B outputs in `.palsync/growth-runs/`), push to the **test instance** via `pal_push`, and pass every deterministic gate (`seoLocal`, `preview` + `impeccable detect`, `seo-verify`, `lighthouse` with the 5-point regression check, `1440px`/`768px`/`390px` `screenshot`, `regression`/`completionGate`) to reach `- **Status:** SHIPPED_TEST`. Each gate allows 3 attempts; the 3rd failure restores the backup and keeps `APPROVED`.
+5. **Publish & measure (`growth-measure`):** Publish verified test changes to production in PalBuilder. Run `growth-measure`: it asks for publish dates, checks the live production title, meta description, canonical, and `H1` against `NNN-protected.json` before the clock starts, then after `Measure After` (default **28 days**) checks live telemetry and confounders, compares results against `Forecast`, sets `- **Status:** MEASURED` with verdict `win` / `neutral` / `loss` / `inconclusive`, logs to `STRATEGY.md -> Decision Log`, and writes `.agents/product-marketing.md -> ## Tested Learnings` **only** from confirmed wins or losses. On a `loss`, it also writes a DRAFT revert proposal (`Reverts:`).
 
 ### `growth-execute` Flow
 
@@ -244,32 +251,45 @@ Every hard stop happens before any file changes. Each failed gate sends the work
 ```mermaid
 flowchart TD
   A(["growth-execute on one proposal"]) --> G1{"Status is APPROVED?"}
-  G1 -->|"no"| X1["STOP, no edits"]
+  G1 -->|"no, including REJECTED"| X1["STOP, no edits"]
   G1 -->|"yes"| G2{"Type is off-site?"}
   G2 -->|"yes"| X2["STOP: owner does it,<br/>then sets OWNER_DONE"]
   G2 -->|"no"| G3{"growth-profile.json exists?"}
   G3 -->|"no"| X3["STOP: run growth-init"]
   G3 -->|"yes"| G4{"Cluster in Do-Not-Chase, or<br/>comparison dossier 90+ days old?"}
   G4 -->|"yes"| X4["STOP: fix strategy or refresh dossier"]
-  G4 -->|"no"| NP{"Type is new-page?"}
+  G4 -->|"no"| G5{"Every Depends on proposal is<br/>SHIPPED_TEST, PUBLISHED, MEASURED,<br/>or OWNER_DONE?"}
+  G5 -->|"no"| X5["STOP, no edits: name the blocking<br/>proposal and status; REJECTED<br/>means remove it or re-propose"]
+  G5 -->|"yes"| BK["Back up Scoped Files to NNN-before/;<br/>record git HEAD sha or no git,<br/>and the new files"]
+  BK --> LB["Lighthouse baseline<br/>NNN-lighthouse-before.json"]
+  LB --> RV{"Reverts set?"}
+  RV -->|"yes"| RR["Restore NNN-before/ in place<br/>of the Pass A/B/C content work"]
+  RV -->|"no"| NP{"Type is new-page?"}
   NP -->|"yes"| W["Blueprint + 5-step wiring<br/>page, route, pal.json, sitemap, links"]
   NP -->|"no"| PA
   W --> PA["Pass A: SEO / GEO<br/>seo-fix, seo-autofix (skip if N/A)"]
+  RR --> L1
   PA --> PB["Pass B: Copy / CRO<br/>copywriting, copy-editing"]
   PB --> SN["Save Pass A + B protected values<br/>.palsync/growth-runs/NNN-protected.json"]
   SN --> PC["Pass C: Design with impeccable<br/>or skipped with reason"]
   PC --> L1["1. seoLocal + AST checks"]
   L1 --> L2["2. pal_push to test instance"]
   L2 --> L3{"3. preview: protected values same<br/>and impeccable detect not exit 2?"}
-  L3 -->|"fail"| PC
+  L3 -->|"fail, attempts below 3"| PC
+  L3 -->|"fail, 3rd attempt"| XR["Restore NNN-before/, delete new files,<br/>undo new-page wiring, re-push pal_push,<br/>keep APPROVED, Result: FAILED at gate N"]
   L3 -->|"pass"| L4{"4. seo-verify"}
-  L4 -->|"fail"| PA
-  L4 -->|"pass"| L5{"5. lighthouse"}
-  L5 -->|"SEO fail"| PA
-  L5 -->|"design fail"| PC
+  L4 -->|"fail, attempts below 3"| PA
+  L4 -->|"fail, 3rd attempt"| XR
+  L4 -->|"pass"| L5{"5. every lighthouse category<br/>at most 5 points below baseline?"}
+  L5 -->|"SEO fail, attempts below 3"| PA
+  L5 -->|"design fail, attempts below 3"| PC
+  L5 -->|"fail, 3rd attempt"| XR
   L5 -->|"pass"| L6["6. screenshot 1440, 768, 390 px<br/>STATE: VERIFIED"]
-  L6 --> L7["7. regression + completionGate"]
-  L7 --> R(["Receipt + GSC baseline<br/>Status SHIPPED_TEST, Decision Log row"])
+  L6 -->|"fail, attempts below 3"| PC
+  L6 -->|"fail, 3rd attempt"| XR
+  L6 -->|"pass"| L7["7. regression + completionGate"]
+  L7 -->|"fail, 3rd attempt"| XR
+  L7 -->|"pass"| R(["Receipt: Backup, Lighthouse Baseline,<br/>Result PASS, GSC baseline<br/>Status SHIPPED_TEST, Decision Log row"])
 ```
 
 ### `growth-measure` Flow
@@ -278,19 +298,23 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  A(["growth-measure"]) --> S["Select SHIPPED_TEST, PUBLISHED,<br/>and OWNER_DONE proposals"]
-  S --> Q["One grouped question for missing<br/>publish or finish dates"]
+  A(["growth-measure"]) --> S["Select SHIPPED_TEST, PUBLISHED,<br/>and OWNER_DONE proposals<br/>(ignore REJECTED)"]
+  S --> PC{"Production check: title, meta,<br/>canonical, H1 against<br/>NNN-protected.json"}
+  PC -->|"mismatch"| PM["Keep SHIPPED_TEST, no clock,<br/>name the differing fields"]
+  PC -->|"match, not checked, or off-site"| Q["One grouped question for missing<br/>publish or finish dates"]
   Q --> D{"today is on or after<br/>Published + Measure After?"}
   D -->|"no"| N["List as not due"]
   D -->|"yes"| T["Collect telemetry: GSC, AI visibility,<br/>conversions (no data for now)"]
   T --> C["Check confounders: core updates,<br/>other edits, seasonality, num=100 change"]
   C --> V{"Verdict"}
-  V -->|"win or loss"| WL["MEASURED + Decision Log<br/>+ Tested Learnings"]
+  V -->|"win"| W["MEASURED + Decision Log<br/>+ Tested Learnings"]
+  V -->|"loss"| LS["MEASURED + Decision Log + Tested Learnings<br/>+ DRAFT revert proposal with Reverts"]
   V -->|"neutral"| NE["MEASURED + Decision Log"]
   V -->|"inconclusive, data gap may close"| IR["Keep status, Next Check +28 days"]
   V -->|"inconclusive, other cause"| IM["MEASURED + Decision Log"]
-  WL & NE & IR & IM --> R(["Reply: results table, not-due list,<br/>forecast calibration"])
+  W & LS & NE & IR & IM --> R(["Reply: results table, not-due list,<br/>forecast calibration"])
   N --> R
+  PM --> R
 ```
 
 ---
@@ -306,5 +330,5 @@ Never store companion files under `.palsync/cache/` (`palsync` ignores and may d
 | `.palsync/growth-init.md` | `growth-init` onboarding progress state. | Commit or keep in workspace |
 | `.palsync/seo-context.md` | Site context read by `palsync` `seo-*` skills (populated by `growth-init` if placeholders). | Commit |
 | `.palsync/growth-data/` | Raw AuditHelm JSON responses saved per date (`YYYY-MM-DD/<tool>.json`) to keep bulk payloads out of context. | **Can be git-ignored** |
-| `.palsync/growth-runs/` | No-clobber snapshots of protected Pass A/B values saved by `growth-execute`. | Commit or git-ignore |
+| `.palsync/growth-runs/` | No-clobber snapshots of protected Pass A/B values (`NNN-protected.json`), pre-change backups (`NNN-before/`), and Lighthouse baselines (`NNN-lighthouse-before.json`) saved by `growth-execute`. | Commit or git-ignore |
 | `proposals/.work/` | Per-URL Stage 1 scratch notes created during `growth-propose`. | **Can be git-ignored** |

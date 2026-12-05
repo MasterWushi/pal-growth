@@ -9,7 +9,8 @@ Compare live production results against each shipped proposal's `Forecast` and `
 
 ## Hard Rules
 
-- **Write boundaries:** Write **only** `proposals/NNN-<slug>.md` (`- **Status:**`, `- **Published:**`, `## Measurement`), `STRATEGY.md -> ## 7. Decision Log`, `.agents/product-marketing.md -> ## Tested Learnings`, and raw telemetry under `.palsync/growth-data/<YYYY-MM-DD>/`. Never edit site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, `sitemap.xml`).
+- **Write boundaries:** Write **only** `proposals/NNN-<slug>.md` (`- **Status:**`, `- **Published:**`, `## Measurement`), new revert proposal files `proposals/NNN-revert-<slug>.md` on a `loss`, `STRATEGY.md -> ## 7. Decision Log`, `.agents/product-marketing.md -> ## Tested Learnings`, and raw telemetry under `.palsync/growth-data/<YYYY-MM-DD>/`. Never edit site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, `sitemap.xml`).
+- **Production check (read-only):** Before a proposal's measurement clock starts, compare the live production `title`, meta description, canonical, and `H1` with `.palsync/growth-runs/NNN-protected.json`. Fetch with a web fetch tool or `curl -sL`. Never run `pal_push` or any `palsync` sync command for this check.
 - **Analytics & measurement rules:** Follow the `pal-growth` block in `CLAUDE.md` (**Analytics rule**, **Measurement rule**, **Business profile rule**). Never add tracking tags or read third-party analytics (for example GA4). Never call paid keyword tools (`audithelm_keyword_metrics`, `audithelm_keyword_ideas`).
 - **First-party conversions:** When the first-party analytics source is configured (see `specs/ANALYTICS_CONTRACT.md` in pal-growth), read conversions from it. Until then, report conversions as `no data`.
 - **AuditHelm GSC period rule:** AuditHelm stores each `latest` GSC aggregate over a **28-day period** (`WINDOW_DAYS = 28`) ending **3 days** before the sync date (`DATA_LAG_DAYS = 3`, returned as `period.start`..`period.end`, capped at 25 queries, 25 pages, and 100 query/page pairs). Verify `period.start` is on or after `Published:` (or compare stored snapshots with non-overlapping periods).
@@ -20,16 +21,27 @@ Compare live production results against each shipped proposal's `Forecast` and `
 ## Step 1: Select Shipped Proposals
 
 1. Read `.palsync/growth-profile.json` (and matching `PLAYBOOKS.md` KPI context if needed).
-2. Scan `proposals/*.md` and read the `- **Status:**` header value (strip backticks and any legacy `Status:` prefix or trailing `*( ... )*` note). Select proposals whose status is `SHIPPED_TEST`, `PUBLISHED`, or `OWNER_DONE`.
-3. For all `SHIPPED_TEST` proposals missing a `Published:` date, ask the owner **one grouped question** for their production publish dates (`YYYY-MM-DD`), then update each answered proposal's header to `- **Status:** PUBLISHED` and `- **Published:** YYYY-MM-DD` (and skip any still un-published on test only). In the same question, ask for the finish date of each `OWNER_DONE` proposal missing `Published:` and write it to `- **Published:** YYYY-MM-DD`.
+2. Scan `proposals/*.md` and read the `- **Status:**` header value (strip backticks and any legacy `Status:` prefix or trailing `*( ... )*` note). Select proposals whose status is `SHIPPED_TEST`, `PUBLISHED`, or `OWNER_DONE`. Ignore `REJECTED` (terminal).
+3. For all `SHIPPED_TEST` proposals missing a `Published:` date, ask the owner **one grouped question** for their production publish dates (`YYYY-MM-DD`). Before you write `- **Status:** PUBLISHED` for an answered proposal, run the Step 2 Production Check. On `match`, update the header to `- **Status:** PUBLISHED` and `- **Published:** YYYY-MM-DD`; on `mismatch`, keep `- **Status:** SHIPPED_TEST` and leave `Published:` blank (and skip any still un-published on test only). In the same question, ask for the finish date of each `OWNER_DONE` proposal missing `Published:` and write it to `- **Published:** YYYY-MM-DD`.
 
-## Step 2: Due Check
+## Step 2: Production Check (Read-Only)
+
+Run this for every on-site proposal (never `off-site`) that is about to move from `SHIPPED_TEST` to `PUBLISHED`, and for every `PUBLISHED` proposal whose `## Measurement` has no `Production Check:` line.
+
+1. Fetch each live production URL read-only with a web fetch tool or `curl -sL`. Never run `pal_push`, `palsync push`, or any sync command; this check must not change production.
+2. Extract the rendered `title`, meta description, canonical URL, and `H1`.
+3. Compare them with `.palsync/growth-runs/NNN-protected.json`.
+4. Record one line in `## Measurement`: `Production Check: match`, `Production Check: mismatch (<fields>)`, or `Production Check: not checked (<exact error>)`.
+5. On `mismatch`, keep `- **Status:** SHIPPED_TEST` (move an already-`PUBLISHED` proposal back), do not write `Published:`, tell the owner which fields differ, and do not start the measurement clock.
+6. On `not checked`, write the exact error next to `not checked`, state the gap, and continue with the owner-supplied publish date.
+
+## Step 3: Due Check
 
 1. For each `PUBLISHED` or `OWNER_DONE` proposal, compute its due date as `Published:` (for `off-site`, the date the owner finished) + `Measure After` (default **28 days**, owner-adjustable assumption).
 2. A proposal is **due** when `today >= due date`.
 3. List all not-due proposals with their due dates and skip them. If none are due, report the not-due schedule and stop.
 
-## Step 3: Collect Telemetry (No Paid Calls)
+## Step 4: Collect Telemetry (No Paid Calls)
 
 Save every raw AuditHelm JSON response to `.palsync/growth-data/<YYYY-MM-DD>/<tool>.json` and inspect only the needed rows:
 
@@ -37,7 +49,7 @@ Save every raw AuditHelm JSON response to `.palsync/growth-data/<YYYY-MM-DD>/<to
 - **AI visibility (`Success Metric` uses AI mentions or citations):** Call `audithelm_dataforseo` and compare current LLM mentions / tracked AI Overview citations against `STRATEGY.md -> ## 8. Off-Site & AI Visibility` (snapshot date and prompt set). Always note that **AI citations drift; compare over time**.
 - **Conversions / pipeline (`Success Metric` uses demos, trials, signups, quotes, or revenue):** When the first-party analytics source is configured (see `specs/ANALYTICS_CONTRACT.md` in pal-growth), read conversions from it. Until then, report conversions as `no data`. Also include any owner-supplied self-reported attribution answers (`"How did you hear about us?"`) and state the attribution gap when missing.
 
-## Step 4: Check Confounders
+## Step 5: Check Confounders
 
 Before judging any metric shift, check and record:
 1. Known Google core updates or algorithm shifts during the measurement window.
@@ -45,7 +57,7 @@ Before judging any metric shift, check and record:
 3. Clear seasonal swings for the business/market.
 4. Any baseline comparison spanning the late-2025 `&num=100` change (mark cross-boundary GSC comparisons invalid).
 
-## Step 5: Assign Verdict & Compare Forecast
+## Step 6: Assign Verdict & Compare Forecast
 
 Compare observed change against `Forecast` and assign exactly one verdict:
 
@@ -56,7 +68,7 @@ Compare observed change against `Forecast` and assign exactly one verdict:
 
 Write the exact difference between `Forecast` and actual observed outcome (e.g., `Forecast: +10–20% clicks; Actual: +28% clicks` or `Forecast: +2–4 demos/mo; Actual: no data`).
 
-## Step 6: Write Results & Conditional Re-check
+## Step 7: Write Results & Conditional Re-check
 
 1. **Update `proposals/NNN-<slug>.md`:**
    - Fill `## Measurement` with: measurement date, baseline period vs post-publish period (`period.start`..`period.end`), observed metric values with exact sources, confounders checked, `Forecast` vs actual comparison, and `Verdict` (`win` / `neutral` / `loss` / `inconclusive`).
@@ -66,8 +78,9 @@ Write the exact difference between `Forecast` and actual observed outcome (e.g.,
 3. **Update `.agents/product-marketing.md -> ## Tested Learnings`:**
    - Append **only** when verdict is `win` or `loss`: one concise line containing the change made, metric, measured result, proposal ID, and date.
    - **Never** write `inconclusive` or `neutral` without a clear result into `## Tested Learnings`.
+4. **Revert proposal on `loss`:** Write `proposals/NNN-revert-<slug>.md` with the next sequential number and `- **Status:** DRAFT`. Set `- **Reverts:** <id>`, keep the same `Type` and `Scoped Files`, and write `## Proposed Change` as: restore every `Scoped Files` entry from `.palsync/growth-runs/<id>-before/`. Before writing it, run `git log --since=<Verification Receipt Executed At> -- <each Scoped File>` and list any later commits in `## Problem & Evidence` (ignore the commit that shipped `<id>` itself). If any later commit exists, add `Owner decision needed: confirm the restore will not overwrite later work`; a blind restore would overwrite that work. Never restore the files yourself.
 
-## Step 7: Reply & Forecast Calibration
+## Step 8: Reply & Forecast Calibration
 
 Present the summary in this order:
 1. **Measured table:** `Proposal ID | Success Metric | Baseline | Now | Forecast | Verdict` (with data-gap or confounder notes).

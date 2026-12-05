@@ -26,7 +26,7 @@ Diagnose SEO, GEO, CRO, competitor, AI-visibility, and off-site opportunities ac
    - **HARD STOP if `.agents/product-marketing.md` is missing:** Say that the file is missing and that `product-marketing` makes it (or `growth-init` on a first setup).
 3. Read relevant `.agents/competitors/*.md` dossiers when evaluating comparison or alternatives opportunities.
    - If a dossier needed for a comparison/alternatives page is missing or `>90` days old, name `.agents/competitors/<slug>.md` and the `competitor-profiling` skill that makes it.
-4. Read all existing `proposals/*.md` to get the next sequential zero-padded prefix `NNN` (`001`, `002`, ...) and check for open overlaps (Step 4).
+4. Read all existing `proposals/*.md` to get the next sequential zero-padded prefix `NNN` (`001`, `002`, ...), check for open overlaps, and check `REJECTED` proposals for the same target and defect (Step 4).
 
 ---
 
@@ -84,7 +84,7 @@ Write **one problem and one reviewer decision per proposal file** (`proposals/NN
   - Split into separate proposals when root cause, lane (SEO / Copy / Design), verification method, or an owner decision differs.
   - Technical defects (H1 count, canonical, meta, schema, redirects, sitemap, AI crawler blocks) are always their own `tech-seo` or `template-update` proposal; never bundle them into a page proposal.
   - Put parts waiting on an owner fact (e.g., which email is correct) in their own proposal with `Owner decision needed:`. Write and show proposals first; never ask before proposals exist.
-- **Overlap check (required before each proposal):** Search open proposals whose `**Status:**` value is `DRAFT`, `APPROVED`, `SHIPPED_TEST`, `PUBLISHED`, or `OWNER_DONE` (ignore a second `Status:` label in legacy files) for the same scoped files/target and defect. Extend or link via `Depends on: <id>`; never write a duplicate.
+- **Overlap check (required before each proposal):** Search open proposals whose `**Status:**` value is `DRAFT`, `APPROVED`, `SHIPPED_TEST`, `PUBLISHED`, or `OWNER_DONE` (ignore a second `Status:` label in legacy files) for the same scoped files/target and defect. Extend or link via `Depends on: <id>`; never write a duplicate. `REJECTED` is **not** an open status: search `REJECTED` proposals for the same target and defect separately. Do not re-propose that idea unless it has new evidence; then write `- **Supersedes:** <rejected id>` and cite the new evidence in `## Problem & Evidence`.
 - **Opportunity score (required on every proposal):**
   - Score `Impact` (1–5), `Confidence` (1–5: `5` = measured data, `3` = SERP or dossier evidence, `2` = heuristic only), and `Effort` (1–5), and record `Score = Impact × Confidence ÷ Effort`.
   - **Impact basis:** Never invent a CTR curve. Use the site's own GSC CTR by position from `.palsync/growth-data/` or `STRATEGY.md`: `GSC: impressions × (site CTR at target position − current CTR)`. If the site has `<20` GSC rows or for BOFU/new pages with no data, write `Impact basis: playbook priority`.
@@ -109,9 +109,9 @@ Write **one problem and one reviewer decision per proposal file** (`proposals/NN
 
 ## Step 5: Output Contract (`proposals/NNN-<slug>.md`)
 
-0. **Re-read before each proposal:** Re-read `STRATEGY.md -> Do-Not-Chase`, the Step 4 atomicity rule, and open `proposals/*.md` (`DRAFT`, `APPROVED`, `SHIPPED_TEST`, `PUBLISHED`, `OWNER_DONE`).
+0. **Re-read before each proposal:** Re-read `STRATEGY.md -> Do-Not-Chase`, the Step 4 atomicity rule, open `proposals/*.md` (`DRAFT`, `APPROVED`, `SHIPPED_TEST`, `PUBLISHED`, `OWNER_DONE`), and `REJECTED` proposals for `Supersedes` checks.
 1. Write each proposal to `proposals/NNN-<slug>.md` using `.agents/growth-templates/PROPOSAL.template.md` verbatim in section layout:
-   - Header metadata (`- **Status:** DRAFT`, `Project Tracker ID`, `Type`, `Target URL / Slug`, `Scoped Files` or `Owner steps:` for `off-site`, `Target Keyword Cluster` cited from `STRATEGY.md -> Keyword Universe`, `Required Blueprint`, `Score`, `Success Metric`, `Forecast`, `Baseline`, `Measure After`, blank `Published:`, `Depends on`, `Owner decision needed`).
+   - Header metadata (`- **Status:** DRAFT`, `Rejected Reason` (blank), `Project Tracker ID`, `Type`, `Target URL / Slug`, `Scoped Files` or `Owner steps:` for `off-site`, `Target Keyword Cluster` cited from `STRATEGY.md -> Keyword Universe`, `Required Blueprint`, `Score`, `Success Metric`, `Forecast`, `Baseline`, `Measure After`, blank `Published:`, `Depends on`, `Supersedes`, `Reverts`, `Owner decision needed`).
    - `## Problem & Evidence`, `## Proposed Change` (Pass A / Pass B / Pass C or `Pass C: none (<reason>)`), `## Impact & Verification Plan`, `## Approval Notes`, `## Verification Receipt`, and empty `## Measurement`.
 2. **Reply order (fixed).** After writing all proposals, reply in this order:
    1. The **Score-sorted index** (ID, Score, Title, Type, Target URL/Cluster, Scope Impact, File Link).
