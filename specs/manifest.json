@@ -395,8 +395,8 @@
         "20-context-hygiene"
       ],
       "estimated_steps": 8,
-      "status": "pending",
-      "attempts": 0,
+      "status": "passed",
+      "attempts": 1,
       "deliverables": [
         "skills/growth-propose/SKILL.md",
         "templates/PROPOSAL.template.md"

@@ -1,13 +1,20 @@
 # Proposal NNN: `<Concise Title>`
 
-<!-- Status field: write only the value. Lifecycle: DRAFT -> APPROVED -> SHIPPED_TEST. -->
+<!-- Status field: write only the value. Lifecycle: DRAFT -> APPROVED -> SHIPPED_TEST -> PUBLISHED -> MEASURED (off-site: DRAFT -> APPROVED -> OWNER_DONE -> MEASURED). -->
 - **Status:** DRAFT
 - **Project Tracker ID:** `<TBD or CRM-123>`
-- **Type:** `<template-update | tier1-page-optimize | tier2-page-refresh | new-page | tech-seo>`
-- **Target URL / Slug:** `<e.g., /services/contract-review or template:service>`
-- **Scoped Files:** `<e.g., pages/contract-review.html, fragments/hero.html, workflows/web-workflow.js, pal.json, sitemap.xml>`
+- **Type:** `<template-update | tier1-page-optimize | tier2-page-refresh | new-page | tech-seo | cro-update | off-site>`
+- **Target URL / Slug:** `<e.g., /services/contract-review or template:service or off-site:g2>`
+- **Scoped Files:** `<e.g., pages/contract-review.html, fragments/hero.html, workflows/web-workflow.js, pal.json, sitemap.xml — or N/A for off-site>`
+- **Owner steps:** `<off-site only: numbered owner actions outside the site; omit for on-site proposals>`
 - **Target Keyword Cluster:** `<one cluster name from STRATEGY.md -> Keyword Universe>` (total volume: `<sum or "no data">`) — **Do-Not-Chase Check:** Verified NOT in `STRATEGY.md -> Do-Not-Chase` (Business Relevance: `<score>/100`)
-- **Required Blueprint:** `<landing-service | comparison | guide-aeo | N/A (existing template/page)>`
+- **Required Blueprint:** `<landing-service | comparison | guide-aeo | alternatives | integration | use-case | pricing | N/A (existing template/page)>`
+- **Score:** `<Score = Impact × Confidence ÷ Effort | Impact: <1-5>, Confidence: <1-5>, Effort: <1-5> | Impact basis: GSC: impressions × (site CTR at target position − current CTR) OR playbook priority>`
+- **Success Metric:** `<from PLAYBOOKS.md Primary KPIs or leading signals>`
+- **Forecast:** `<direction and range, or "unknown">`
+- **Baseline:** `<current value and source, or "no data">`
+- **Measure After:** `<28 days after publish (default)>`
+- **Published:**
 - **Depends on:** `<none | proposal ids, e.g. 001>`
 - **Owner decision needed:** `<none | the question the owner must answer before approval>`
 
@@ -20,30 +27,30 @@
   - Keyword volume/KD (`audithelm_keyword_metrics`, via `STRATEGY.md -> Keyword Universe`): `<volume / KD, fetch date, location — or "no data">`
 - **CRO / Visual Finding:**
   - Baseline `palsync screenshot` (`1440px`, `768px`, `390px`) & read-only `/impeccable critique` + `/impeccable audit` + `cro` findings: `<specific friction, layout, or hierarchy issues>`
-  - Required for `tier1-page-optimize`, `tier2-page-refresh`, and `new-page`. For `tech-seo` or a `template-update` with no visual change, write `N/A: <reason>`. Never write "Not assessed" with no reason.
+  - Required for `tier1-page-optimize`, `tier2-page-refresh`, `new-page`, and visual `cro-update` / `template-update`. For `tech-seo`, `off-site`, or non-visual updates, write `N/A: <reason>`. Never write "Not assessed" with no reason.
   - Context alignment with `.agents/product-marketing.md` (ICP, proof points, VoC objections) and `DESIGN.md` tokens.
 - **SERP / Competitor Evidence:**
   - Live `web-research-mcp` SERP inspection & Weak-SERP signal: `<source URLs and observed SERP format>`
-  - Competitor dossier reference (required `<90` days old for `comparison` pages): `<.agents/competitors/<slug>.md, Dossier Date: YYYY-MM-DD>`
+  - Competitor dossier reference (required `<90` days old for `comparison` and `alternatives` pages): `<.agents/competitors/<slug>.md, Dossier Date: YYYY-MM-DD>`
 
 ---
 
 ## Proposed Change (Copy to Project Tracker)
 
-> **Execution Lane Contract:** `growth-execute` applies these changes strictly sequentially (**Pass A -> Pass B -> Pass C**) with the **No-Clobber Rule** (never overwrite Pass A `<h1>`/JSON-LD or Pass B approved headline/CTA copy).
+> **Execution Lane Contract:** `growth-execute` applies on-site changes strictly sequentially (**Pass A -> Pass B -> Pass C**) with the **No-Clobber Rule** (never overwrite Pass A `<h1>`/JSON-LD or Pass B approved headline/CTA copy). `growth-execute` never runs `off-site` proposals.
 
 - **Pass A (SEO/GEO — `seo-fix` / `seo-autofix`):**
-  - `<Title tag, meta description, canonical, single <h1>, H2/H3 outline, JSON-LD (FAQPage / Article), 40–60 word GEO answer block, and 2–3 contextual internal links>`
+  - `<Title tag, meta description, canonical, single <h1>, H2/H3 outline, JSON-LD (FAQPage / Article), 40–60 word GEO answer block, 2–3 contextual internal links, or AI crawler robots.txt fix; N/A for cro-update/off-site>`
 - **Pass B (Copy/CRO — `copywriting` / `copy-editing` / `competitors`):**
-  - `<Headline, subhead, value props, VoC objection handling, proof points, and CTA updates strictly grounded in .agents/product-marketing.md and <90d competitor dossiers>`
+  - `<Headline, subhead, value props, VoC objection handling, proof points, form/attribution field, and CTA updates strictly grounded in .agents/product-marketing.md and <90d competitor dossiers>`
 - **Pass C (Design — `impeccable`):**
-  - `<Mode: layout + steering + polish (Tier 1 / template) OR normalize + polish (Tier 2 / new-page); token/spacing/component alignment with DESIGN.md and PalBuilder c-tags / cpresource; NO /impeccable live or generate>`
+  - `<Mode: layout + steering + polish (Tier 1 / template) OR normalize + polish (Tier 2 / new-page / visual cro-update) OR none (<reason>) when no visual or CRO root cause exists; token/spacing/component alignment with DESIGN.md and PalBuilder c-tags / cpresource; NO /impeccable live or generate>`
 
 ---
 
 ## Impact & Verification Plan
 
-- **Affected Pages (`palsync impact context`):** `<List all routes/pages impacted if modifying a shared fragment, template, or global CSS; or single URL>`
+- **Affected Pages (`palsync impact context`):** `<List all routes/pages impacted if modifying a shared fragment, template, or global CSS; single URL; or N/A (off-site)>`
 - **Test-Instance Verification Gates (No Local Rendering):**
   1. Local lint (`seoLocal`, pal AST checks).
   2. `pal_push` to PalBuilder **test instance** (never prod).
@@ -75,4 +82,9 @@
   - `palsync lighthouse`: `<Perf / Access / Best Practices / SEO scores>`
   - `palsync regression` / `completionGate`: `<PASS/FAIL>`
 - **Screenshot Paths (`1440px`, `768px`, `390px`):** `<paths>`
-- **Writeback:** `STRATEGY.md -> Decision Log` updated (`YES/NO`); `.agents/product-marketing.md -> Tested Learnings` updated (`YES/NO/N/A`).
+- **Baseline Snapshot:** `<date, target URL GSC rows or "no data", AuditHelm GSC period dates>`
+- **Writeback:** `STRATEGY.md -> Decision Log` updated (`YES/NO`).
+
+---
+
+## Measurement

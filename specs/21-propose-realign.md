@@ -2,7 +2,7 @@
 
 ```yaml
 id: "21-propose-realign"
-status: "pending"
+status: "passed"
 depends_on:
   - "20-context-hygiene"
 estimated_steps: 8
