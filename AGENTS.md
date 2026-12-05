@@ -17,8 +17,8 @@ This repo has no build step, no runtime code, and no package manifest. It ships 
 - `bin/install.sh` — idempotent installer, run from the target workspace root. Must stay portable (Linux + macOS, `set -euo pipefail`, `perl -0777` instead of GNU-only `sed -i`).
 - `skills/<name>/SKILL.md` — the 5 custom skills, copied to the target's `.agents/skills/<name>/`.
 - `templates/` — copied to the target's `.agents/growth-templates/`. `templates/CLAUDE.growth.md` is the managed block injected into the **target** workspace's `CLAUDE.md`; it is not this repo's `CLAUDE.md`.
-- `MASTER_PLAN.md` and `specs/MASTER_PLAN.md` — identical copies of the build spec. `specs/manifest.json` references `specs/MASTER_PLAN.md`. Change both together.
-- `specs/NN-*.md` + `specs/manifest.json` — build specs and their status (see Spec Workflow).
+- `MASTER_PLAN.md` — the build spec. `specs/MASTER_PLAN.md` is a relative symlink to `../MASTER_PLAN.md`; `specs/manifest.json` references it. Edit `MASTER_PLAN.md` only.
+- `specs/NN-*.md` + `specs/manifest.json` — active build specs (32-34) and their status (see Spec Workflow). Specs 01-31 and the older runbooks are in `specs/archive/`; moved specs that a shipped file names stay in `specs/`.
 
 ---
 
@@ -31,7 +31,7 @@ This repo has no build step, no runtime code, and no package manifest. It ships 
 
 ## Spec Workflow
 
-- `specs/manifest.json` sets `execution_order`, `retry_limit: 3`, and per-spec `status` (`passed` / `blocked`) and `attempts`. Each spec file has a matching `status` in its YAML header. See `specs/CHAIN.md`, `specs/CHAIN_V3.md`, and `specs/EVIDENCE_V3.md` for v3 runbooks and evidence.
+- `specs/manifest.json` sets `execution_order`, `retry_limit: 3`, and per-spec `status` (`passed` / `blocked`) and `attempts`. Each spec file has a matching `status` in its YAML header. See `specs/archive/CHAIN.md`, `specs/archive/CHAIN_V3.md`, and `specs/EVIDENCE_V3.md` for v3 runbooks and evidence.
 - After 3 failed test-fix attempts, set `"status": "blocked"` and stop with the exact error.
 - Commit each spec as `feat(spec-NN): <summary>`; other changes use plain Conventional Commits.
 

@@ -17,7 +17,7 @@ Prove the v3 file set installs, the rules agree across files, and no v2 text tha
 
 ## Hard Constraints
 
-1. Follow `specs/CHAIN.md` Run protocol and Guardrails. The sandbox install needs network access and `npx`.
+1. Follow `specs/archive/CHAIN.md` Run protocol and Guardrails. The sandbox install needs network access and `npx`.
 2. Fix nothing outside this spec's `target_files`. If a check fails because of a shipped file, mark this spec blocked and name the spec that owns the file.
 3. This is the last spec in `execution_order`. After the pass commit, do not start a new thread. Reply with the commit SHA and a summary, and say that spec 27 waits for `specs/ANALYTICS_CONTRACT.md`.
 

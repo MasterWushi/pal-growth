@@ -42,7 +42,7 @@ Build a standalone repository named `pal-growth` that installs an SEO, CRO, comp
 
 ## v3 Realignment
 
-v3 (`specs/CHAIN_V3.md`, specs 16–26) realigns `pal-growth` on the evidence recorded in [`specs/EVIDENCE_V3.md`](specs/EVIDENCE_V3.md):
+v3 (`specs/archive/CHAIN_V3.md`, specs 16–26) realigns `pal-growth` on the evidence recorded in [`specs/EVIDENCE_V3.md`](specs/EVIDENCE_V3.md):
 
 1. **Business profile gate:** `.palsync/growth-profile.json` is confirmed before any recommendation; skills load only the matching section of `templates/PLAYBOOKS.md` (`b2b-saas`, `local-service`, `ecommerce`, `professional-services`, `publisher`; `other` -> `generic`).
 2. **Evidence-backed prioritization & SaaS BOFU blueprints:** Adds `alternatives`, `integration`, `use-case`, and `pricing` blueprints alongside `landing-service`, `comparison`, and `guide-aeo`; ranks work by `Impact × Confidence ÷ Effort`, scored Business Relevance rubric, and forecast/baseline metrics.

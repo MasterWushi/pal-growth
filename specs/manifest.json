@@ -34,12 +34,13 @@
     "30-more-playbooks",
     "31-audithelm-findings",
     "32-lean-managed-block",
-    "33-skill-progressive-disclosure"
+    "33-skill-progressive-disclosure",
+    "34-repo-cleanup"
   ],
   "specs": [
     {
       "id": "01-templates-and-blueprints",
-      "file": "specs/01-templates-and-blueprints.md",
+      "file": "specs/archive/01-templates-and-blueprints.md",
       "title": "Target Workspace Templates & Blueprints",
       "depends_on": [],
       "estimated_steps": 14,
@@ -55,7 +56,7 @@
     },
     {
       "id": "02-growth-skills",
-      "file": "specs/02-growth-skills.md",
+      "file": "specs/archive/02-growth-skills.md",
       "title": "Custom pal-growth Skills Suite",
       "depends_on": [
         "01-templates-and-blueprints"
@@ -72,7 +73,7 @@
     },
     {
       "id": "03-installer-readme-and-verification",
-      "file": "specs/03-installer-readme-and-verification.md",
+      "file": "specs/archive/03-installer-readme-and-verification.md",
       "title": "Idempotent Installer, README & End-to-End Verification",
       "depends_on": [
         "01-templates-and-blueprints",
@@ -89,7 +90,7 @@
     },
     {
       "id": "04-audithelm-contract",
-      "file": "specs/04-audithelm-contract.md",
+      "file": "specs/archive/04-audithelm-contract.md",
       "title": "AuditHelm Contract Gate",
       "depends_on": [
         "03-installer-readme-and-verification"
@@ -104,7 +105,7 @@
     },
     {
       "id": "05-keyword-rule-sync",
-      "file": "specs/05-keyword-rule-sync.md",
+      "file": "specs/archive/05-keyword-rule-sync.md",
       "title": "Keyword Volume/KD Rule Sync",
       "depends_on": [
         "04-audithelm-contract"
@@ -128,7 +129,7 @@
     },
     {
       "id": "06-audithelm-tool-names",
-      "file": "specs/06-audithelm-tool-names.md",
+      "file": "specs/archive/06-audithelm-tool-names.md",
       "title": "Real AuditHelm Tool Names and GSC Bounds",
       "depends_on": [
         "05-keyword-rule-sync"
@@ -152,7 +153,7 @@
     },
     {
       "id": "07-strategy-keyword-universe",
-      "file": "specs/07-strategy-keyword-universe.md",
+      "file": "specs/archive/07-strategy-keyword-universe.md",
       "title": "STRATEGY.md Keyword Universe Section",
       "depends_on": [
         "06-audithelm-tool-names"
@@ -169,7 +170,7 @@
     },
     {
       "id": "08-seo-direction-keyword-research",
-      "file": "specs/08-seo-direction-keyword-research.md",
+      "file": "specs/archive/08-seo-direction-keyword-research.md",
       "title": "Keyword Research in seo-direction",
       "depends_on": [
         "07-strategy-keyword-universe"
@@ -186,7 +187,7 @@
     },
     {
       "id": "09-atomic-proposals",
-      "file": "specs/09-atomic-proposals.md",
+      "file": "specs/archive/09-atomic-proposals.md",
       "title": "One Problem, One Decision per Proposal",
       "depends_on": [
         "08-seo-direction-keyword-research"
@@ -204,7 +205,7 @@
     },
     {
       "id": "10-proposal-status-field",
-      "file": "specs/10-proposal-status-field.md",
+      "file": "specs/archive/10-proposal-status-field.md",
       "title": "Fix the Proposal Status Field",
       "depends_on": [
         "09-atomic-proposals"
@@ -226,7 +227,7 @@
     },
     {
       "id": "11-propose-run-hygiene",
-      "file": "specs/11-propose-run-hygiene.md",
+      "file": "specs/archive/11-propose-run-hygiene.md",
       "title": "Proposal Run Hygiene and Analytics Rule",
       "depends_on": [
         "10-proposal-status-field"
@@ -247,7 +248,7 @@
     },
     {
       "id": "12-growth-init-skill",
-      "file": "specs/12-growth-init-skill.md",
+      "file": "specs/archive/12-growth-init-skill.md",
       "title": "growth-init Onboarding Skill",
       "depends_on": [
         "11-propose-run-hygiene"
@@ -262,7 +263,7 @@
     },
     {
       "id": "13-installer-and-deliverables",
-      "file": "specs/13-installer-and-deliverables.md",
+      "file": "specs/archive/13-installer-and-deliverables.md",
       "title": "Installer, Deliverable List, and Verification Script",
       "depends_on": [
         "12-growth-init-skill"
@@ -272,7 +273,7 @@
       "attempts": 1,
       "deliverables": [
         "bin/install.sh",
-        "specs/03-installer-readme-and-verification.md",
+        "specs/archive/03-installer-readme-and-verification.md",
         "MASTER_PLAN.md",
         "specs/MASTER_PLAN.md",
         "AGENTS.md"
@@ -281,7 +282,7 @@
     },
     {
       "id": "14-readme-v2",
-      "file": "specs/14-readme-v2.md",
+      "file": "specs/archive/14-readme-v2.md",
       "title": "README for v2",
       "depends_on": [
         "13-installer-and-deliverables"
@@ -298,7 +299,7 @@
     },
     {
       "id": "15-v2-verification",
-      "file": "specs/15-v2-verification.md",
+      "file": "specs/archive/15-v2-verification.md",
       "title": "v2 End-to-End Verification",
       "depends_on": [
         "14-readme-v2"
@@ -313,7 +314,7 @@
     },
     {
       "id": "16-business-profile",
-      "file": "specs/16-business-profile.md",
+      "file": "specs/archive/16-business-profile.md",
       "title": "Business Profile Gate",
       "depends_on": [
         "15-v2-verification"
@@ -330,7 +331,7 @@
     },
     {
       "id": "17-playbooks",
-      "file": "specs/17-playbooks.md",
+      "file": "specs/archive/17-playbooks.md",
       "title": "Evidence Playbooks",
       "depends_on": [
         "16-business-profile"
@@ -345,7 +346,7 @@
     },
     {
       "id": "18-saas-blueprints",
-      "file": "specs/18-saas-blueprints.md",
+      "file": "specs/archive/18-saas-blueprints.md",
       "title": "SaaS BOFU Blueprints",
       "depends_on": [
         "17-playbooks"
@@ -362,7 +363,7 @@
     },
     {
       "id": "19-seo-direction-realign",
-      "file": "specs/19-seo-direction-realign.md",
+      "file": "specs/archive/19-seo-direction-realign.md",
       "title": "seo-direction Realign (Use the Data, Score with a Rubric)",
       "depends_on": [
         "18-saas-blueprints"
@@ -378,7 +379,7 @@
     },
     {
       "id": "20-context-hygiene",
-      "file": "specs/20-context-hygiene.md",
+      "file": "specs/archive/20-context-hygiene.md",
       "title": "Context Hygiene",
       "depends_on": [
         "19-seo-direction-realign"
@@ -395,7 +396,7 @@
     },
     {
       "id": "21-propose-realign",
-      "file": "specs/21-propose-realign.md",
+      "file": "specs/archive/21-propose-realign.md",
       "title": "growth-propose Realign (Score, Forecast, New Types)",
       "depends_on": [
         "20-context-hygiene"
@@ -411,7 +412,7 @@
     },
     {
       "id": "22-execute-realign",
-      "file": "specs/22-execute-realign.md",
+      "file": "specs/archive/22-execute-realign.md",
       "title": "growth-execute Realign",
       "depends_on": [
         "21-propose-realign"
@@ -426,7 +427,7 @@
     },
     {
       "id": "23-growth-measure-skill",
-      "file": "specs/23-growth-measure-skill.md",
+      "file": "specs/archive/23-growth-measure-skill.md",
       "title": "growth-measure Skill",
       "depends_on": [
         "22-execute-realign"
@@ -441,7 +442,7 @@
     },
     {
       "id": "24-installer-and-rules",
-      "file": "specs/24-installer-and-rules.md",
+      "file": "specs/archive/24-installer-and-rules.md",
       "title": "Installer, Deliverables, and Repo Rules",
       "depends_on": [
         "23-growth-measure-skill"
@@ -459,7 +460,7 @@
     },
     {
       "id": "25-readme-v3",
-      "file": "specs/25-readme-v3.md",
+      "file": "specs/archive/25-readme-v3.md",
       "title": "README v3",
       "depends_on": [
         "24-installer-and-rules"
@@ -490,7 +491,7 @@
     },
     {
       "id": "27-first-party-analytics",
-      "file": "specs/27-first-party-analytics.md",
+      "file": "specs/archive/27-first-party-analytics.md",
       "title": "First-Party Analytics Source (Waits for Contract)",
       "depends_on": [
         "26-v3-verification"
@@ -507,7 +508,7 @@
     },
     {
       "id": "28-proposal-safety",
-      "file": "specs/28-proposal-safety.md",
+      "file": "specs/archive/28-proposal-safety.md",
       "title": "Proposal Safety Gates",
       "depends_on": [
         "26-v3-verification"
@@ -532,7 +533,7 @@
     },
     {
       "id": "29-learning-loop",
-      "file": "specs/29-learning-loop.md",
+      "file": "specs/archive/29-learning-loop.md",
       "title": "Learning Loop",
       "depends_on": [
         "28-proposal-safety"
@@ -559,7 +560,7 @@
     },
     {
       "id": "30-more-playbooks",
-      "file": "specs/30-more-playbooks.md",
+      "file": "specs/archive/30-more-playbooks.md",
       "title": "More Playbooks",
       "depends_on": [
         "29-learning-loop"
@@ -579,14 +580,14 @@
         "MASTER_PLAN.md",
         "specs/MASTER_PLAN.md",
         "README.md",
-        "specs/29-learning-loop.md",
+        "specs/archive/29-learning-loop.md",
         "specs/manifest.json"
       ],
       "sign_of_success": "ecommerce, professional-services, and publisher playbooks map to their own sections and every cited URL has an evidence record."
     },
     {
       "id": "31-audithelm-findings",
-      "file": "specs/31-audithelm-findings.md",
+      "file": "specs/archive/31-audithelm-findings.md",
       "title": "AuditHelm Findings to Proposals",
       "depends_on": [
         "30-more-playbooks"
@@ -651,7 +652,29 @@
         "specs/manifest.json"
       ],
       "sign_of_success": "Rare branches live in existing templates with pointers in the skills, behavior and gates are unchanged, and the spec 26 script passes."
+    },
+    {
+      "id": "34-repo-cleanup",
+      "file": "specs/34-repo-cleanup.md",
+      "title": "Repo Cleanup",
+      "depends_on": [
+        "33-skill-progressive-disclosure"
+      ],
+      "estimated_steps": 6,
+      "status": "passed",
+      "attempts": 1,
+      "deliverables": [
+        "specs/34-repo-cleanup.md",
+        "MASTER_PLAN.md",
+        "specs/MASTER_PLAN.md",
+        "specs/archive/",
+        "specs/manifest.json",
+        "specs/26-v3-verification.md",
+        "AGENTS.md",
+        "README.md"
+      ],
+      "sign_of_success": "One MASTER_PLAN symlink, archived specs 01-31 and runbooks, updated paths, and a shorter README; the spec 26 script passes."
     }
   ],
-  "chain_runbook": "specs/CHAIN.md"
+  "chain_runbook": "specs/archive/CHAIN.md"
 }
