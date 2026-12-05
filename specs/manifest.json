@@ -330,8 +330,8 @@
         "16-business-profile"
       ],
       "estimated_steps": 5,
-      "status": "pending",
-      "attempts": 0,
+      "status": "passed",
+      "attempts": 1,
       "deliverables": [
         "templates/PLAYBOOKS.md"
       ],

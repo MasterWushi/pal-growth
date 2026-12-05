@@ -2,7 +2,7 @@
 
 ```yaml
 id: "17-playbooks"
-status: "pending"
+status: "passed"
 depends_on:
   - "16-business-profile"
 estimated_steps: 5
