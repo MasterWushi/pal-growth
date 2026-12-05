@@ -124,4 +124,5 @@ State file format (`.palsync/growth-init.md`):
    - Review each proposal.
    - To approve one, set its line to `- **Status:** APPROVED`.
    - Then run `growth-execute` on one approved proposal.
-3. Update `.palsync/growth-init.md` and stop. Never run `growth-execute` from this skill.
+3. **Due reminder (read-only):** List proposals due for measurement. A proposal is due when it is `PUBLISHED` or `OWNER_DONE` and `today >= Published: + Measure After`, or when its `## Measurement` has `Next Check:` on or before today. Reply `N proposals due for measurement: <ids>. Run /growth-measure.` (or `0 proposals due for measurement.`). Never measure or change a proposal.
+4. Update `.palsync/growth-init.md` and stop. Never run `growth-execute` from this skill.

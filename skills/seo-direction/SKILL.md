@@ -95,7 +95,7 @@ Sub-steps:
 - (b) `audithelm_keyword_ideas` calls older than 90 days;
 - (c) `target`/`mapped` rows older than 90 days.
 
-Never refresh `do-not-chase` rows. Report the calls skipped and the money saved, and log changes in `Decision Log`.
+Never make paid calls for `do-not-chase` rows. Report the calls skipped and the money saved, and log changes in `Decision Log`.
 
 **Tool-missing branch:**
 - If `audithelm_keyword_ideas` is not available or errors, build candidates from the other sources and state the coverage gap in `STRATEGY.md`.
@@ -121,6 +121,7 @@ Score every meaningful query from `audithelm_striking_distance` and every keywor
 - **ICP fit (`0–30`)** + **offer match (`0–30`)** + **buying stage (`0–25`: `BOFU` 25, `MOFU` 15, `TOFU` 5)** + **commercial intent words (`0–15`)**.
 - **Money / Target (`>= 60/100`)** & **Support (`>= 60/100`)**: Eligible for Tier 1–3 targeting.
 - **Do-Not-Chase (`< 60/100`):** Off-ICP, zero-intent, DIY/freebie, or irrelevant queries. **HARD RULE:** Any query `< 60/100` **MUST** go in `STRATEGY.md -> Do-Not-Chase` regardless of impressions, clicks, or position, and downstream `seo-*` / `growth-propose` must hard-filter it out.
+- **Profile-change requalify:** When the `confirmedAt` in `.palsync/growth-profile.json` is newer than `STRATEGY.md -> Profile confirmedAt`, or the stamp is missing, re-score the 4-part Business Relevance for **ALL** clusters, including `do-not-chase` rows. Rescoring is free: never make paid calls for `do-not-chase` rows. Move rows across the 60/100 line in both directions. If `businessType` changed, use the new `PLAYBOOKS.md` section. Log each moved row in `Decision Log`.
 - **Checkpoint:** Write `## 2. Do-Not-Chase` (and update `Relevance` scores) to `STRATEGY.draft.md`.
 
 ---
@@ -148,7 +149,7 @@ Apply the **Weak-SERP Proxy** (forums/Q&A, thin directories, outdated `>2y` post
 ## Step 8: Output Contract (`STRATEGY.md`)
 
 1. Finalize `STRATEGY.draft.md` (add header metadata and `## 7. Decision Log`, verify all 8 sections/tables against `.agents/growth-templates/STRATEGY.template.md`), then rename `STRATEGY.draft.md` to `STRATEGY.md`:
-   - Header (`Last Updated`, `Business Type`, `Primary Conversion Goal`, `Telemetry Sources`, `GSC Row Counts`)
+   - Header (`Last Updated`, `Profile confirmedAt` from `.palsync/growth-profile.json`, `Business Type`, `Primary Conversion Goal`, `Telemetry Sources`, `GSC Row Counts`)
    - `1. Site Template Map & 80/20 Tiers` + `Keyword Universe` (with `Stage` and 4-part `Relevance`) + `Cluster Summary` (with winnability notes and BOFU low/`no data` `Action` notes)
    - `2. Do-Not-Chase`
    - `3. Competitor Landscape & Exploitable Gaps` + `### Customer Language`
@@ -158,3 +159,4 @@ Apply the **Weak-SERP Proxy** (forums/Q&A, thin directories, outdated `>2y` post
    - `7. Decision Log`
    - `8. Off-Site & AI Visibility` (referring domains, AI mentions/citations with snapshot date + `"citations drift; compare over time"`, AI crawler access, playbook owner-action levers)
 2. Summarize tiers, top clusters (paid calls, skipped calls, cost), `Do-Not-Chase` traps, stale/missing dossiers, off-site/AI gaps, and top targets so the user can proceed to `growth-propose`.
+3. **Due reminder (read-only):** List proposals due for measurement. A proposal is due when it is `PUBLISHED` or `OWNER_DONE` and `today >= Published: + Measure After`, or when its `## Measurement` has `Next Check:` on or before today. Reply `N proposals due for measurement: <ids>. Run /growth-measure.` (or `0 proposals due for measurement.`). Never measure or change a proposal.

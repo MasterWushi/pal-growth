@@ -21,7 +21,7 @@ Keep each context file strictly within its scope to prevent drift:
 - `PRODUCT.md` & `DESIGN.md`: Brand tone, visual tokens, typography, and component patterns **only**. Never store pricing, promotional offers, or competitor claims here.
 - `.agents/product-marketing.md`: ICP, offers, pricing, verified proof points, Voice-of-Customer (VoC) objections, competitor list, and `## Tested Learnings`.
 - `.agents/competitors/<slug>.md`: Dated competitor dossiers with source URLs. Dossiers must be `<90` days old before drafting or updating comparison pages.
-- `STRATEGY.md`: Site Template Map & 80/20 Tiers, `Do-Not-Chase` query list, Competitor Landscape & Exploitable Gaps, Priority Existing Pages & Templates (1 primary cluster per URL), Cannibalization & Internal Linking Fixes, New Page Backlog, and Decision Log.
+- `STRATEGY.md`: Site Template Map & 80/20 Tiers, `Do-Not-Chase` query list, Competitor Landscape & Exploitable Gaps, Priority Existing Pages & Templates (1 primary cluster per URL), Cannibalization & Internal Linking Fixes, New Page Backlog, Decision Log, and the `Profile confirmedAt` stamp. When the profile `confirmedAt` is newer, `seo-direction` re-scores Business Relevance for all clusters, including `do-not-chase` rows (free; no paid calls for them).
 - **Business profile rule:** Before any recommendation, read `.palsync/growth-profile.json`. If it is missing, ask the owner once for business type, sales motion, primary conversion, and market, write the file, and continue. The owner can change it at any time; re-read it on each run. Load only the matching section of `.agents/growth-templates/PLAYBOOKS.md`.
 
 **Telemetry & Analytics Ground Truth:**
@@ -41,11 +41,13 @@ All growth changes follow a strict Human-in-the-Loop workflow using `proposals/N
    - Strictly **read-only** on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`).
    - Writes one atomic, scored, forecasted proposal per issue/page/template in `proposals/NNN-<slug>.md` with the header line `- **Status:** DRAFT`. Every proposal carries a `Success Metric`, `Forecast`, `Baseline`, and `Measure After`.
    - Checks open proposals only (`DRAFT`, `APPROVED`, `SHIPPED_TEST`, `PUBLISHED`, `OWNER_DONE`; `REJECTED` is closed). It re-proposes a rejected target only with new evidence and `- **Supersedes:** <id>`.
+   - Reads the latest `Calibration` row per `Type` in `STRATEGY.md -> ## 7. Decision Log` and `## Tested Learnings`. It lowers `Confidence` by 1 (minimum 1) when the latest calibration shows `Y >= 3` and `X/Y < 50%`, and it never re-proposes a measured `loss` for the same change and page type without new evidence (`Learning applied:` cites the learning).
+   - Hard-stops when `STRATEGY.md -> Profile confirmedAt` is missing or differs from the profile `confirmedAt`; the owner runs `seo-direction` first. Each run ends with the read-only due reminder.
    - Valid proposal `Type` values: `template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page`, `tech-seo`, `cro-update`, `off-site`.
    - Valid `Required Blueprint` values (for `new-page`): `landing-service`, `comparison`, `guide-aeo`, `alternatives`, `integration`, `use-case`, `pricing` (defined in `.agents/growth-templates/BLUEPRINTS.md`).
 2. **Stage 2 (`growth-execute`) — Approved Execution Only:**
    - Only runs on a single proposal whose `**Status:**` value is `APPROVED` (legacy files: ignore a second `Status:` label before the value). Hard-stop immediately if the value is `REJECTED`, `DRAFT`, or anything other than `APPROVED`.
-   - Hard-stops when any `Depends on:` proposal is not `SHIPPED_TEST`, `PUBLISHED`, `MEASURED`, or `OWNER_DONE`.
+   - Hard-stops when any `Depends on:` proposal is not `SHIPPED_TEST`, `PUBLISHED`, `MEASURED`, or `OWNER_DONE`, and when `STRATEGY.md -> Profile confirmedAt` is missing or differs from the profile `confirmedAt` (the owner runs `seo-direction` first).
    - Never runs `off-site` proposals. The owner does that work outside the site, then sets `- **Status:** OWNER_DONE` and `- **Published:**` to the finish date.
    - Backs up `Scoped Files` to `.palsync/growth-runs/NNN-before/`, records a Lighthouse baseline (`NNN-lighthouse-before.json`), allows at most 3 attempts per gate, and restores the backup after the 3rd failure.
    - Upon passing all test-instance gates, rewrites the header line as `- **Status:** SHIPPED_TEST` and appends `## Verification Receipt`. A `- **Reverts:** <id>` proposal restores that backup in place of the content lanes and still runs every gate.
@@ -53,6 +55,8 @@ All growth changes follow a strict Human-in-the-Loop workflow using `proposals/N
    - Checks `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` proposals after `Measure After` (default 28 days), assigns `win` / `neutral` / `loss` / `inconclusive`, and sets `- **Status:** MEASURED`. It ignores `REJECTED`.
    - Before the measurement clock starts, it fetches the live production `title`, meta description, canonical, and `H1` read-only and compares them with `.palsync/growth-runs/NNN-protected.json`; a `mismatch` keeps `SHIPPED_TEST`.
    - Writes only confirmed wins/losses to `## Tested Learnings` in `.agents/product-marketing.md`. On a `loss`, it also writes a DRAFT revert proposal `proposals/NNN-revert-<slug>.md` with `- **Reverts:** <id>`.
+   - Writes one `Calibration` row per measured `Type` to `STRATEGY.md -> ## 7. Decision Log` (`Date | Calibration | <Type>: X/Y forecasts accurate | -`). The AI visibility snapshot date must be on or after `Published:`; otherwise it records `no data: AI snapshot <date> predates publish`, assigns `inconclusive`, and sets `Next Check:` to the next monthly snapshot (snapshot date + ~30 days).
+- **Due reminder:** `growth-propose`, `seo-direction`, and `growth-init` Step 6 end with a read-only list: `N proposals due for measurement: <ids>. Run /growth-measure.` They never measure or change a proposal.
 
 ---
 

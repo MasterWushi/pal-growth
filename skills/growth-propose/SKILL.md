@@ -22,7 +22,9 @@ Diagnose SEO, GEO, CRO, competitor, AI-visibility, and off-site opportunities ac
 0. **Business profile & playbook gate:** Follow the **Business profile rule** in the `pal-growth` block in `CLAUDE.md`. Read `.palsync/growth-profile.json`; if missing, ask the owner once for business type, sales motion, primary conversion, and market, write the file, and continue (**HARD STOP** if the owner does not answer). Then read **only** the matching `## <playbook>` section of `.agents/growth-templates/PLAYBOOKS.md` (`generic` if no type-specific evidence yet; tell the owner).
 1. Read `STRATEGY.md` (and `.palsync/growth-data/` GSC summaries when computing site CTR).
    - **HARD STOP if missing:** Stop immediately. Say that `STRATEGY.md` is missing and that `seo-direction` makes it (or `growth-init` on a first setup).
-2. Read `.agents/product-marketing.md` (ICP, offers, pricing, proof points, VoC objections), `PRODUCT.md`, and `DESIGN.md` (tokens, patterns, tone only).
+   - **HARD STOP (profile stamp):** Compare `STRATEGY.md -> Profile confirmedAt` with `confirmedAt` in `.palsync/growth-profile.json`. If the stamp is missing or differs, stop. Tell the owner that `STRATEGY.md` predates the current profile and to run `seo-direction` first.
+   - Read the latest `Calibration` row per `Type` in `STRATEGY.md -> ## 7. Decision Log` (Step 4 uses them).
+2. Read `.agents/product-marketing.md` (ICP, offers, pricing, proof points, VoC objections, `## Tested Learnings`), `PRODUCT.md`, and `DESIGN.md` (tokens, patterns, tone only).
    - **HARD STOP if `.agents/product-marketing.md` is missing:** Say that the file is missing and that `product-marketing` makes it (or `growth-init` on a first setup).
 3. Read relevant `.agents/competitors/*.md` dossiers when evaluating comparison or alternatives opportunities.
    - If a dossier needed for a comparison/alternatives page is missing or `>90` days old, name `.agents/competitors/<slug>.md` and the `competitor-profiling` skill that makes it.
@@ -88,6 +90,8 @@ Write **one problem and one reviewer decision per proposal file** (`proposals/NN
 - **Opportunity score (required on every proposal):**
   - Score `Impact` (1–5), `Confidence` (1–5: `5` = measured data, `3` = SERP or dossier evidence, `2` = heuristic only), and `Effort` (1–5), and record `Score = Impact × Confidence ÷ Effort`.
   - **Impact basis:** Never invent a CTR curve. Use the site's own GSC CTR by position from `.palsync/growth-data/` or `STRATEGY.md`: `GSC: impressions × (site CTR at target position − current CTR)`. If the site has `<20` GSC rows or for BOFU/new pages with no data, write `Impact basis: playbook priority`.
+  - **Calibration adjustment:** Read the latest `Calibration` row for the proposal `Type`. If it shows `Y >= 3` and `X/Y < 50%`, lower `Confidence` by 1 (minimum 1) and write `Calibration: <Type> X/Y, Confidence -1` in the `Score` line.
+- **Measured-loss filter (required before each proposal):** If `.agents/product-marketing.md -> ## Tested Learnings` records a `loss` for the same kind of change on the same page type, do not propose that change again without new evidence. Use the `Supersedes` evidence rule: cite the new evidence in `## Problem & Evidence`. When a learning applies, add `Learning applied: <learning line, proposal id>` to `## Problem & Evidence`.
 - **Forecast fields (required on every proposal):**
   - `Success Metric` (from `PLAYBOOKS.md` Primary KPIs or leading signals), `Forecast` (direction and range, or `unknown`), `Baseline` (current value and source, or `no data`), `Measure After` (default `28 days` after publish), and blank `Published:`.
 - **Pass C scope rule:** A proposal gets Pass C only when its finding names a visual or CRO root cause. Otherwise write `Pass C: none (<reason>)`.
@@ -112,8 +116,9 @@ Write **one problem and one reviewer decision per proposal file** (`proposals/NN
 0. **Re-read before each proposal:** Re-read `STRATEGY.md -> Do-Not-Chase`, the Step 4 atomicity rule, open `proposals/*.md` (`DRAFT`, `APPROVED`, `SHIPPED_TEST`, `PUBLISHED`, `OWNER_DONE`), and `REJECTED` proposals for `Supersedes` checks.
 1. Write each proposal to `proposals/NNN-<slug>.md` using `.agents/growth-templates/PROPOSAL.template.md` verbatim in section layout:
    - Header metadata (`- **Status:** DRAFT`, `Rejected Reason` (blank), `Project Tracker ID`, `Type`, `Target URL / Slug`, `Scoped Files` or `Owner steps:` for `off-site`, `Target Keyword Cluster` cited from `STRATEGY.md -> Keyword Universe`, `Required Blueprint`, `Score`, `Success Metric`, `Forecast`, `Baseline`, `Measure After`, blank `Published:`, `Depends on`, `Supersedes`, `Reverts`, `Owner decision needed`).
-   - `## Problem & Evidence`, `## Proposed Change` (Pass A / Pass B / Pass C or `Pass C: none (<reason>)`), `## Impact & Verification Plan`, `## Approval Notes`, `## Verification Receipt`, and empty `## Measurement`.
+   - `## Problem & Evidence` (with `Learning applied: <learning line, proposal id>` when a learning applies), `## Proposed Change` (Pass A / Pass B / Pass C or `Pass C: none (<reason>)`), `## Impact & Verification Plan`, `## Approval Notes`, `## Verification Receipt`, and empty `## Measurement`.
 2. **Reply order (fixed).** After writing all proposals, reply in this order:
    1. The **Score-sorted index** (ID, Score, Title, Type, Target URL/Cluster, Scope Impact, File Link).
    2. The list of `Owner decision needed` questions, each with its proposal ID (or `none`).
    3. The approval reminder: review `DRAFT` proposals, flip desired on-site proposals to `- **Status:** APPROVED` before `growth-execute`, and act on approved `off-site` proposals, then set `OWNER_DONE` and `Published:` to the finish date. Never ask an owner question before the index is shown.
+3. **Due reminder (read-only).** At the end, list proposals that are due for measurement. A proposal is due when it is `PUBLISHED` or `OWNER_DONE` and `today >= Published: + Measure After`, or when its `## Measurement` has `Next Check:` on or before today. Reply `N proposals due for measurement: <ids>. Run /growth-measure.` (or `0 proposals due for measurement.`). Never measure or change a proposal.

@@ -1,6 +1,7 @@
 # SEO & Growth Strategy (`STRATEGY.md`)
 
 - **Last Updated:** YYYY-MM-DD
+- **Profile confirmedAt:** YYYY-MM-DD (from `.palsync/growth-profile.json`)
 - **Business Type:** `<from .palsync/growth-profile.json: businessType / salesMotion>`
 - **Primary Conversion Goal:** `<from .palsync/growth-profile.json: primaryConversion>`
 - **Telemetry Sources:** AuditHelm (`audithelm_striking_distance` GSC, `audithelm_crawl_pages`, `audithelm_page_facts`, `audithelm_dataforseo` monthly snapshots) + `web-research-mcp` (live SERP & competitor inspection)
@@ -138,6 +139,8 @@ New-page ideas without live SERP validation or without metrics go here, not in t
 | Date | Proposal / Skill | Decision / Change Summary | Outcome / Status |
 | --- | --- | --- | --- |
 | YYYY-MM-DD | `seo-direction` | Initial strategy baseline created from AuditHelm + `web-research-mcp` | Active |
+
+> `growth-measure` appends `Calibration` rows in the form `Date | Calibration | <Type>: X/Y forecasts accurate | -`. `growth-propose` reads the latest row per `Type`.
 
 ---
 

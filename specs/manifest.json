@@ -29,7 +29,8 @@
     "24-installer-and-rules",
     "25-readme-v3",
     "26-v3-verification",
-    "28-proposal-safety"
+    "28-proposal-safety",
+    "29-learning-loop"
   ],
   "specs": [
     {
@@ -524,6 +525,33 @@
         "specs/manifest.json"
       ],
       "sign_of_success": "REJECTED, dependency gate, backup, Lighthouse regression gate, 3-attempt restore, production check, and loss revert proposal agree across files."
+    },
+    {
+      "id": "29-learning-loop",
+      "file": "specs/29-learning-loop.md",
+      "title": "Learning Loop",
+      "depends_on": [
+        "28-proposal-safety"
+      ],
+      "estimated_steps": 7,
+      "status": "passed",
+      "attempts": 1,
+      "deliverables": [
+        "skills/growth-measure/SKILL.md",
+        "skills/growth-propose/SKILL.md",
+        "skills/seo-direction/SKILL.md",
+        "skills/growth-execute/SKILL.md",
+        "skills/growth-init/SKILL.md",
+        "templates/STRATEGY.template.md",
+        "templates/PROPOSAL.template.md",
+        "templates/CLAUDE.growth.md",
+        "AGENTS.md",
+        "MASTER_PLAN.md",
+        "specs/MASTER_PLAN.md",
+        "README.md",
+        "specs/manifest.json"
+      ],
+      "sign_of_success": "Calibration rows, Learning applied, Profile confirmedAt requalify, the read-only due reminder, and the AI snapshot date check agree across files."
     }
   ],
   "chain_runbook": "specs/CHAIN.md"

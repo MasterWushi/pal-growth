@@ -35,6 +35,7 @@
 - **SERP / Competitor Evidence:**
   - Live `web-research-mcp` SERP inspection & Weak-SERP signal: `<source URLs and observed SERP format>`
   - Competitor dossier reference (required `<90` days old for `comparison` and `alternatives` pages): `<.agents/competitors/<slug>.md, Dossier Date: YYYY-MM-DD>`
+- **Learning applied:** `<optional: the measured Tested Learnings loss this proposal cites or avoids, with its proposal id; omit when none applies>`
 
 ---
 
