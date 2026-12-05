@@ -33,18 +33,22 @@ Keep each context file strictly within its scope to prevent drift:
 
 ---
 
-## 3. Two-Stage Approval Workflow (HITL)
+## 3. Approval & Measurement Workflow (HITL)
 
-All site changes follow a strict two-stage Human-in-the-Loop workflow using `proposals/NNN-<slug>.md`:
+All growth changes follow a strict Human-in-the-Loop workflow using `proposals/NNN-<slug>.md`. Lifecycle: on-site `DRAFT` -> `APPROVED` -> `SHIPPED_TEST` -> `PUBLISHED` -> `MEASURED`; `off-site` `DRAFT` -> `APPROVED` -> `OWNER_DONE` -> `MEASURED`.
 
 1. **Stage 1 (`growth-propose`) — Read-Only Discovery:**
    - Strictly **read-only** on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`).
-   - Writes one atomic proposal per issue/page/template in `proposals/NNN-<slug>.md` with the header line `- **Status:** DRAFT`.
-   - Valid proposal `Type` values: `template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page`, `tech-seo`.
+   - Writes one atomic, scored, forecasted proposal per issue/page/template in `proposals/NNN-<slug>.md` with the header line `- **Status:** DRAFT`. Every proposal carries a `Success Metric`, `Forecast`, `Baseline`, and `Measure After`.
+   - Valid proposal `Type` values: `template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page`, `tech-seo`, `cro-update`, `off-site`.
    - Valid `Required Blueprint` values (for `new-page`): `landing-service`, `comparison`, `guide-aeo`, `alternatives`, `integration`, `use-case`, `pricing` (defined in `.agents/growth-templates/BLUEPRINTS.md`).
 2. **Stage 2 (`growth-execute`) — Approved Execution Only:**
    - Only runs on a single proposal whose `**Status:**` value is `APPROVED` (legacy files: ignore a second `Status:` label before the value). Hard-stop immediately if the value is `DRAFT` or anything other than `APPROVED`.
+   - Never runs `off-site` proposals. The owner does that work outside the site and sets `- **Status:** OWNER_DONE`.
    - Upon passing all test-instance gates, rewrites the header line as `- **Status:** SHIPPED_TEST` and appends `## Verification Receipt`.
+3. **Stage 3 (`growth-measure`) — Measured Outcomes:**
+   - Checks `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` proposals after `Measure After` (default 28 days), assigns `win` / `neutral` / `loss` / `inconclusive`, and sets `- **Status:** MEASURED`.
+   - Writes only confirmed wins/losses to `## Tested Learnings` in `.agents/product-marketing.md`.
 
 ---
 
@@ -57,6 +61,7 @@ Never blend SEO, Copy, and Design edits in one pass. Execute writes strictly in 
 - **Pass C — Design (`impeccable`):**
   - For `tier1-page-optimize` and `template-update`: `/impeccable layout` -> targeted steering (`bolder`, `distill`, or `typeset`) -> `polish`.
   - For `tier2-page-refresh` and `new-page`: `/impeccable normalize` + `polish` only.
+  - For `cro-update`: Pass B only, plus Pass C only if the change is visual. `off-site` has no Pass C.
 
 **No-Clobber Rule & Banned Modes:**
 

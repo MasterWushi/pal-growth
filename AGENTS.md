@@ -25,7 +25,7 @@ This repo has no build step, no runtime code, and no package manifest. It ships 
 ## Checks
 
 - Quick: `bash -n bin/install.sh` and `test -x bin/install.sh`. Each `SKILL.md` needs YAML frontmatter with `name` (equal to the directory name) and `description`.
-- Full: the verification script in `specs/03-installer-readme-and-verification.md` (Signs of Success). It runs a 2-pass `mktemp -d` sandbox install, which needs network access and `npx`.
+- Full: the verification script in `specs/26-v3-verification.md` (Signs of Success). It runs a 2-pass `mktemp -d` sandbox install, which needs network access and `npx`.
 - `shellcheck` is not installed on this machine.
 - **Never run `bin/install.sh` from this repo root.** It writes a managed block into `./CLAUDE.md` with `perl -i`, which replaces the `CLAUDE.md` symlink with a regular file and corrupts these rules. Run it only in a temp sandbox.
 
