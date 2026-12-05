@@ -11,8 +11,8 @@ Establish the site-wide SEO and growth strategy in `STRATEGY.md` before running 
 
 - **Write target:** Only write or update `STRATEGY.md` (using `.agents/growth-templates/STRATEGY.template.md`) and the keyword store `.palsync/growth-keywords.json` (Step 3). Never edit site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, `sitemap.xml`).
 - **Context boundaries:** Keep brand tokens in `PRODUCT.md`/`DESIGN.md`, ICP/offers/pricing/proof in `.agents/product-marketing.md`, dated rival dossiers in `.agents/competitors/<slug>.md`, and strategic tiering/gaps in `STRATEGY.md`.
-- **AuditHelm telemetry limits:** AuditHelm provides GSC (`audithelm_striking_distance` full query list, `audithelm_triage` top 10 + totals), crawl inventory (`audithelm_crawl_pages`, per-URL facts `audithelm_page_facts`), and monthly DataForSEO snapshots (`audithelm_dataforseo`). On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. Never fabricate KD or search volume.
-- **Analytics ground truth:** Never add analytics tags or tools. If the site already has an analytics tag (for example GA4), do not use its data; AuditHelm and `web-research-mcp` are the only data sources. Never install or reference `ab-testing` or `conversion-tracking`.
+- **AuditHelm telemetry:** Tools: `audithelm_striking_distance` (GSC: at most 25 top queries, 25 top pages, and 100 query/page pairs per period; not a full list), `audithelm_triage` (top 10 + totals), `audithelm_crawl_pages`, `audithelm_page_facts` (max 200 rows), `audithelm_dataforseo`, `audithelm_keyword_ideas`, and `audithelm_keyword_metrics` (see `specs/AUDITHELM_CONTRACT.md` for caps/costs). `null` volume means `no data`, never 0. Never fabricate KD, volume, or AI metrics; when a source returns nothing, write `no data` and the tool name.
+- **Analytics rule:** Never add analytics or tracking tags or tools. Do not use third-party analytics data (for example GA4). The owner is building a first-party analytics source; use it only after its contract is recorded and the owner has configured it. Until then, measure with AuditHelm GSC, AuditHelm AI visibility data, and self-reported attribution answers the owner supplies, and state the gap. Never install or reference `ab-testing` or `conversion-tracking`.
 - **Safe CLI rule:** Never run `palsync` sync/server CLI subcommands (`push`, `pull`, `status`, `validate`, `test`, or `pkill`/`kill` on `palsync`) from bash. Use `pal_*` MCP tools for any sync, and offline helpers (`palsync audithelm ...`, `palsync seo ...`) only when needed.
 
 ---
@@ -24,24 +24,25 @@ Establish the site-wide SEO and growth strategy in `STRATEGY.md` before running 
 1. Read `.agents/product-marketing.md`.
    - **HARD STOP if missing:** Stop immediately. Say that `.agents/product-marketing.md` is missing and that the `product-marketing` skill makes it (or `growth-init` on a first setup). Run it first so ICP, offers, pricing, verified proof points, and Voice-of-Customer (VoC) objections exist before qualifying keywords.
 2. Read all existing competitor dossiers in `.agents/competitors/*.md`.
-   - Flag any key competitor missing a dossier or any dossier dated **`>90` days old** (`STALE (>90d)`). Comparison pages cannot be proposed until dossiers are `<90` days old (refresh via `competitor-profiling` + `web-research-mcp`). Name the missing or stale `.agents/competitors/<slug>.md` file and the `competitor-profiling` skill that makes it.
+   - Source order: (1) owner-named competitors from sales calls and lost deals (for `b2b-saas` and `professional-services`, ask once if `.agents/product-marketing.md` has none), (2) `competitors_domain` overlap from `audithelm_dataforseo`, (3) SERP overlap from Step 6.
+   - Flag missing competitors or dossiers **`>90` days old** (`STALE (>90d)`); `comparison` / `alternatives` pages require `<90d` dossiers (`competitor-profiling` + `web-research-mcp`).
 3. Read existing `STRATEGY.md` (if present) so prior `Decision Log` entries and validated strategy decisions are preserved.
+4. **Playbook first:** After Steps 1.0–1.3, read **only** the matching `## <playbook>` section of `.agents/growth-templates/PLAYBOOKS.md` (`b2b-saas` -> `b2b-saas`; `local-service` -> `local-service`; all other types -> `generic`, and tell the owner no type-specific evidence exists yet). Steps 3–7 follow its **Order of work**, **Tier 1 pages**, **Keyword rules**, and **Off-site levers**.
 
 ---
 
-## Step 2: Pull Telemetry (AuditHelm)
+## Step 2: Pull Telemetry (AuditHelm & AI Crawler Access)
 
-Gather available ground-truth telemetry from AuditHelm MCP tools / snapshots. If an MCP tool is not available, use the offline CLI fallback `palsync audithelm <command> --json` (for example `palsync audithelm striking-distance --min-impressions 0 --min-pos 0 --max-pos 100 --json`):
+Gather available ground-truth telemetry from AuditHelm MCP tools (offline fallback: `palsync audithelm <command> --json`). When any source returns nothing, write `no data` and the tool name in `STRATEGY.md`:
 
-1. **Search performance:** `audithelm_striking_distance` (clicks, impressions, CTR, average position, landing page URLs). `audithelm_triage` gives only totals and the top 10 queries/pages.
-   - **GSC bounds rule:** For a full pull, always call `audithelm_striking_distance` with `{"minImpressions":0,"minPos":0,"maxPos":100}`, then filter. The default bounds (`minImpressions:100`, `minPos:8`, `maxPos:20`) return only striking-distance rows and can return "No Search Console data is stored for this client" when data exists.
-   - **Row cap:** There is no `limit` input. AuditHelm stores at most 25 top queries, 25 top pages, and 100 query/page pairs per period; no parameter raises these caps.
-2. **Site inventory:** `audithelm_crawl_pages` (all crawl rows of the latest complete audit: URL, status code, final URL, title, meta description, canonical, H1). Use `audithelm_page_facts` for per-URL facts (heading levels, images, links, hreflang; max 200 rows).
-3. **AI Visibility & Monthly DataForSEO Snapshots (`audithelm_dataforseo`):**
-   - `competitors_domain` overlap signals.
-   - Tracked AI Overview citations and LLM mentions.
-   - Backlinks, referring domains, Maps pack, and GBP info/reviews (mine GBP reviews for real VoC phrases and objections).
-4. **Reminder:** Do not guess or invent `keyword_difficulty`, `search_volume`, or `domain_intersection` metrics; get keyword ideas from `audithelm_keyword_ideas`, KD and volume from `audithelm_keyword_metrics`, and report a `null` volume as "no data". Use `web-research-mcp` in Step 6 for live SERP validation.
+1. **Search performance:** `audithelm_striking_distance` with wide bounds `{"minImpressions":0,"minPos":0,"maxPos":100}` (defaults hide low-traffic data). Note: it stores **at most 25 top queries, 25 top pages, and 100 query/page pairs per period; not a full list**. Record the exact row counts in `STRATEGY.md`. Never compare GSC across late 2025 (`&num=100` drop). `audithelm_triage` gives totals + top 10.
+2. **Site inventory & internal links:** `audithelm_crawl_pages` (all crawl rows) and `audithelm_page_facts` (max 200 rows; use link data to detect internal-link gaps and orphan Tier 1/2 pages -> `STRATEGY.md` section 5).
+3. **Monthly DataForSEO (`audithelm_dataforseo`):**
+   - `competitors_domain` overlap -> Step 3 / section 3.
+   - Backlinks & referring domains (client vs top competitors) -> `Off-Site & AI Visibility` + per-cluster winnability note in `Cluster Summary`.
+   - Tracked AI Overview citations & LLM mentions -> `Off-Site & AI Visibility` with snapshot date and `"citations drift; compare over time"`.
+   - Maps pack & GBP info/reviews -> **only for `local-service`**. Mine GBP review phrases into `### Customer Language` (exact quotes, source, date); for other types, record owner-supplied quotes / sales-call notes (or `no data`).
+4. **AI crawler access:** Check `robots.txt` (via `pal_fetch` or the crawl) for blocks on AI crawlers and record the result in `Off-Site & AI Visibility`.
 
 ---
 
@@ -78,12 +79,12 @@ Sub-steps:
 2. **Expand with AuditHelm.** Call `audithelm_keyword_ideas` in this order:
    1. `seeds` mode with the collected seeds (max 20 seeds per call).
    2. `site` mode for the client domain.
-   3. `competitor_ranked` and `gap` modes for the top 3 competitors from `.agents/competitors/` (rank them by SERP overlap).
+   3. `competitor_ranked` and `gap` modes for the top 3 competitors from `.agents/competitors/` ordered by the competitor source order (sales calls/lost deals, then `competitors_domain`, then Step 6 SERP overlap).
    Keep `source`, `rankPosition`, and `rankUrl` (and `competitor`) on each row.
 3. **Supplement.** For each core seed, use `web-research-mcp` to collect Google autocomplete suggestions and People Also Ask questions for the target `market`. Record the source and date.
-4. **Clean.** Lowercase and dedupe. Drop brand terms of rivals unless a comparison page is planned. Group into clusters: one cluster = one search intent = one target URL.
-5. **Score.** Build the short list: clusters with volume, or with high relevance and `no data`. Call `audithelm_keyword_metrics` on it for KD, and for volume on supplement keywords that have none. Reuse rows inside the cache TTL from the keyword store and the existing `STRATEGY.md`. Rank clusters by volume, Business Relevance, KD, current position, and competitor gap. Explain the top 10 in one line each.
-6. **Qualify.** Score Business Relevance 0–100 against `product-marketing.md` (same rule as Step 5). Below 60 → status `do-not-chase` and add to `Do-Not-Chase`.
+4. **Clean.** Lowercase and dedupe. Drop brand terms of rivals unless a comparison/alternatives page is planned. Group into clusters: one cluster = one search intent = one target URL.
+5. **Score.** Build the short list: clusters with volume, or `BOFU`/high-relevance clusters with `no data`. Call `audithelm_keyword_metrics` on it for KD and missing volume (reuse stored rows `<90d`). Rank clusters by: (1) Business Relevance (Step 5 rubric), (2) buying stage (`BOFU` > `MOFU` > `TOFU`), (3) `PLAYBOOKS.md` priority of the page type, then (4) volume and KD (plus current position and competitor gap). A `BOFU` cluster with low or `no data` volume can be a target; say so in `Cluster Summary -> Action`. Add a referring-domain / SERP winnability note per cluster. Explain the top 10 in one line each.
+6. **Qualify.** Score Business Relevance 0–100 using the 4-part Step 5 rubric (record all 4 part scores + total). Below 60 → `do-not-chase` in `Do-Not-Chase`.
 7. **Map.** Map each cluster to an existing URL (from `audithelm_crawl_pages`) or to the new-page backlog. Flag two URLs on one cluster as cannibalization (resolve in Step 7).
 8. **Write.** Fill `## Keyword Universe` and `### Cluster Summary` in `STRATEGY.md`. Ideas without metrics or SERP validation go to `### Unvalidated Candidates`.
 
@@ -104,25 +105,22 @@ Never refresh `do-not-chase` rows. Report the calls skipped and the money saved,
 
 ## Step 4: Map Site Templates & 80/20 Tiers
 
-Group all crawled URLs from `audithelm_crawl_pages` by PalBuilder template/archetype (e.g., `/services/*`, `/compare/*`, `/locations/*`, `/guides/*`, `/blog/*`) and assign 80/20 tiers:
+Group crawled URLs (`audithelm_crawl_pages`) by PalBuilder template/archetype and assign 80/20 tiers using **`PLAYBOOKS.md -> <playbook> -> Tier 1 pages` and `Page types and blueprints`**:
 
-- **Tier 1 (Max 5–10 Money Pages):** Highest revenue and conversion impact (core commercial landing pages, primary `landing-service` pages). Receives full SEO + Copy + `/impeccable layout` + steering + `polish`.
-- **Tier 2 (Supporting & Compare Pages):** `[Us] vs [Competitor]`, `[Competitor] alternative`, secondary service, and location pages (`comparison`, secondary `landing-service`). Receives SEO + Copy + `/impeccable normalize` + `polish`.
-- **Tier 3 (Long-Tail & Guides/Blog):** Informational and AEO pages (`guide-aeo`). Inherits template-level fixes + `seo-autofix`.
+- **Tier 1 (Max 5–10 Money Pages):** Core commercial and conversion pages per the playbook (`b2b-saas`: product, pricing, and the 5 BOFU types — comparisons, alternatives, integrations, use-case, pricing-adjacent; `local-service`: dedicated service and service-area pages; `generic`: pages tied directly to `primaryConversion`). Full SEO + Copy + `/impeccable layout` + steering + `polish`.
+- **Tier 2 (Supporting Pages):** Secondary commercial, workflow, or supporting pages per the playbook. SEO + Copy + `/impeccable normalize` + `polish`.
+- **Tier 3 (Long-Tail & Guides/Blog):** Informational and AEO pages (`guide-aeo`). Template-level fixes + `seo-autofix`.
 
-Record the template breakdown in `STRATEGY.md` -> `## 1. Site Template Map & 80/20 Tiers`.
+Record the breakdown in `STRATEGY.md` -> `## 1. Site Template Map & 80/20 Tiers`.
 
 ---
 
-## Step 5: Qualify Existing GSC Queries (Anti-Noise Filter)
+## Step 5: Qualify Queries & Keywords (Rubric + Anti-Noise Filter)
 
-Score every meaningful query from AuditHelm `audithelm_striking_distance` for **Business Relevance (`0–100`)** against `.agents/product-marketing.md` (ICP fit, core offer alignment, commercial/switching intent):
-
-- **Money / Target (`>= 60/100`):** High commercial or solution intent matching core services/products.
-- **Support (`>= 60/100`):** Relevant mid-funnel, evaluation, or AEO question queries that funnel into Tier 1/2 pages.
-- **Do-Not-Chase (`< 60/100`):** Off-ICP, zero-intent, DIY/freebie, or irrelevant queries.
-  - **HARD RULE:** Any query with Business Relevance `< 60/100` **MUST** be placed in `STRATEGY.md -> Do-Not-Chase` regardless of high impressions, clicks, or current ranking position.
-  - Downstream `palsync` `seo-*` skills and `growth-propose` must hard-filter out every entry in `Do-Not-Chase`.
+Score every meaningful query from `audithelm_striking_distance` and every keyword cluster against `.agents/product-marketing.md` using this **4-part Business Relevance rubric (0–100, cutoff >= 60)** and record all 4 part scores (`ICP/Offer/Stage/Intent = total`):
+- **ICP fit (`0–30`)** + **offer match (`0–30`)** + **buying stage (`0–25`: `BOFU` 25, `MOFU` 15, `TOFU` 5)** + **commercial intent words (`0–15`)**.
+- **Money / Target (`>= 60/100`)** & **Support (`>= 60/100`)**: Eligible for Tier 1–3 targeting.
+- **Do-Not-Chase (`< 60/100`):** Off-ICP, zero-intent, DIY/freebie, or irrelevant queries. **HARD RULE:** Any query `< 60/100` **MUST** go in `STRATEGY.md -> Do-Not-Chase` regardless of impressions, clicks, or position, and downstream `seo-*` / `growth-propose` must hard-filter it out.
 
 ---
 
@@ -131,39 +129,29 @@ Score every meaningful query from AuditHelm `audithelm_striking_distance` for **
 Use `web-research-mcp` to inspect live Google SERPs for:
 
 1. **5–15 high-relevance target candidates (`>= 60/100`)** surfaced from Steps 2, 3, and 5 or product-marketing gaps.
-2. **Comparison clusters:** `[Competitor] alternative`, `[Us] vs [Competitor]`, and `[A] vs [B]` for competitors in `.agents/competitors/*.md` and `competitors_domain`.
+2. **Comparison/alternatives clusters:** `[Competitor] alternative`, `[Us] vs [Competitor]`, and `[A] vs [B]` for competitors in `.agents/competitors/*.md` and `competitors_domain` (and record any new SERP-overlap competitors as source #3).
 
-Apply the **Weak-SERP Proxy** to evaluate winnability without fabricating KD:
-- Mark a cluster **`Winnable`** or **`Quick Win`** when live page-1 SERPs contain weak competitors such as:
-  - Forums / Q&A threads (Reddit, Quora, community boards)
-  - Thin local directories or boilerplate profile listings
-  - Outdated blog posts (`>2` years old) with shallow coverage
-  - Generic multi-category aggregators without dedicated solutions
-- Record the **exact `web-research-mcp` SERP evidence URL**, the observed Weak-SERP signal, and the **Required SERP Format** mapped to `.agents/growth-templates/BLUEPRINTS.md` (`landing-service`, `comparison`, or `guide-aeo`).
+Apply the **Weak-SERP Proxy** (forums/Q&A, thin directories, outdated `>2y` posts, generic aggregators) to mark clusters `Winnable` or `Quick Win`. Record the **exact `web-research-mcp` SERP URL**, Weak-SERP signal, and **Required SERP Format** mapped to `BLUEPRINTS.md` (`landing-service`, `comparison`, `alternatives`, `integration`, `use-case`, `pricing`, `guide-aeo`).
 
 ---
 
-## Step 7: Cannibalization & 1-Cluster-Per-URL Map
+## Step 7: Cannibalization & Internal Linking Fixes
 
 1. Assign **exactly one** primary keyword cluster (`>= 60/100` relevance, not in `Do-Not-Chase`) to each prioritized URL or template in `STRATEGY.md -> ## 4. Priority Existing Pages & Templates`.
-2. Identify any competing URLs ranking for or targeting the same query/intent.
-3. For every conflict, record one deterministic resolution in `STRATEGY.md -> ## 5. Cannibalization & Internal Linking Fixes`:
-   - `consolidate + redirect` (merge content into winner URL and 301 redirect duplicate)
-   - `differentiate intent` (re-scope one page to a distinct sub-intent and update headings/copy)
-   - `canonicalize + re-link` (set canonical to winner and update internal anchor links)
+2. Record cannibalization conflicts (`consolidate + redirect`, `differentiate intent`, or `canonicalize + re-link`) and **`audithelm_page_facts` internal-link gaps / orphan Tier 1/2 pages** in `STRATEGY.md -> ## 5. Cannibalization & Internal Linking Fixes`.
 
 ---
 
 ## Step 8: Output Contract (`STRATEGY.md`)
 
-1. Write or update `STRATEGY.md` strictly following the structure and all 7 sections/tables defined in `.agents/growth-templates/STRATEGY.template.md`:
-   - Metadata header (`Last Updated`, `Business Type`, `Primary Conversion Goal`, `Telemetry Sources`)
-   - `1. Site Template Map & 80/20 Tiers`
-   - `Keyword Universe` + `Cluster Summary` (from Step 3)
-   - `2. Do-Not-Chase (Disqualified Queries & Topics)`
-   - `3. Competitor Landscape & Exploitable Gaps`
-   - `4. Priority Existing Pages & Templates (1 Primary Cluster Per URL)`
-   - `5. Cannibalization & Internal Linking Fixes`
-   - `6. New Page Backlog (SERP-Validated via web-research-mcp)` + `Unvalidated Candidates`
-   - `7. Decision Log` (append a dated entry recording this `seo-direction` run)
-2. Summarize key tiers, top keyword clusters (with paid calls made, calls skipped, and cost), disqualified `Do-Not-Chase` traps, stale/missing competitor dossiers, and top priority targets so the user can proceed to `growth-propose`.
+1. Write or update `STRATEGY.md` strictly following all 8 sections/tables in `.agents/growth-templates/STRATEGY.template.md`:
+   - Header (`Last Updated`, `Business Type`, `Primary Conversion Goal`, `Telemetry Sources`, `GSC Row Counts`)
+   - `1. Site Template Map & 80/20 Tiers` + `Keyword Universe` (with `Stage` and 4-part `Relevance`) + `Cluster Summary` (with winnability notes and BOFU low/`no data` `Action` notes)
+   - `2. Do-Not-Chase`
+   - `3. Competitor Landscape & Exploitable Gaps` + `### Customer Language`
+   - `4. Priority Existing Pages & Templates`
+   - `5. Cannibalization & Internal Linking Fixes` (including `audithelm_page_facts` link gaps & orphan Tier 1/2 pages)
+   - `6. New Page Backlog` + `### Unvalidated Candidates`
+   - `7. Decision Log`
+   - `8. Off-Site & AI Visibility` (referring domains, AI mentions/citations with snapshot date + `"citations drift; compare over time"`, AI crawler access, playbook owner-action levers)
+2. Summarize tiers, top clusters (paid calls, skipped calls, cost), `Do-Not-Chase` traps, stale/missing dossiers, off-site/AI gaps, and top targets so the user can proceed to `growth-propose`.

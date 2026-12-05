@@ -3,9 +3,10 @@
 - **Last Updated:** YYYY-MM-DD
 - **Business Type:** `<from .palsync/growth-profile.json: businessType / salesMotion>`
 - **Primary Conversion Goal:** `<from .palsync/growth-profile.json: primaryConversion>`
-- **Telemetry Sources:** AuditHelm (`audithelm_striking_distance` GSC, `audithelm_crawl_pages`, `audithelm_dataforseo` monthly snapshots) + `web-research-mcp` (live SERP & competitor inspection)
+- **Telemetry Sources:** AuditHelm (`audithelm_striking_distance` GSC, `audithelm_crawl_pages`, `audithelm_page_facts`, `audithelm_dataforseo` monthly snapshots) + `web-research-mcp` (live SERP & competitor inspection)
+- **GSC Row Counts:** `<queries> queries / <pages> pages / <pairs> query-page pairs (capped at 25/25/100)` / `no data`
 
-> **AuditHelm Telemetry Limits:** AuditHelm provides GSC (`audithelm_striking_distance` full query list, `audithelm_triage` top 10 + totals), crawl inventory (`audithelm_crawl_pages`, per-URL facts `audithelm_page_facts`), and monthly DataForSEO snapshots (`audithelm_dataforseo`) (backlinks, referring domains, Maps pack, Lighthouse lab scores, `competitors_domain`, LLM mentions, tracked AI Overview citations, GBP info/reviews, spam scores). On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. Use `web-research-mcp` for live SERP validation and never fabricate KD or search volume.
+> **AuditHelm Telemetry Limits:** AuditHelm provides GSC (`audithelm_striking_distance` at most 25 top queries, 25 top pages, and 100 query/page pairs per period; not a full list; `audithelm_triage` top 10 + totals), crawl inventory (`audithelm_crawl_pages`, per-URL facts `audithelm_page_facts`), and monthly DataForSEO snapshots (`audithelm_dataforseo`) (backlinks, referring domains, Maps pack, Lighthouse lab scores, `competitors_domain`, LLM mentions, tracked AI Overview citations, GBP info/reviews, spam scores). On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. Use `web-research-mcp` for live SERP validation and never fabricate KD, search volume, or AI metrics.
 
 ---
 
@@ -39,9 +40,9 @@ The researched keyword list for this site. This is the only curated keyword list
 - **Metrics calls this month:** 0
 - **Data source:** `.palsync/growth-keywords.json`
 
-| Keyword | Cluster | Source | Location | Volume | KD | Intent | Business Relevance | Mapped URL | Status | Fetched |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `<keyword>` | `<cluster>` | `ideas-seeds` | `<location>` | `<searchVolume>` / `no data` | `<keywordDifficulty>` / `no data` | `commercial` / `transactional` / `informational` / `navigational` | `<0–100>` | `/<slug>` / `—` | `target` | YYYY-MM-DD |
+| Keyword | Cluster | Source | Location | Volume | KD | Intent | Stage | Relevance (ICP/Offer/Stage/Intent = total) | Mapped URL | Status | Fetched |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `<keyword>` | `<cluster>` | `ideas-seeds` | `<location>` | `<searchVolume>` / `no data` | `<keywordDifficulty>` / `no data` | `commercial` / `transactional` / `informational` / `navigational` | `BOFU` / `MOFU` / `TOFU` | `<0-30>/<0-30>/<25|15|5>/<0-15> = <0-100>` | `/<slug>` / `—` | `target` | YYYY-MM-DD |
 
 - **Allowed `Source` values:** `ideas-seeds`, `ideas-site`, `ideas-competitor`, `ideas-gap`, `gsc`, `service-area`, `autocomplete`, `paa`, `competitor`, `owner`.
 - **Allowed `Status` values:** `target`, `unvalidated`, `do-not-chase`, `mapped` (already ranks on the mapped URL).
@@ -50,9 +51,11 @@ The researched keyword list for this site. This is the only curated keyword list
 
 ### Cluster Summary
 
-| Cluster | Total Volume | Median KD | Best Mapped URL | Tier | Action |
-| --- | --- | --- | --- | --- | --- |
-| `<cluster>` | `<sum of Volume rows>` / `no data` | `<median KD>` / `no data` | `/<slug>` | Tier 1 | `optimize existing` / `new page` / `do-not-chase` |
+| Cluster | Total Volume | Median KD | Best Mapped URL | Tier | Winnability (Ref. Domains / SERP) | Action |
+| --- | --- | --- | --- | --- | --- | --- |
+| `<cluster>` | `<sum of Volume rows>` / `no data` | `<median KD>` / `no data` | `/<slug>` | Tier 1 | `<ref domains vs top competitor; SERP proxy>` | `optimize existing` / `new page` / `new page (BOFU low/no-data target)` / `do-not-chase` |
+
+> A `BOFU` cluster with low or `no data` volume can still be a target; mark it in `Action`.
 
 ---
 
@@ -68,11 +71,19 @@ The researched keyword list for this site. This is the only curated keyword list
 
 ## 3. Competitor Landscape & Exploitable Gaps
 
-> **Freshness Rule:** Every comparison page proposal (`blueprint: comparison`) requires a dated `.agents/competitors/<slug>.md` dossier `<90` days old with verified source URLs.
+> **Source Order & Freshness Rule:** Source competitors in order: (1) owner-named competitors from sales calls and lost deals (`b2b-saas` / `professional-services`), (2) `competitors_domain` overlap (`audithelm_dataforseo`), (3) live SERP overlap (`web-research-mcp`). Every comparison or alternatives proposal (`comparison` / `alternatives`) requires a dated `.agents/competitors/<slug>.md` dossier `<90` days old with verified source URLs.
 
-| Competitor | Dossier Path | Dossier Date | Freshness (`<90d`?) | AuditHelm Overlap (`competitors_domain`) | Exploitable Gap (`web-research-mcp` Verified) |
-| --- | --- | --- | --- | --- | --- |
-| `<Competitor Name>` | `.agents/competitors/<slug>.md` | YYYY-MM-DD | `FRESH (<90d)` / `STALE (>90d)` | `<overlap signal>` | `<weak SERP / missing feature / pricing gap>` |
+| Competitor | Source | Dossier Path | Dossier Date | Freshness (`<90d`?) | AuditHelm Overlap (`competitors_domain`) | Exploitable Gap (`web-research-mcp` Verified) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `<Competitor Name>` | `sales-calls` / `competitors_domain` / `serp` | `.agents/competitors/<slug>.md` | YYYY-MM-DD | `FRESH (<90d)` / `STALE (>90d)` | `<overlap signal>` | `<weak SERP / missing feature / pricing gap>` |
+
+### Customer Language
+
+Exact buyer phrases and objections for copy/CRO proposals (`local-service`: mined from AuditHelm GBP reviews; other types: owner-supplied quotes and sales-call notes; write `no data` and source/tool if none available).
+
+| Exact Quote / Phrase | Context / Objection | Source | Date |
+| --- | --- | --- | --- |
+| `"<exact buyer quote>"` | `<pain point / objection / switching trigger>` | `GBP review` / `sales call` / `owner quote` | YYYY-MM-DD |
 
 ---
 
@@ -93,6 +104,12 @@ Track competing URLs targeting the same intent and assign one deterministic reso
 | Competing URLs | Shared Query / Intent | Resolution Type | Target Canonical / Winner | Internal Link Updates Required |
 | --- | --- | --- | --- | --- |
 | `/url-a` vs `/url-b` | `<query>` | `consolidate + redirect` / `differentiate intent` / `canonicalize + re-link` | `/winner` | `<source pages -> /winner>` |
+
+### Internal-Link Gaps & Orphan Tier 1/2 Pages (`audithelm_page_facts`)
+
+| Target URL (Tier 1/2) | Inbound Links (`audithelm_page_facts`) | Gap / Orphan Status | Source Pages to Link From |
+| --- | --- | --- | --- |
+| `/<slug>` | `0` / `no data` | `orphan` / `under-linked` | `<product, pricing, or guide URLs>` |
 
 ---
 
@@ -121,3 +138,36 @@ New-page ideas without live SERP validation or without metrics go here, not in t
 | Date | Proposal / Skill | Decision / Change Summary | Outcome / Status |
 | --- | --- | --- | --- |
 | YYYY-MM-DD | `seo-direction` | Initial strategy baseline created from AuditHelm + `web-research-mcp` | Active |
+
+---
+
+## 8. Off-Site & AI Visibility
+
+> If a source returns nothing, write `no data` and the tool name. AI citation note: **citations drift; compare over time** over a fixed prompt set.
+
+### Referring Domains & Backlinks (`audithelm_dataforseo`)
+
+| Domain | Role | Referring Domains | Backlinks | Snapshot Date | Tool |
+| --- | --- | --- | --- | --- | --- |
+| `<client domain>` | `client` | `<count>` / `no data` | `<count>` / `no data` | YYYY-MM-DD | `audithelm_dataforseo` |
+| `<competitor domain>` | `competitor` | `<count>` / `no data` | `<count>` / `no data` | YYYY-MM-DD | `audithelm_dataforseo` |
+
+### AI Mentions & AI Overview Citations (`audithelm_dataforseo`)
+
+Note: **citations drift; compare over time** over a fixed prompt set.
+
+| Signal | Prompt / Topic | Client Cited / Mentioned? | Cited Competitors / Domains | Snapshot Date | Tool |
+| --- | --- | --- | --- | --- | --- |
+| `AI Overview` / `LLM mention` | `<fixed prompt or query>` | `yes` / `no` / `no data` | `<domains>` / `no data` | YYYY-MM-DD | `audithelm_dataforseo` |
+
+### AI Crawler Access (`robots.txt` / Indexation)
+
+| Crawler / Rule | Status | Source Checked | Notes |
+| --- | --- | --- | --- |
+| `GPTBot` / `ClaudeBot` / `PerplexityBot` / `OAI-SearchBot` | `allowed` / `blocked` / `unset` / `no data` | `robots.txt` (`pal_fetch` / crawl) | `<CDN or bot-protection note if any>` |
+
+### Owner-Action Off-Site Levers (`PLAYBOOKS.md`)
+
+| Lever | Playbook Priority & Rationale | Target Channel / Asset | Proposed Action (`off-site`) |
+| --- | --- | --- | --- |
+| `<e.g., review-site presence / digital PR / GBP reviews>` | `<rationale from PLAYBOOKS.md>` | `<G2 / Reddit / GBP / industry press>` | `<candidate off-site proposal>` |
