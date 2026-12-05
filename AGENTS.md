@@ -1,10 +1,43 @@
 # AGENTS.md — `pal-growth`
 
+> `CLAUDE.md` is a symlink to this file. Edit `AGENTS.md` only.
+
 ## Purpose
 
 `pal-growth` is a standalone, zero-touch SEO, CRO, competitor research, and web design overlay for [`contractpal/palsync`](https://github.com/contractpal/palsync) (`v0.30.0` baseline). It extends any `palsync` (CloudPiston PalBuilder) workspace without modifying or forking `palsync`. Full build spec: [`MASTER_PLAN.md`](MASTER_PLAN.md).
 
-**Target repo structure (9 files):** `README.md`, `bin/install.sh` (`0755`), `skills/{seo-direction,growth-propose,growth-execute}/SKILL.md`, and `templates/{CLAUDE.growth.md,STRATEGY.template.md,PROPOSAL.template.md,BLUEPRINTS.md}`.
+This repo has no build step, no runtime code, and no package manifest. It ships Markdown skills/templates plus one Bash installer that runs inside a *target* `palsync` workspace.
+
+---
+
+## Repo Layout
+
+**Shipped deliverables (exactly 9 files):** `README.md`, `bin/install.sh` (`0755`), `skills/{seo-direction,growth-propose,growth-execute}/SKILL.md`, and `templates/{CLAUDE.growth.md,STRATEGY.template.md,PROPOSAL.template.md,BLUEPRINTS.md}`. Do not add shipped files without updating `MASTER_PLAN.md` and the spec 03 verification script.
+
+- `bin/install.sh` — idempotent installer, run from the target workspace root. Must stay portable (Linux + macOS, `set -euo pipefail`, `perl -0777` instead of GNU-only `sed -i`).
+- `skills/<name>/SKILL.md` — the 3 custom skills, copied to the target's `.agents/skills/<name>/`.
+- `templates/` — copied to the target's `.agents/growth-templates/`. `templates/CLAUDE.growth.md` is the managed block injected into the **target** workspace's `CLAUDE.md`; it is not this repo's `CLAUDE.md`.
+- `MASTER_PLAN.md` and `specs/MASTER_PLAN.md` — identical copies of the build spec. `specs/manifest.json` references `specs/MASTER_PLAN.md`. Change both together.
+- `specs/NN-*.md` + `specs/manifest.json` — build specs and their status (see Spec Workflow).
+
+---
+
+## Checks
+
+- Quick: `bash -n bin/install.sh` and `test -x bin/install.sh`. Each `SKILL.md` needs YAML frontmatter with `name` (equal to the directory name) and `description`.
+- Full: the verification script in `specs/03-installer-readme-and-verification.md` (Signs of Success). It runs a 2-pass `mktemp -d` sandbox install, which needs network access and `npx`.
+- `shellcheck` is not installed on this machine.
+- **Never run `bin/install.sh` from this repo root.** It writes a managed block into `./CLAUDE.md` with `perl -i`, which replaces the `CLAUDE.md` symlink with a regular file and corrupts these rules. Run it only in a temp sandbox.
+
+## Spec Workflow
+
+- `specs/manifest.json` sets `execution_order`, `retry_limit: 3`, and per-spec `status` (`passed` / `blocked`) and `attempts`. Each spec file has a matching `status` in its YAML header.
+- After 3 failed test-fix attempts, set `"status": "blocked"` and stop with the exact error.
+- Commit each spec as `feat(spec-NN): <summary>`; other changes use plain Conventional Commits.
+
+## Doc Sync
+
+`README.md` lists every installed skill, template, env var (`PAL_GROWTH_PROVIDERS`, `PAL_GROWTH_DIR`), onboarding step, and sprint step. Update it when any of these change. Rule changes in `MASTER_PLAN.md` must also land in the affected `SKILL.md`/template files.
 
 ---
 
