@@ -2,7 +2,7 @@
 
 ```yaml
 id: "22-execute-realign"
-status: "pending"
+status: "passed"
 depends_on:
   - "21-propose-realign"
 estimated_steps: 6
