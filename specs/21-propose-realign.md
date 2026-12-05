@@ -59,7 +59,7 @@ f=skills/growth-propose/SKILL.md; t=templates/PROPOSAL.template.md
 for s in cro-update off-site alternatives integration use-case pricing 'How did you hear about us?' 'AI crawler' 'Pass C: none' 'Impact × Confidence ÷ Effort' 'site CTR' 'playbook priority' 'Success Metric' 'Forecast' 'Measure After' 'SHIPPED_TEST' 'PUBLISHED' 'OWNER_DONE' 'PLAYBOOKS.md'; do
   grep -qF "$s" "$f" || { echo "skill missing: $s"; exit 1; }
 done
-for s in 'cro-update | off-site' '**Score:**' '**Success Metric:**' '**Forecast:**' '**Baseline:**' '**Measure After:**' '**Published:**' '## Measurement' 'PUBLISHED -> MEASURED' 'OWNER_DONE'; do
+for s in 'cro-update | off-site' alternatives integration use-case pricing '**Score:**' '**Success Metric:**' '**Forecast:**' '**Baseline:**' '**Measure After:**' '**Published:**' '## Measurement' 'PUBLISHED -> MEASURED' 'OWNER_DONE'; do
   grep -qF "$s" "$t" || { echo "template missing: $s"; exit 1; }
 done
 grep -qF -- '- **Status:** DRAFT' "$t"

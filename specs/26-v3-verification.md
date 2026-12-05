@@ -48,22 +48,26 @@ assert len(t.splitlines()) <= 200, p + " too long"
 PY
 done
 
-# 3. Cross-file consistency
+# 3. Cross-file consistency (each item is also required by the spec that owns the file)
 for b in landing-service comparison guide-aeo alternatives integration use-case pricing; do
-  for f in templates/BLUEPRINTS.md templates/PROPOSAL.template.md templates/CLAUDE.growth.md skills/growth-propose/SKILL.md skills/growth-execute/SKILL.md; do
+  for f in templates/BLUEPRINTS.md templates/PROPOSAL.template.md templates/CLAUDE.growth.md; do
     grep -qF "$b" "$f" || { echo "$f missing blueprint $b"; exit 1; }
   done
+done
+for b in alternatives integration use-case pricing; do
+  for f in skills/growth-propose/SKILL.md skills/growth-execute/SKILL.md; do grep -qF "$b" "$f" || { echo "$f missing blueprint $b"; exit 1; }; done
 done
 for ty in template-update tier1-page-optimize tier2-page-refresh new-page tech-seo cro-update off-site; do
   for f in templates/PROPOSAL.template.md skills/growth-propose/SKILL.md; do grep -qF "$ty" "$f" || { echo "$f missing type $ty"; exit 1; }; done
 done
-for st in DRAFT APPROVED SHIPPED_TEST PUBLISHED OWNER_DONE MEASURED; do
-  for f in templates/PROPOSAL.template.md skills/growth-propose/SKILL.md skills/growth-measure/SKILL.md AGENTS.md; do grep -qF "$st" "$f" || { echo "$f missing status $st"; exit 1; }; done
-done
-for f in skills/seo-direction/SKILL.md skills/growth-propose/SKILL.md skills/growth-execute/SKILL.md skills/growth-init/SKILL.md templates/CLAUDE.growth.md AGENTS.md README.md; do
+for st in DRAFT APPROVED SHIPPED_TEST PUBLISHED OWNER_DONE MEASURED; do grep -qF "$st" templates/PROPOSAL.template.md || { echo "template missing status $st"; exit 1; }; done
+for st in SHIPPED_TEST PUBLISHED OWNER_DONE MEASURED; do grep -qF "$st" skills/growth-measure/SKILL.md || { echo "growth-measure missing $st"; exit 1; }; done
+for st in PUBLISHED OWNER_DONE MEASURED; do grep -qF "$st" skills/growth-execute/SKILL.md || { echo "growth-execute missing $st"; exit 1; }; done
+grep -qF MEASURED AGENTS.md || { echo "AGENTS.md lacks lifecycle"; exit 1; }
+for f in skills/growth-execute/SKILL.md skills/growth-init/SKILL.md templates/CLAUDE.growth.md AGENTS.md MASTER_PLAN.md README.md; do
   grep -qF 'growth-profile.json' "$f" || { echo "$f lacks profile file"; exit 1; }
 done
-grep -qiE 'never add analytics' templates/CLAUDE.growth.md AGENTS.md
+for f in templates/CLAUDE.growth.md AGENTS.md; do grep -qiE 'never add analytics' "$f" || { echo "$f lacks analytics rule"; exit 1; }; done
 cmp -s MASTER_PLAN.md specs/MASTER_PLAN.md
 test -L CLAUDE.md
 

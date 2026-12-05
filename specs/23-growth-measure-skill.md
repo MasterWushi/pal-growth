@@ -66,6 +66,7 @@ PY
 for s in SHIPPED_TEST PUBLISHED OWNER_DONE MEASURED 'Published:' 'Measure After' 'Baseline Snapshot' 'no data' audithelm_dataforseo 'num=100' inconclusive win loss neutral '## Measurement' 'Decision Log' 'Tested Learnings' 'ANALYTICS_CONTRACT.md' '.palsync/growth-data/' 'period'; do
   grep -qF "$s" "$f" || { echo "missing: $s"; exit 1; }
 done
+test -d /home/wushi/Projects/palsync/src || { echo "BLOCKED: palsync/src not found for name check"; exit 1; }
 ! rg -q 'growth-measure' /home/wushi/Projects/palsync/src || { echo "name collides with palsync"; exit 1; }
 echo "SPEC 23 PASSED"
 ```
