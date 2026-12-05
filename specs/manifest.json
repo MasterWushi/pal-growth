@@ -5,7 +5,19 @@
   "execution_order": [
     "01-templates-and-blueprints",
     "02-growth-skills",
-    "03-installer-readme-and-verification"
+    "03-installer-readme-and-verification",
+    "04-audithelm-contract",
+    "05-keyword-rule-sync",
+    "06-audithelm-tool-names",
+    "07-strategy-keyword-universe",
+    "08-seo-direction-keyword-research",
+    "09-atomic-proposals",
+    "10-proposal-status-field",
+    "11-propose-run-hygiene",
+    "12-growth-init-skill",
+    "13-installer-and-deliverables",
+    "14-readme-v2",
+    "15-v2-verification"
   ],
   "specs": [
     {
@@ -57,6 +69,231 @@
         "README.md"
       ],
       "sign_of_success": "bin/install.sh (0755) passes bash -n and a 2-run mktemp sandbox idempotency test verifying impeccable (pruned), all 6 marketingskills, all 3 custom skills, all 4 templates, proposals/, and CLAUDE.md; README.md covers all required sections; and all 9 deliverable files are committed cleanly."
+    },
+    {
+      "id": "04-audithelm-contract",
+      "file": "specs/04-audithelm-contract.md",
+      "title": "AuditHelm Contract Gate",
+      "depends_on": [
+        "03-installer-readme-and-verification"
+      ],
+      "estimated_steps": 8,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/AUDITHELM_CONTRACT.md"
+      ],
+      "sign_of_success": "audithelm_keyword_metrics is committed and its contract plus all AuditHelm tool contracts are recorded with sources."
+    },
+    {
+      "id": "05-keyword-rule-sync",
+      "file": "specs/05-keyword-rule-sync.md",
+      "title": "Keyword Volume/KD Rule Sync",
+      "depends_on": [
+        "04-audithelm-contract"
+      ],
+      "estimated_steps": 6,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "AGENTS.md",
+        "skills/seo-direction/SKILL.md",
+        "skills/growth-propose/SKILL.md",
+        "skills/growth-execute/SKILL.md",
+        "templates/CLAUDE.growth.md",
+        "templates/STRATEGY.template.md",
+        "templates/PROPOSAL.template.md",
+        "README.md",
+        "MASTER_PLAN.md",
+        "specs/MASTER_PLAN.md"
+      ],
+      "sign_of_success": "One canonical audithelm_keyword_metrics rule in every file; owner's uncommitted rule edits committed."
+    },
+    {
+      "id": "06-audithelm-tool-names",
+      "file": "specs/06-audithelm-tool-names.md",
+      "title": "Real AuditHelm Tool Names and GSC Bounds",
+      "depends_on": [
+        "05-keyword-rule-sync"
+      ],
+      "estimated_steps": 7,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "skills/seo-direction/SKILL.md",
+        "skills/growth-propose/SKILL.md",
+        "skills/growth-execute/SKILL.md",
+        "templates/CLAUDE.growth.md",
+        "templates/STRATEGY.template.md",
+        "templates/PROPOSAL.template.md",
+        "README.md",
+        "MASTER_PLAN.md",
+        "specs/MASTER_PLAN.md",
+        "AGENTS.md"
+      ],
+      "sign_of_success": "No queryPages/getCrawlPages names remain; wide GSC bounds rule documented."
+    },
+    {
+      "id": "07-strategy-keyword-universe",
+      "file": "specs/07-strategy-keyword-universe.md",
+      "title": "STRATEGY.md Keyword Universe Section",
+      "depends_on": [
+        "06-audithelm-tool-names"
+      ],
+      "estimated_steps": 6,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "templates/STRATEGY.template.md",
+        "MASTER_PLAN.md",
+        "specs/MASTER_PLAN.md"
+      ],
+      "sign_of_success": "Template has Keyword Universe, Cluster Summary, and Unvalidated Candidates sections."
+    },
+    {
+      "id": "08-seo-direction-keyword-research",
+      "file": "specs/08-seo-direction-keyword-research.md",
+      "title": "Keyword Research in seo-direction",
+      "depends_on": [
+        "07-strategy-keyword-universe"
+      ],
+      "estimated_steps": 8,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "skills/seo-direction/SKILL.md",
+        "MASTER_PLAN.md",
+        "specs/MASTER_PLAN.md"
+      ],
+      "sign_of_success": "seo-direction seeds, expands, scores via audithelm_keyword_metrics, qualifies, maps, and refreshes keywords."
+    },
+    {
+      "id": "09-atomic-proposals",
+      "file": "specs/09-atomic-proposals.md",
+      "title": "One Problem, One Decision per Proposal",
+      "depends_on": [
+        "08-seo-direction-keyword-research"
+      ],
+      "estimated_steps": 7,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "skills/growth-propose/SKILL.md",
+        "templates/PROPOSAL.template.md",
+        "MASTER_PLAN.md",
+        "specs/MASTER_PLAN.md"
+      ],
+      "sign_of_success": "Atomicity rule is one root cause + one decision, with overlap check, Depends on, and Owner decision needed."
+    },
+    {
+      "id": "10-proposal-status-field",
+      "file": "specs/10-proposal-status-field.md",
+      "title": "Fix the Proposal Status Field",
+      "depends_on": [
+        "09-atomic-proposals"
+      ],
+      "estimated_steps": 6,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "templates/PROPOSAL.template.md",
+        "skills/growth-propose/SKILL.md",
+        "skills/growth-execute/SKILL.md",
+        "templates/CLAUDE.growth.md",
+        "README.md",
+        "MASTER_PLAN.md",
+        "specs/MASTER_PLAN.md",
+        "AGENTS.md"
+      ],
+      "sign_of_success": "Status field holds only the value; growth-execute parses new and legacy headers."
+    },
+    {
+      "id": "11-propose-run-hygiene",
+      "file": "specs/11-propose-run-hygiene.md",
+      "title": "Proposal Run Hygiene and Analytics Rule",
+      "depends_on": [
+        "10-proposal-status-field"
+      ],
+      "estimated_steps": 7,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "skills/growth-propose/SKILL.md",
+        "skills/seo-direction/SKILL.md",
+        "templates/PROPOSAL.template.md",
+        "templates/CLAUDE.growth.md",
+        "MASTER_PLAN.md",
+        "specs/MASTER_PLAN.md",
+        "AGENTS.md"
+      ],
+      "sign_of_success": "Stage 1 checks by type, index before questions, named prerequisite stops, new analytics rule."
+    },
+    {
+      "id": "12-growth-init-skill",
+      "file": "specs/12-growth-init-skill.md",
+      "title": "growth-init Onboarding Skill",
+      "depends_on": [
+        "11-propose-run-hygiene"
+      ],
+      "estimated_steps": 9,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "skills/growth-init/SKILL.md"
+      ],
+      "sign_of_success": "growth-init skill exists, loads each sub-skill, resumes, checks GSC and keyword tool, and stops at the proposal index."
+    },
+    {
+      "id": "13-installer-and-deliverables",
+      "file": "specs/13-installer-and-deliverables.md",
+      "title": "Installer, Deliverable List, and Verification Script",
+      "depends_on": [
+        "12-growth-init-skill"
+      ],
+      "estimated_steps": 8,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "bin/install.sh",
+        "specs/03-installer-readme-and-verification.md",
+        "MASTER_PLAN.md",
+        "specs/MASTER_PLAN.md",
+        "AGENTS.md"
+      ],
+      "sign_of_success": "Installer ships growth-init and warns without git; spec 03 suite passes with 10 files and 4 skills."
+    },
+    {
+      "id": "14-readme-v2",
+      "file": "specs/14-readme-v2.md",
+      "title": "README for v2",
+      "depends_on": [
+        "13-installer-and-deliverables"
+      ],
+      "estimated_steps": 6,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "README.md",
+        "MASTER_PLAN.md",
+        "specs/MASTER_PLAN.md"
+      ],
+      "sign_of_success": "README documents growth-init, keyword research, proposal rules, and install fixes."
+    },
+    {
+      "id": "15-v2-verification",
+      "file": "specs/15-v2-verification.md",
+      "title": "v2 End-to-End Verification",
+      "depends_on": [
+        "14-readme-v2"
+      ],
+      "estimated_steps": 6,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/manifest.json"
+      ],
+      "sign_of_success": "Spec 03 suite and v2 consistency checks pass; all v2 specs passed."
     }
-  ]
+  ],
+  "chain_runbook": "specs/CHAIN.md"
 }
