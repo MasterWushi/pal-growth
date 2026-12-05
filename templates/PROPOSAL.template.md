@@ -13,7 +13,7 @@
 ## Problem & Evidence (Copy to Project Tracker)
 
 - **AuditHelm Data:**
-  - GSC (`queryPages`) / Crawl (`getCrawlPages`) / Monthly DataForSEO Snapshot: `<exact observed metrics, dates, and URLs — never fabricate KD or volume>`
+  - GSC (`audithelm_striking_distance`) / Crawl (`audithelm_crawl_pages`) / Monthly DataForSEO Snapshot (`audithelm_dataforseo`): `<exact observed metrics, dates, and URLs — never fabricate KD or volume>`
   - Keyword volume/KD (`audithelm_keyword_metrics`, via `STRATEGY.md -> Keyword Universe`): `<volume / KD, fetch date, location — or "no data">`
 - **CRO / Visual Finding:**
   - Baseline `palsync screenshot` (`1440px`, `768px`, `390px`) & read-only `/impeccable critique` + `/impeccable audit` + `cro` findings: `<specific friction, layout, or hierarchy issues>`

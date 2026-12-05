@@ -2,7 +2,7 @@
 
 ```yaml
 id: "06-audithelm-tool-names"
-status: "pending"
+status: "passed"
 depends_on:
   - "05-keyword-rule-sync"
 estimated_steps: 7

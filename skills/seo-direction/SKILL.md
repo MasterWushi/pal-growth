@@ -11,7 +11,7 @@ Establish the site-wide SEO and growth strategy in `STRATEGY.md` before running 
 
 - **Write target:** Only write or update `STRATEGY.md` (using `.agents/growth-templates/STRATEGY.template.md`). Never edit site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, `sitemap.xml`).
 - **Context boundaries:** Keep brand tokens in `PRODUCT.md`/`DESIGN.md`, ICP/offers/pricing/proof in `.agents/product-marketing.md`, dated rival dossiers in `.agents/competitors/<slug>.md`, and strategic tiering/gaps in `STRATEGY.md`.
-- **AuditHelm telemetry limits:** AuditHelm provides GSC (`queryPages`), crawl inventory (`getCrawlPages`), and fixed monthly DataForSEO snapshots. On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. Never fabricate KD or search volume.
+- **AuditHelm telemetry limits:** AuditHelm provides GSC (`audithelm_striking_distance` full query list, `audithelm_triage` top 10 + totals), crawl inventory (`audithelm_crawl_pages`, per-URL facts `audithelm_page_facts`), and monthly DataForSEO snapshots (`audithelm_dataforseo`). On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. Never fabricate KD or search volume.
 - **Analytics ground truth:** Assume no GA4, PostHog, or external experimentation or conversion tracking skills exist; rely solely on AuditHelm and `web-research-mcp`.
 - **Safe CLI rule:** Never run `palsync` sync/server CLI subcommands (`push`, `pull`, `status`, `validate`, `test`, or `pkill`/`kill` on `palsync`) from bash. Use `pal_*` MCP tools for any sync, and offline helpers (`palsync audithelm ...`, `palsync seo ...`) only when needed.
 
@@ -29,11 +29,13 @@ Establish the site-wide SEO and growth strategy in `STRATEGY.md` before running 
 
 ## Step 2: Pull Telemetry (AuditHelm)
 
-Gather available ground-truth telemetry from AuditHelm MCP tools / snapshots:
+Gather available ground-truth telemetry from AuditHelm MCP tools / snapshots. If an MCP tool is not available, use the offline CLI fallback `palsync audithelm <command> --json` (for example `palsync audithelm striking-distance --min-impressions 0 --min-pos 0 --max-pos 100 --json`):
 
-1. **Search performance:** GSC `queryPages` (clicks, impressions, CTR, average position, landing page URLs).
-2. **Site inventory:** `getCrawlPages` (live URLs, status codes, titles, headings, template patterns).
-3. **AI Visibility & Monthly DataForSEO Snapshots:**
+1. **Search performance:** `audithelm_striking_distance` (clicks, impressions, CTR, average position, landing page URLs). `audithelm_triage` gives only totals and the top 10 queries/pages.
+   - **GSC bounds rule:** For a full pull, always call `audithelm_striking_distance` with `{"minImpressions":0,"minPos":0,"maxPos":100}`, then filter. The default bounds (`minImpressions:100`, `minPos:8`, `maxPos:20`) return only striking-distance rows and can return "No Search Console data is stored for this client" when data exists.
+   - **Row cap:** There is no `limit` input. AuditHelm stores at most 25 top queries, 25 top pages, and 100 query/page pairs per period; no parameter raises these caps.
+2. **Site inventory:** `audithelm_crawl_pages` (all crawl rows of the latest complete audit: URL, status code, final URL, title, meta description, canonical, H1). Use `audithelm_page_facts` for per-URL facts (heading levels, images, links, hreflang; max 200 rows).
+3. **AI Visibility & Monthly DataForSEO Snapshots (`audithelm_dataforseo`):**
    - `competitors_domain` overlap signals.
    - Tracked AI Overview citations and LLM mentions.
    - Backlinks, referring domains, Maps pack, and GBP info/reviews (mine GBP reviews for real VoC phrases and objections).
@@ -43,7 +45,7 @@ Gather available ground-truth telemetry from AuditHelm MCP tools / snapshots:
 
 ## Step 3: Map Site Templates & 80/20 Tiers
 
-Group all crawled URLs from `getCrawlPages` by PalBuilder template/archetype (e.g., `/services/*`, `/compare/*`, `/locations/*`, `/guides/*`, `/blog/*`) and assign 80/20 tiers:
+Group all crawled URLs from `audithelm_crawl_pages` by PalBuilder template/archetype (e.g., `/services/*`, `/compare/*`, `/locations/*`, `/guides/*`, `/blog/*`) and assign 80/20 tiers:
 
 - **Tier 1 (Max 5–10 Money Pages):** Highest revenue and conversion impact (core commercial landing pages, primary `landing-service` pages). Receives full SEO + Copy + `/impeccable layout` + steering + `polish`.
 - **Tier 2 (Supporting & Compare Pages):** `[Us] vs [Competitor]`, `[Competitor] alternative`, secondary service, and location pages (`comparison`, secondary `landing-service`). Receives SEO + Copy + `/impeccable normalize` + `polish`.
@@ -55,7 +57,7 @@ Record the template breakdown in `STRATEGY.md` -> `## 1. Site Template Map & 80/
 
 ## Step 4: Qualify Existing GSC Queries (Anti-Noise Filter)
 
-Score every meaningful query from AuditHelm `queryPages` for **Business Relevance (`0–100`)** against `.agents/product-marketing.md` (ICP fit, core offer alignment, commercial/switching intent):
+Score every meaningful query from AuditHelm `audithelm_striking_distance` for **Business Relevance (`0–100`)** against `.agents/product-marketing.md` (ICP fit, core offer alignment, commercial/switching intent):
 
 - **Money / Target (`>= 60/100`):** High commercial or solution intent matching core services/products.
 - **Support (`>= 60/100`):** Relevant mid-funnel, evaluation, or AEO question queries that funnel into Tier 1/2 pages.

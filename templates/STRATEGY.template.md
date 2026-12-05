@@ -3,15 +3,15 @@
 - **Last Updated:** YYYY-MM-DD
 - **Site Archetype:** `<e.g., B2B SaaS / Local Service / Multi-Location / Agency>`
 - **Primary Conversion Goal:** `<e.g., Book a Demo / Request Quote / Start Trial>`
-- **Telemetry Sources:** AuditHelm (`queryPages` GSC, `getCrawlPages`, monthly DataForSEO snapshots) + `web-research-mcp` (live SERP & competitor inspection)
+- **Telemetry Sources:** AuditHelm (`audithelm_striking_distance` GSC, `audithelm_crawl_pages`, `audithelm_dataforseo` monthly snapshots) + `web-research-mcp` (live SERP & competitor inspection)
 
-> **AuditHelm Telemetry Limits:** AuditHelm provides GSC (`queryPages`), crawl inventory (`getCrawlPages`), and fixed monthly DataForSEO snapshots (backlinks, referring domains, Maps pack, Lighthouse lab scores, `competitors_domain`, LLM mentions, tracked AI Overview citations, GBP info/reviews, spam scores). On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. Use `web-research-mcp` for live SERP validation and never fabricate KD or search volume.
+> **AuditHelm Telemetry Limits:** AuditHelm provides GSC (`audithelm_striking_distance` full query list, `audithelm_triage` top 10 + totals), crawl inventory (`audithelm_crawl_pages`, per-URL facts `audithelm_page_facts`), and monthly DataForSEO snapshots (`audithelm_dataforseo`) (backlinks, referring domains, Maps pack, Lighthouse lab scores, `competitors_domain`, LLM mentions, tracked AI Overview citations, GBP info/reviews, spam scores). On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. Use `web-research-mcp` for live SERP validation and never fabricate KD or search volume.
 
 ---
 
 ## 1. Site Template Map & 80/20 Tiers
 
-Group crawled URLs (`getCrawlPages`) by PalBuilder template/archetype and assign 80/20 priority tiers:
+Group crawled URLs (`audithelm_crawl_pages`) by PalBuilder template/archetype and assign 80/20 priority tiers:
 - **Tier 1 (Max 5–10 Money Pages):** Highest revenue/conversion impact; receives full SEO + Copy + `/impeccable layout` + steering + `polish`.
 - **Tier 2 (Supporting & Compare Pages):** Comparison, alternative, and secondary service pages; receives SEO + Copy + `/impeccable normalize` + `polish`.
 - **Tier 3 (Long-Tail & Guides/Blog):** Informational and AEO pages; inherits template fixes + `seo-autofix`.
