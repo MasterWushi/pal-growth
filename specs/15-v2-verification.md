@@ -2,7 +2,7 @@
 
 ```yaml
 id: "15-v2-verification"
-status: "pending"
+status: "passed"
 depends_on:
   - "14-readme-v2"
 estimated_steps: 6
