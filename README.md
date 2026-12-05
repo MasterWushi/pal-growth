@@ -21,8 +21,8 @@ Running `bin/install.sh` from the root of a target `palsync` workspace installs 
    - `competitors`
 3. **3 custom `pal-growth` skills** (copied into `.agents/skills/<name>` with `.claude/skills/<name>` symlinks to `../../.agents/skills/<name>`):
    - `seo-direction` — AuditHelm + `web-research-mcp` strategy, 80/20 tiers, `Do-Not-Chase` filtering, and `STRATEGY.md` authoring.
-   - `growth-propose` — Stage 1 read-only discovery generating atomic `Status: DRAFT` proposals in `proposals/NNN-<slug>.md`.
-   - `growth-execute` — Stage 2 runner for `Status: APPROVED` proposals using sequential `SEO -> Copy -> Design` lanes, `pal_push` to the test instance, and deterministic verification gates.
+   - `growth-propose` — Stage 1 read-only discovery generating atomic proposals (`- **Status:** DRAFT`) in `proposals/NNN-<slug>.md`.
+   - `growth-execute` — Stage 2 runner for proposals whose `**Status:**` value is `APPROVED` using sequential `SEO -> Copy -> Design` lanes, `pal_push` to the test instance, and deterministic verification gates.
 4. **4 workspace templates** copied into `.agents/growth-templates/`:
    - `CLAUDE.growth.md`
    - `STRATEGY.template.md`
@@ -72,8 +72,8 @@ Run these steps once in a new `palsync` workspace after `bin/install.sh` finishe
 3. **Create product-marketing context (`product-marketing`):** Populate `.agents/product-marketing.md` with ICP, offers, pricing, verified proof points, Voice-of-Customer (VoC) objections, and competitor list.
 4. **Build dated competitor dossiers (`competitor-profiling` + `web-research-mcp`):** Create `.agents/competitors/<slug>.md` with sourced facts dated `<90` days old before drafting any comparison pages.
 5. **Set SEO & growth direction (`seo-direction`):** Pull AuditHelm telemetry (GSC `audithelm_striking_distance`, `audithelm_crawl_pages`, AI visibility/`audithelm_dataforseo` snapshots), find keyword ideas with `audithelm_keyword_ideas` and volume/KD with `audithelm_keyword_metrics` (`null` volume = no data), qualify queries (`<60/100` business relevance -> `Do-Not-Chase`), validate winnable SERPs via `web-research-mcp`, map 80/20 tiers, and write `STRATEGY.md`.
-6. **Generate Stage 1 proposals (`growth-propose`):** Run read-only diagnostics (`site-wide`, `template:<name>`, `url:<path>`, or `new-pages`) to produce atomic `Status: DRAFT` files in `proposals/NNN-<slug>.md`. Review them (and optionally copy into your CRM Project Tracker), then flip approved files to `Status: APPROVED`.
-7. **Execute approved work (`growth-execute`):** Run one `Status: APPROVED` proposal at a time through sequential **Pass A (SEO/GEO) -> Pass B (Copy/CRO) -> Pass C (Design)** lanes, push via `pal_push` to the PalBuilder **test instance**, pass all deterministic gates (`seoLocal`, `preview` + `impeccable detect`, `seo-verify`, `lighthouse`, `1440px`/`768px`/`390px` `screenshot`, `regression`/`completionGate`), and record `Status: SHIPPED_TEST`.
+6. **Generate Stage 1 proposals (`growth-propose`):** Run read-only diagnostics (`site-wide`, `template:<name>`, `url:<path>`, or `new-pages`) to produce atomic `- **Status:** DRAFT` files in `proposals/NNN-<slug>.md`. Review them (and optionally copy into your CRM Project Tracker), then flip approved files to `APPROVED`: type `APPROVED` as the `**Status:**` value.
+7. **Execute approved work (`growth-execute`):** Run one `APPROVED` proposal at a time through sequential **Pass A (SEO/GEO) -> Pass B (Copy/CRO) -> Pass C (Design)** lanes, push via `pal_push` to the PalBuilder **test instance**, pass all deterministic gates (`seoLocal`, `preview` + `impeccable detect`, `seo-verify`, `lighthouse`, `1440px`/`768px`/`390px` `screenshot`, `regression`/`completionGate`), and record `- **Status:** SHIPPED_TEST`.
 
 ---
 
@@ -82,7 +82,7 @@ Run these steps once in a new `palsync` workspace after `bin/install.sh` finishe
 Repeat this loop for ongoing growth sprints:
 
 1. **Refresh telemetry & stale context (`seo-direction`):** Refresh any competitor dossier older than 90 days (`.agents/competitors/<slug>.md`) and re-run `seo-direction` against latest AuditHelm GSC/crawl/AI visibility data, `audithelm_keyword_metrics` volume/KD (refresh after the 30-day cache), and `web-research-mcp` SERP checks to update `STRATEGY.md`.
-2. **Discover & propose (`growth-propose`):** Run scoped read-only audits (`template:<name>`, `url:<path>`, `new-pages`, or `site-wide`) filtered by `STRATEGY.md -> Do-Not-Chase` to generate new atomic `Status: DRAFT` proposals in `proposals/NNN-<slug>.md`.
-3. **Human triage & approval:** Review `DRAFT` proposals alongside your CRM Project Tracker, add any guidance under `## Approval Notes`, and mark selected proposals `Status: APPROVED`.
-4. **Execute & verify on test instance (`growth-execute`):** Execute each `APPROVED` proposal in strict `SEO -> Copy -> Design` lanes (obeying the No-Clobber rule), push to the test instance via `pal_push`, and pass every deterministic verification gate to reach `Status: SHIPPED_TEST`.
+2. **Discover & propose (`growth-propose`):** Run scoped read-only audits (`template:<name>`, `url:<path>`, `new-pages`, or `site-wide`) filtered by `STRATEGY.md -> Do-Not-Chase` to generate new atomic `- **Status:** DRAFT` proposals in `proposals/NNN-<slug>.md`.
+3. **Human triage & approval:** Review `DRAFT` proposals alongside your CRM Project Tracker, add any guidance under `## Approval Notes`, and mark selected proposals `APPROVED` (type `APPROVED` as the `**Status:**` value).
+4. **Execute & verify on test instance (`growth-execute`):** Execute each `APPROVED` proposal in strict `SEO -> Copy -> Design` lanes (obeying the No-Clobber rule), push to the test instance via `pal_push`, and pass every deterministic verification gate to reach `- **Status:** SHIPPED_TEST`.
 5. **Publish & log learnings:** Review the test instance and `## Verification Receipt`, publish approved test changes to production in PalBuilder, and confirm `STRATEGY.md -> Decision Log` (and `.agents/product-marketing.md -> ## Tested Learnings` when messaging changed) reflects the shipped outcome.

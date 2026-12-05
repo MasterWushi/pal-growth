@@ -1,6 +1,7 @@
 # Proposal NNN: `<Concise Title>`
 
-- **Status:** `Status: DRAFT` *(Lifecycle: `DRAFT` -> `APPROVED` -> `SHIPPED_TEST`)*
+<!-- Status field: write only the value. Lifecycle: DRAFT -> APPROVED -> SHIPPED_TEST. -->
+- **Status:** DRAFT
 - **Project Tracker ID:** `<TBD or CRM-123>`
 - **Type:** `<template-update | tier1-page-optimize | tier2-page-refresh | new-page | tech-seo>`
 - **Target URL / Slug:** `<e.g., /services/contract-review or template:service>`
@@ -55,13 +56,13 @@
 
 ## Approval Notes
 
-- **Reviewer Feedback:** `<Leave blank until human review; flip header to Status: APPROVED to authorize growth-execute>`
+- **Reviewer Feedback:** `<Leave blank until human review; to authorize growth-execute, change the header Status value to APPROVED>`
 
 ---
 
 ## Verification Receipt
 
-*(Filled automatically by `growth-execute` after setting `Status: SHIPPED_TEST`.)*
+*(Filled automatically by `growth-execute` after it sets the header to `- **Status:** SHIPPED_TEST`.)*
 
 - **Executed At:** `<YYYY-MM-DD>`
 - **Modified Files:** `<List of files modified or created>`

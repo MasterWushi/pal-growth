@@ -17,8 +17,8 @@ Build a standalone repository named `pal-growth` that installs an SEO, CRO, comp
   `edit -> pal_push` (saves to server-side test instance, NOT published production) `-> palsync preview / screenshot (1440px, 768px, 390px) / lighthouse`.
 - **AuditHelm-Only Analytics:** Assume no GA4, PostHog, or A/B testing APIs exist. Do **NOT** install or reference `ab-testing` or `conversion-tracking`.
 - **Human-in-the-Loop CRM Project Tracker Workflow:**
-  - **Stage 1 (`growth-propose`):** Strictly read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`). Discovers issues and writes one atomic feature request per file in `proposals/NNN-<slug>.md` (`Status: DRAFT`) formatted to copy-paste into a CRM Project Tracker.
-  - **Stage 2 (`growth-execute`):** Executes only a single proposal explicitly marked `Status: APPROVED`.
+  - **Stage 1 (`growth-propose`):** Strictly read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`). Discovers issues and writes one atomic feature request per file in `proposals/NNN-<slug>.md` (`- **Status:** DRAFT`) formatted to copy-paste into a CRM Project Tracker.
+  - **Stage 2 (`growth-execute`):** Executes only a single proposal whose `**Status:**` value is `APPROVED`.
 - **Multi-Page Scaling (3-Level Agency Model):**
   - **Level 1 (Site & Design System):** `DESIGN.md`, global CSS, shared layout fragments, extracted component patterns (`/impeccable extract`).
   - **Level 2 (Page Templates):** Shared archetypes (`/services/*`, `/compare/*`, `/locations/*`, `/blog/*`) optimized once and verified via `palsync impactContext` + 2–3 representative screenshots.
@@ -132,7 +132,7 @@ Must instruct the agent to:
    - Impact check via `palsync impact context` for shared fragment/CSS proposals.
 4. **Atomic Granularity:** One problem and one reviewer decision per file: one root cause + one change the reviewer can approve or reject on its own. One proposal can touch many pages when one root cause causes the problem on all of them. Split when root cause, lane (SEO / Copy / Design), verification method, or a blocking owner decision differs. Technical defects (H1 count, canonical, meta, schema, redirects, sitemap) are always their own `tech-seo` or `template-update` proposal; `tier1-page-optimize` and `tier2-page-refresh` hold only content/design work for one keyword cluster from `STRATEGY.md -> Keyword Universe`. Before writing, search open (`DRAFT`, `APPROVED`) proposals for the same scoped files and defect; extend or link with `Depends on:`, never duplicate. A part that waits on an owner fact is its own proposal with `Owner decision needed:` filled in. Include the MLC worked example in the skill. Valid types: `template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page` (using `.agents/growth-templates/BLUEPRINTS.md`; requires <90-day competitor dossier for comparison), `tech-seo`.
 5. **Evidence Discipline:** Every metric, proof point, or rival claim must cite its source (AuditHelm GSC, `web-research-mcp` URL, or `.agents/product-marketing.md`). Never invent testimonials, numbers, or pricing.
-6. **Output Contract:** Write `proposals/NNN-<slug>.md` using `.agents/growth-templates/PROPOSAL.template.md` (`Status: DRAFT`) and present a priority-sorted index reminding the user to flip approved items to `Status: APPROVED`.
+6. **Output Contract:** Write `proposals/NNN-<slug>.md` using `.agents/growth-templates/PROPOSAL.template.md` (`- **Status:** DRAFT`) and present a priority-sorted index reminding the user to flip approved items to `APPROVED` (type `APPROVED` as the `**Status:**` value).
 
 ### 3.4 `skills/growth-execute/SKILL.md`
 
@@ -143,7 +143,7 @@ YAML frontmatter:
 
 Must instruct the agent to:
 
-1. **Step 0 — Approval Gate (Hard Stop):** Read target `proposals/NNN-<slug>.md`. Confirm `Status: APPROVED`. If `DRAFT` or anything else, STOP immediately. Load `STRATEGY.md`, `.agents/product-marketing.md`, `PRODUCT.md`, `DESIGN.md`, referenced `.agents/competitors/*.md`, and `palbuilder-frontend` plumbing (`c-tags`, `cpresource`, `browser-js`, `css-conventions.md`). Ignore `ui-replicate` and `anti-slop.md`.
+1. **Step 0 — Approval Gate (Hard Stop):** Read target `proposals/NNN-<slug>.md`. Read the value after `**Status:**`, remove backticks, remove a legacy second `Status:` label and a legacy trailing `*( ... )*` note, and trim spaces. Continue only if the value is exactly `APPROVED`. If `DRAFT`, missing, or anything else, STOP immediately. Load `STRATEGY.md`, `.agents/product-marketing.md`, `PRODUCT.md`, `DESIGN.md`, referenced `.agents/competitors/*.md`, and `palbuilder-frontend` plumbing (`c-tags`, `cpresource`, `browser-js`, `css-conventions.md`). Ignore `ui-replicate` and `anti-slop.md`.
 2. **Step 1 — Sequential Implementation Passes (Never Blended):**
    - If `new-page`: clone locked blueprint from `.agents/growth-templates/BLUEPRINTS.md` into `pages/<slug>.html`, wire route in `workflows/` and `pal.json`, add to `sitemap.xml`, and add 2–3 contextual internal links from existing related pages.
    - **Pass A (SEO/GEO):** `palsync` `seo-fix` / `seo-autofix` (`<title>`, meta, canonical, single `<h1>`, heading outline, JSON-LD, GEO answer blocks, internal links; zero Do-Not-Chase queries).
@@ -161,7 +161,7 @@ Must instruct the agent to:
    - Run `palsync screenshot` at 1440px, 768px, and 390px (2–3 URLs for `template-update`).
    - Run `palsync regression` / `completionGate`.
 4. **Step 3 — Receipt & Memory Writeback:**
-   - Set proposal `Status: SHIPPED_TEST` and append `## Verification Receipt` (modified files, gate results, Lighthouse scores, screenshot paths).
+   - Rewrite the proposal header line as `- **Status:** SHIPPED_TEST` (value only) and append `## Verification Receipt` (modified files, gate results, Lighthouse scores, screenshot paths).
    - Append to `STRATEGY.md -> Decision Log` (and `.agents/product-marketing.md -> Tested Learnings` if messaging changed).
 
 ### 3.5 `templates/CLAUDE.growth.md`
@@ -190,7 +190,7 @@ Must include metadata header (`Last Updated`, `Site Archetype`, `Primary Convers
 
 ### 3.7 `templates/PROPOSAL.template.md`
 
-Must include header metadata (`Status: DRAFT`, `Project Tracker ID`, `Type`, `Target URL / Slug`, `Scoped Files`, `Target Keyword Cluster` with Do-Not-Chase check and volume/KD (or "no data") cited from the `STRATEGY.md` keyword section, never a new `audithelm_keyword_metrics` call per proposal, `Required Blueprint`, `Depends on:` (`none` or proposal ids), `Owner decision needed:` (`none` or the question)) and 5 sections. `Target Keyword Cluster` names one cluster from `STRATEGY.md -> Keyword Universe` with its total volume (or `no data`).
+Must include header metadata (`- **Status:** DRAFT` with the value only and the lifecycle note on a separate comment line, `Project Tracker ID`, `Type`, `Target URL / Slug`, `Scoped Files`, `Target Keyword Cluster` with Do-Not-Chase check and volume/KD (or "no data") cited from the `STRATEGY.md` keyword section, never a new `audithelm_keyword_metrics` call per proposal, `Required Blueprint`, `Depends on:` (`none` or proposal ids), `Owner decision needed:` (`none` or the question)) and 5 sections. `Target Keyword Cluster` names one cluster from `STRATEGY.md -> Keyword Universe` with its total volume (or `no data`).
 
 - `## Problem & Evidence (Copy to Project Tracker)` (AuditHelm Data, CRO/Visual Finding, SERP/Competitor Evidence)
 - `## Proposed Change (Copy to Project Tracker)` (Pass A, Pass B, Pass C)

@@ -9,7 +9,7 @@ Execute **one** human-approved proposal (`proposals/NNN-<slug>.md`) using strict
 
 ## Hard Rules
 
-- **Approval Gate:** Only execute a proposal whose header explicitly states `Status: APPROVED`.
+- **Approval Gate:** Only execute a proposal whose header line `- **Status:**` holds the value `APPROVED` (see Step 0 for the parse rule).
 - **Sequential Write Lanes & NO-CLOBBER Rule:** Never blend SEO, Copy, and Design edits in one pass. Later passes must never overwrite earlier passes' protected outputs.
 - **No Local Rendering:** PalBuilder workflows and JEXL evaluate server-side. Never trust local file inspection alone; always push to the test instance via `pal_push` and verify rendered output.
 - **Banned Modes & Files:**
@@ -23,7 +23,13 @@ Execute **one** human-approved proposal (`proposals/NNN-<slug>.md`) using strict
 ## Step 0: Approval Gate (Hard Stop)
 
 1. Read the single target proposal file `proposals/NNN-<slug>.md`.
-   - **HARD STOP:** Confirm `Status: APPROVED` is set. If the proposal is `Status: DRAFT`, `Status: SHIPPED_TEST`, missing a status, or anything other than `Status: APPROVED`, **STOP immediately** without editing any files.
+   - **Read the status value** from the header line that starts with `- **Status:**`:
+     1. Take the text after `**Status:**`.
+     2. Remove all backticks.
+     3. Legacy files: if the value starts with a second `Status:` label, remove that label.
+     4. Legacy files: remove a trailing lifecycle note in the form `*( ... )*`.
+     5. Trim spaces.
+   - **HARD STOP:** Continue only if the result is exactly `APPROVED`. If the `**Status:**` line is missing, or the value is `DRAFT`, `SHIPPED_TEST`, or anything other than `APPROVED`, **STOP immediately** without editing any files.
 2. Confirm the proposal's `Target Keyword Cluster` is NOT in `STRATEGY.md -> Do-Not-Chase`.
 3. Load required context strictly within boundaries:
    - `STRATEGY.md` (tiers, `Do-Not-Chase`, 1-cluster-per-URL map, `Decision Log`).
@@ -100,7 +106,7 @@ Run all verification gates in exact order (never skip a gate; never push to publ
 Once all Step 2 gates pass:
 
 1. Update `proposals/NNN-<slug>.md`:
-   - Change header status from `Status: APPROVED` to **`Status: SHIPPED_TEST`**.
+   - Rewrite the header status line as exactly `- **Status:** SHIPPED_TEST`. Write only the value: drop any legacy second `Status:` label and any same-line lifecycle note.
    - Fill `## Verification Receipt` (matching `.agents/growth-templates/PROPOSAL.template.md`):
      - `Executed At` date (`YYYY-MM-DD`)
      - `Modified Files` list

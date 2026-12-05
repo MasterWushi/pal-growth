@@ -5,7 +5,7 @@ description: Stage 1 (Read-Only) discovery and CRM Project Tracker proposal gene
 
 # `growth-propose` — Stage 1 Read-Only Discovery & Proposal Generator
 
-Diagnose SEO, GEO, CRO, competitor, and design opportunities across the workspace and output atomic, evidence-backed proposals in `proposals/NNN-<slug>.md` with `Status: DRAFT`.
+Diagnose SEO, GEO, CRO, competitor, and design opportunities across the workspace and output atomic, evidence-backed proposals in `proposals/NNN-<slug>.md` with the header line `- **Status:** DRAFT`.
 
 ## Hard Rules
 
@@ -73,7 +73,7 @@ Write **one problem and one reviewer decision per proposal file** (`proposals/NN
   - Split into separate proposals when any of these differ: root cause, lane (SEO / Copy / Design), verification method, or an owner decision that blocks one part.
   - Technical defects (H1 count, canonical, meta, schema, redirects, sitemap) are always their own `tech-seo` or `template-update` proposal. Never bundle them into a page proposal.
   - A part that waits on an owner fact (for example "which email is correct") is its own proposal with `Owner decision needed:` filled in. Write and show the proposals first; do not ask the owner the question before the proposals exist.
-- **Overlap check (required before writing each proposal):** Search open proposals (`Status: DRAFT` or `Status: APPROVED`) for the same scoped files and the same defect. If one exists, extend it or link the new proposal with `Depends on: <id>`; never write a second proposal for the same defect.
+- **Overlap check (required before writing each proposal):** Search open proposals (the `**Status:**` value is `DRAFT` or `APPROVED`; legacy files can have a second `Status:` label before the value) for the same scoped files and the same defect. If one exists, extend it or link the new proposal with `Depends on: <id>`; never write a second proposal for the same defect.
 - **Valid `Type` values (exact):**
   - `template-update` — Shared template, fragment, or design-system CSS update affecting multiple pages.
   - `tier1-page-optimize` — Full Pass A + Pass B + Pass C (`/impeccable layout` + steering + `polish`) content/design optimization of a Tier 1 money page for **one keyword cluster** from `STRATEGY.md -> Keyword Universe`. No technical defects.
@@ -91,7 +91,7 @@ Write **one problem and one reviewer decision per proposal file** (`proposals/NN
 ## Step 5: Output Contract (`proposals/NNN-<slug>.md`)
 
 1. Write each proposal to `proposals/NNN-<slug>.md` using `.agents/growth-templates/PROPOSAL.template.md` verbatim in section layout:
-   - Header metadata with **`Status: DRAFT`**, `Project Tracker ID`, `Type`, `Target URL / Slug`, `Scoped Files`, `Target Keyword Cluster` (with `Do-Not-Chase` verification and volume/KD, or "no data", cited from the `STRATEGY.md` `## Keyword Universe` section; never a new `audithelm_keyword_metrics` call per proposal), `Required Blueprint`, `Depends on:` (`none` or proposal ids), and `Owner decision needed:` (`none` or the question).
+   - Header metadata with `- **Status:** DRAFT` (the value only; no second label), `Project Tracker ID`, `Type`, `Target URL / Slug`, `Scoped Files`, `Target Keyword Cluster` (with `Do-Not-Chase` verification and volume/KD, or "no data", cited from the `STRATEGY.md` `## Keyword Universe` section; never a new `audithelm_keyword_metrics` call per proposal), `Required Blueprint`, `Depends on:` (`none` or proposal ids), and `Owner decision needed:` (`none` or the question).
    - `## Problem & Evidence (Copy to Project Tracker)` — AuditHelm data, CRO/Visual baseline findings (`1440px`/`768px`/`390px` + `impeccable` critique/audit), and `web-research-mcp` SERP / `<90`-day competitor dossier evidence.
    - `## Proposed Change (Copy to Project Tracker)` — Explicitly split into **Pass A (SEO/GEO)**, **Pass B (Copy/CRO)**, and **Pass C (Design)** lanes.
    - `## Impact & Verification Plan` — `palsync impact context` route list + test-instance verification gates.
@@ -99,4 +99,4 @@ Write **one problem and one reviewer decision per proposal file** (`proposals/NN
    - `## Verification Receipt` — Left as template placeholder for `growth-execute`.
 2. After writing all proposals, present a **priority-sorted index** (ID, Title, Type, Target URL/Cluster, Scope Impact, File Link) and remind the user:
    - Review the `DRAFT` proposals (and optionally copy sections into their CRM Project Tracker).
-   - Flip desired proposals from `Status: DRAFT` to **`Status: APPROVED`** before invoking `growth-execute`.
+   - Flip desired proposals from `DRAFT` to `APPROVED` before invoking `growth-execute`: type `APPROVED` as the `**Status:**` value (`- **Status:** APPROVED`).

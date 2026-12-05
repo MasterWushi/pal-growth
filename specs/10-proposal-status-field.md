@@ -2,7 +2,7 @@
 
 ```yaml
 id: "10-proposal-status-field"
-status: "pending"
+status: "passed"
 depends_on:
   - "09-atomic-proposals"
 estimated_steps: 6
@@ -54,8 +54,8 @@ grep -qiF 'legacy' "$e" || { echo "growth-execute lacks legacy Status: handling"
 grep -qF '**Status:**' "$e" || { echo "growth-execute does not name the field"; exit 1; }
 grep -qF 'SHIPPED_TEST' "$e" || { echo "ship value missing"; exit 1; }
 # Simulate the parse rule on new and legacy headers
-for line in '- **Status:** APPROVED' '- **Status:** Status: APPROVED' '- **Status:** `APPROVED`'; do
-  v="$(printf '%s\n' "$line" | sed -E 's/^- \*\*Status:\*\* *//; s/`//g; s/^Status: *//')"
+for line in '- **Status:** APPROVED' '- **Status:** Status: APPROVED' '- **Status:** `APPROVED`' '- **Status:** `Status: APPROVED` *(Lifecycle: `DRAFT` -> `APPROVED` -> `SHIPPED_TEST`)*'; do
+  v="$(printf '%s\n' "$line" | sed -E 's/^- \*\*Status:\*\* *//; s/`//g; s/^Status: *//; s/ *\*\(.*\)\* *$//; s/ +$//')"
   test "$v" = "APPROVED" || { echo "parse rule fails on: $line"; exit 1; }
 done
 cmp -s MASTER_PLAN.md specs/MASTER_PLAN.md || { echo "MASTER_PLAN copies differ"; exit 1; }

@@ -51,8 +51,8 @@ This repo has no build step, no runtime code, and no package manifest. It ships 
   `edit -> pal_push` (test instance, not prod) `-> preview / screenshot (1440px, 768px, 390px) / lighthouse`.
 - **2-stage HITL workflow & write lanes:**
   1. `seo-direction` writes `STRATEGY.md` (tiers, gaps, `Do-Not-Chase` filter).
-  2. `growth-propose` is read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`) and writes atomic `Status: DRAFT` requests to `proposals/NNN-<slug>.md`.
-  3. `growth-execute` runs only on `Status: APPROVED` proposals in sequential **SEO -> Copy -> Design** lanes (No-Clobber rule), verifies on the test instance, and records `Status: SHIPPED_TEST`.
+  2. `growth-propose` is read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`) and writes atomic `- **Status:** DRAFT` requests to `proposals/NNN-<slug>.md`.
+  3. `growth-execute` runs only on proposals whose `**Status:**` value is `APPROVED` in sequential **SEO -> Copy -> Design** lanes (No-Clobber rule), verifies on the test instance, and records `- **Status:** SHIPPED_TEST`.
 - **3-level scaling & pruned skills:** Scale via Level 1 (design system), Level 2 (templates via impact context), and Level 3 (80/20 Tier 1–3 URLs). `bin/install.sh` installs `impeccable` (pruning `live*`, `generate*`, `craft*`, `*native*` refs and `routing.md` lines) and 6 `coreyhaines31/marketingskills` skills (`product-marketing`, `cro`, `copywriting`, `copy-editing`, `competitor-profiling`, `competitors`).
 - **Context boundaries (anti-drift):** `PRODUCT.md`/`DESIGN.md` (tokens/patterns/tone only) · `.agents/product-marketing.md` (ICP, pricing, proof, VoC, `## Tested Learnings`) · `.agents/competitors/<slug>.md` (dated dossiers, `<90d` before comparisons) · `STRATEGY.md` (tiers, `Do-Not-Chase`, gaps, cannibalization, backlog, `Decision Log`).
 
