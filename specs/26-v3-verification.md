@@ -1,0 +1,109 @@
+# Spec 26: v3 Verification
+
+```yaml
+id: "26-v3-verification"
+status: "pending"
+depends_on:
+  - "25-readme-v3"
+estimated_steps: 5
+target_files:
+  - "specs/26-v3-verification.md"
+  - "specs/manifest.json"
+```
+
+## Goal
+
+Prove the v3 file set installs, the rules agree across files, and no v2 text that v3 replaced is left. This spec replaces the spec 03 and spec 15 checks for v3.
+
+## Hard Constraints
+
+1. Follow `specs/CHAIN.md` Run protocol and Guardrails. The sandbox install needs network access and `npx`.
+2. Fix nothing outside this spec's `target_files`. If a check fails because of a shipped file, mark this spec blocked and name the spec that owns the file.
+3. This is the last spec in `execution_order`. After the pass commit, do not start a new thread. Reply with the commit SHA and a summary, and say that spec 27 waits for `specs/ANALYTICS_CONTRACT.md`.
+
+## Signs of Success
+
+```bash
+set -euo pipefail
+REPO_ROOT="$(pwd)"
+SKILLS="seo-direction growth-propose growth-execute growth-init growth-measure"
+TMPLS="CLAUDE.growth.md STRATEGY.template.md PROPOSAL.template.md BLUEPRINTS.md PLAYBOOKS.md"
+
+# 1. 12 shipped files
+test -s README.md && test -x bin/install.sh && bash -n bin/install.sh
+for s in $SKILLS; do test -s "skills/$s/SKILL.md" || { echo "missing skill $s"; exit 1; }; done
+for t in $TMPLS; do test -s "templates/$t" || { echo "missing template $t"; exit 1; }; done
+[ "$(ls templates | wc -l)" -eq 5 ] && [ "$(ls skills | wc -l)" -eq 5 ] || { echo "unexpected shipped files"; exit 1; }
+
+# 2. Frontmatter and size
+for s in $SKILLS; do
+  python3 - "skills/$s/SKILL.md" "$s" <<'PY'
+import re, sys
+p, n = sys.argv[1], sys.argv[2]
+t = open(p, encoding="utf-8").read()
+m = re.match(r"^---\n(.*?)\n---\n", t, re.S)
+assert m and re.search(rf"^name:\s*{re.escape(n)}\s*$", m.group(1), re.M), p
+assert re.search(r"^description:\s*\S+", m.group(1), re.M), p
+assert len(t.splitlines()) <= 200, p + " too long"
+PY
+done
+
+# 3. Cross-file consistency
+for b in landing-service comparison guide-aeo alternatives integration use-case pricing; do
+  for f in templates/BLUEPRINTS.md templates/PROPOSAL.template.md templates/CLAUDE.growth.md skills/growth-propose/SKILL.md skills/growth-execute/SKILL.md; do
+    grep -qF "$b" "$f" || { echo "$f missing blueprint $b"; exit 1; }
+  done
+done
+for ty in template-update tier1-page-optimize tier2-page-refresh new-page tech-seo cro-update off-site; do
+  for f in templates/PROPOSAL.template.md skills/growth-propose/SKILL.md; do grep -qF "$ty" "$f" || { echo "$f missing type $ty"; exit 1; }; done
+done
+for st in DRAFT APPROVED SHIPPED_TEST PUBLISHED OWNER_DONE MEASURED; do
+  for f in templates/PROPOSAL.template.md skills/growth-propose/SKILL.md skills/growth-measure/SKILL.md AGENTS.md; do grep -qF "$st" "$f" || { echo "$f missing status $st"; exit 1; }; done
+done
+for f in skills/seo-direction/SKILL.md skills/growth-propose/SKILL.md skills/growth-execute/SKILL.md skills/growth-init/SKILL.md templates/CLAUDE.growth.md AGENTS.md README.md; do
+  grep -qF 'growth-profile.json' "$f" || { echo "$f lacks profile file"; exit 1; }
+done
+grep -qiE 'never add analytics' templates/CLAUDE.growth.md AGENTS.md
+cmp -s MASTER_PLAN.md specs/MASTER_PLAN.md
+test -L CLAUDE.md
+
+# 4. Replaced v2 text is gone
+SHIP="README.md skills templates"
+! rg -n 'full query list|Site Archetype|exactly 10 files' -i $SHIP AGENTS.md || { echo "stale v2 text"; exit 1; }
+! rg -n 'append a concise entry to .*Tested Learnings' skills || { echo "unmeasured learnings writeback"; exit 1; }
+
+# 5. Playbook citations come from the evidence record
+python3 - <<'PY'
+import re
+ev = open("specs/EVIDENCE_V3.md", encoding="utf-8").read()
+urls = set(re.findall(r"https?://[^\s,)`]+", open("templates/PLAYBOOKS.md", encoding="utf-8").read()))
+bad = [u for u in urls if u not in ev]
+assert urls and not bad, bad
+PY
+
+# 6. Two-pass sandbox install
+SANDBOX="$(mktemp -d)"; trap 'rm -rf "$SANDBOX"' EXIT
+(cd "$SANDBOX" && bash "$REPO_ROOT/bin/install.sh")
+(cd "$SANDBOX" && bash "$REPO_ROOT/bin/install.sh")
+for s in $SKILLS; do
+  test -f "$SANDBOX/.agents/skills/$s/SKILL.md" && test -L "$SANDBOX/.claude/skills/$s" || { echo "sandbox missing $s"; exit 1; }
+done
+for t in $TMPLS; do test -f "$SANDBOX/.agents/growth-templates/$t" || { echo "sandbox missing $t"; exit 1; }; done
+[ "$(grep -c '<!-- pal-growth:start -->' "$SANDBOX/CLAUDE.md")" -eq 1 ] || { echo "managed block not idempotent"; exit 1; }
+
+# 7. Manifest
+python3 - <<'PY'
+import json
+m = json.load(open("specs/manifest.json"))
+ids = [s["id"] for s in m["specs"]]
+for i in [f"{n}-" for n in range(16, 28)]:
+    assert any(x.startswith(i) for x in ids), f"spec {i} missing"
+bad = [s["id"] for s in m["specs"] if s["id"] not in ("26-v3-verification", "27-first-party-analytics") and s["status"] != "passed"]
+assert not bad, bad
+PY
+echo "SPEC 26 PASSED"
+```
+
+## Handoff
+
+None. See Hard Constraint 3.

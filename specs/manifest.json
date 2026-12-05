@@ -17,7 +17,18 @@
     "12-growth-init-skill",
     "13-installer-and-deliverables",
     "14-readme-v2",
-    "15-v2-verification"
+    "15-v2-verification",
+    "16-business-profile",
+    "17-playbooks",
+    "18-saas-blueprints",
+    "19-seo-direction-realign",
+    "20-context-hygiene",
+    "21-propose-realign",
+    "22-execute-realign",
+    "23-growth-measure-skill",
+    "24-installer-and-rules",
+    "25-readme-v3",
+    "26-v3-verification"
   ],
   "specs": [
     {
@@ -293,6 +304,200 @@
         "specs/manifest.json"
       ],
       "sign_of_success": "Spec 03 suite and v2 consistency checks pass; all v2 specs passed."
+    },
+    {
+      "id": "16-business-profile",
+      "file": "specs/16-business-profile.md",
+      "title": "Business Profile Gate",
+      "depends_on": [
+        "15-v2-verification"
+      ],
+      "estimated_steps": 6,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "skills/growth-init/SKILL.md",
+        "skills/seo-direction/SKILL.md",
+        "templates/STRATEGY.template.md"
+      ],
+      "sign_of_success": "growth-init asks and writes the business profile; Business Type replaces Site Archetype."
+    },
+    {
+      "id": "17-playbooks",
+      "file": "specs/17-playbooks.md",
+      "title": "Evidence Playbooks",
+      "depends_on": [
+        "16-business-profile"
+      ],
+      "estimated_steps": 5,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "templates/PLAYBOOKS.md"
+      ],
+      "sign_of_success": "PLAYBOOKS.md has b2b-saas, local-service, generic sections with cited evidence, under 150 lines."
+    },
+    {
+      "id": "18-saas-blueprints",
+      "file": "specs/18-saas-blueprints.md",
+      "title": "SaaS BOFU Blueprints",
+      "depends_on": [
+        "17-playbooks"
+      ],
+      "estimated_steps": 5,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "templates/BLUEPRINTS.md",
+        "templates/STRATEGY.template.md",
+        "templates/CLAUDE.growth.md"
+      ],
+      "sign_of_success": "Blueprints 4-7 exist and tiers come from the playbook."
+    },
+    {
+      "id": "19-seo-direction-realign",
+      "file": "specs/19-seo-direction-realign.md",
+      "title": "seo-direction Realign (Use the Data, Score with a Rubric)",
+      "depends_on": [
+        "18-saas-blueprints"
+      ],
+      "estimated_steps": 8,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "skills/seo-direction/SKILL.md",
+        "templates/STRATEGY.template.md"
+      ],
+      "sign_of_success": "seo-direction loads the playbook, states GSC caps, scores relevance, and writes off-site and AI visibility."
+    },
+    {
+      "id": "20-context-hygiene",
+      "file": "specs/20-context-hygiene.md",
+      "title": "Context Hygiene",
+      "depends_on": [
+        "19-seo-direction-realign"
+      ],
+      "estimated_steps": 7,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "skills/seo-direction/SKILL.md",
+        "skills/growth-propose/SKILL.md",
+        "templates/CLAUDE.growth.md"
+      ],
+      "sign_of_success": "AuditHelm paragraph lives in at most 2 files; raw data and checkpoints go to files."
+    },
+    {
+      "id": "21-propose-realign",
+      "file": "specs/21-propose-realign.md",
+      "title": "growth-propose Realign (Score, Forecast, New Types)",
+      "depends_on": [
+        "20-context-hygiene"
+      ],
+      "estimated_steps": 8,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "skills/growth-propose/SKILL.md",
+        "templates/PROPOSAL.template.md"
+      ],
+      "sign_of_success": "growth-propose gates on the profile, scores and forecasts proposals, and supports cro-update and off-site."
+    },
+    {
+      "id": "22-execute-realign",
+      "file": "specs/22-execute-realign.md",
+      "title": "growth-execute Realign",
+      "depends_on": [
+        "21-propose-realign"
+      ],
+      "estimated_steps": 6,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "skills/growth-execute/SKILL.md"
+      ],
+      "sign_of_success": "growth-execute skips off-site, snapshots protected areas, and writes no unmeasured learnings."
+    },
+    {
+      "id": "23-growth-measure-skill",
+      "file": "specs/23-growth-measure-skill.md",
+      "title": "growth-measure Skill",
+      "depends_on": [
+        "22-execute-realign"
+      ],
+      "estimated_steps": 7,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "skills/growth-measure/SKILL.md"
+      ],
+      "sign_of_success": "growth-measure skill measures published proposals and writes verdicts."
+    },
+    {
+      "id": "24-installer-and-rules",
+      "file": "specs/24-installer-and-rules.md",
+      "title": "Installer, Deliverables, and Repo Rules",
+      "depends_on": [
+        "23-growth-measure-skill"
+      ],
+      "estimated_steps": 7,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "bin/install.sh",
+        "AGENTS.md",
+        "MASTER_PLAN.md",
+        "specs/MASTER_PLAN.md"
+      ],
+      "sign_of_success": "Installer ships growth-measure; AGENTS.md and MASTER_PLAN copies list 12 files and v3 rules."
+    },
+    {
+      "id": "25-readme-v3",
+      "file": "specs/25-readme-v3.md",
+      "title": "README v3",
+      "depends_on": [
+        "24-installer-and-rules"
+      ],
+      "estimated_steps": 4,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "README.md"
+      ],
+      "sign_of_success": "README documents v3 profile, playbooks, proposal types, and measurement."
+    },
+    {
+      "id": "26-v3-verification",
+      "file": "specs/26-v3-verification.md",
+      "title": "v3 Verification",
+      "depends_on": [
+        "25-readme-v3"
+      ],
+      "estimated_steps": 5,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/26-v3-verification.md",
+        "specs/manifest.json"
+      ],
+      "sign_of_success": "12-file sandbox install, cross-file consistency, and manifest checks pass."
+    },
+    {
+      "id": "27-first-party-analytics",
+      "file": "specs/27-first-party-analytics.md",
+      "title": "First-Party Analytics Source (Waits for Contract)",
+      "depends_on": [
+        "26-v3-verification"
+      ],
+      "estimated_steps": 6,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "skills/growth-measure/SKILL.md",
+        "skills/growth-propose/SKILL.md",
+        "templates/CLAUDE.growth.md"
+      ],
+      "sign_of_success": "Waits for specs/ANALYTICS_CONTRACT.md; growth-measure reads first-party conversions."
     }
   ],
   "chain_runbook": "specs/CHAIN.md"
