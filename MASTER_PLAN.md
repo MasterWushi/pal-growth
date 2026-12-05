@@ -95,17 +95,23 @@ Required behavior:
 YAML frontmatter:
 
 - `name: seo-direction`
-- `description: Strategic SEO, query qualification, competitor gap discovery, and multi-page tiering using AuditHelm (GSC + AI visibility + crawl) and web-research-mcp. Run BEFORE growth-propose, seo-striking, or cro. Writes or updates STRATEGY.md.`
+- `description: Strategic SEO, keyword discovery and validation (AuditHelm keyword ideas + metrics), query qualification, competitor gap discovery, and multi-page tiering using AuditHelm (GSC + AI visibility + crawl) and web-research-mcp. Run BEFORE growth-propose, seo-striking, or cro. Writes or updates STRATEGY.md.`
 
 Must instruct the agent to:
 
 1. **Prerequisites:** Read `.agents/product-marketing.md` (stop if missing), `.agents/competitors/*.md` (flag any dossier missing or >90 days old), and existing `STRATEGY.md`.
 2. **Pull Telemetry (AuditHelm):** GSC (`audithelm_striking_distance`) with wide bounds `{"minImpressions":0,"minPos":0,"maxPos":100}` for a full pull (the defaults can falsely report "No Search Console data is stored"; stored GSC samples cap at 25 top queries, 25 top pages, and 100 query/page pairs), crawl inventory (`audithelm_crawl_pages`), AI Visibility (`competitors_domain`, tracked AI Overview citations, LLM mentions, GBP reviews for VoC). Get keyword ideas from `audithelm_keyword_ideas` (competitor gaps from `gap` mode) and volume/KD from `audithelm_keyword_metrics`; report a `null` volume as "no data"—never fabricate KD or volume.
-3. **Map Site Templates & 80/20 Tiers:** Group crawled URLs by PalBuilder template/archetype and assign Tier 1 (max 5–10 money pages), Tier 2 (supporting/compare), or Tier 3 (long-tail/blog).
-4. **Qualify Existing GSC Queries (Anti-Noise Filter):** Classify into Money/Target, Support, or Do-Not-Chase. Hard rule: Business Relevance < 60/100 -> `STRATEGY.md -> Do-Not-Chase` regardless of impressions or position.
-5. **Live SERP & Competitor Gap Discovery (`web-research-mcp`):** Validate 5–15 high-relevance candidates + comparison clusters (`[Competitor] alternative`, `[Us] vs [Competitor]`, `[A] vs [B]`). Use Weak-SERP Proxy (forums, thin local directories, outdated posts >2 yrs, generic aggregators) to mark Winnable / Quick Win and record the Required SERP Format.
-6. **Cannibalization & 1-Cluster-Per-URL Map:** Assign 1 primary cluster per URL; specify resolution (consolidate + redirect, differentiate intent, or canonicalize + re-link) for any conflicts.
-7. **Output Contract:** Write/update `STRATEGY.md` using `.agents/growth-templates/STRATEGY.template.md`. Never edit site code.
+3. **Keyword Discovery & Validation:** Runs at setup (via `growth-init`) and every sprint refresh. Seeds from GSC (wide bounds), `product-marketing.md` services × service areas, competitor dossier titles/H1s, and owner terms. Expand with `audithelm_keyword_ideas` (`seeds`, `site`, then `competitor_ranked` and `gap` for the top 3 competitors by SERP overlap); supplement with Google autocomplete and People Also Ask via `web-research-mcp`. Clean, dedupe, and cluster (one cluster = one intent = one URL). Get KD (and missing volume) for a short list of at most 200 keywords from `audithelm_keyword_metrics`. Qualify (Business Relevance < 60 -> `Do-Not-Chase`), map clusters to crawled URLs or the new-page backlog (flag cannibalization), and fill `Keyword Universe`, `Cluster Summary`, and `Unvalidated Candidates` in `STRATEGY.md`. Rules:
+   - Never invent keywords; volume only from AuditHelm keyword rows, KD only from `audithelm_keyword_metrics`; `null` volume = `no data`.
+   - Location = most specific service area in `.agents/product-marketing.md`; never national data for a local business; ask the owner once if missing.
+   - Keyword store `.palsync/growth-keywords.json` (`{version,clientId,location,calls[],rows[]}`, rows merged by `keyword` + `location`) saves every paid result before use. Never under `.palsync/cache/`; the owner commits it.
+   - Cost: read the store first; skip ideas calls (same `mode` + `input` + `location`) and metrics rows younger than 90 days unless the owner forces a refresh; at most 12 ideas calls on a first run and 4 on a sprint refresh without owner approval; show expected cost first; on a spend cap error stop, mark the rest `unvalidated`, and log it in `Decision Log`.
+   - Sparse data (GSC < 20 rows): say so and tier on seeded clusters and SERP checks. Sprint refresh: pay only for new seeds/competitors/owner terms, ideas calls older than 90 days, and `target`/`mapped` rows older than 90 days; never refresh `do-not-chase` rows; report calls skipped and money saved. Tool missing: continue from other sources with `no data`/`unvalidated` and state the gap.
+4. **Map Site Templates & 80/20 Tiers:** Group crawled URLs by PalBuilder template/archetype and assign Tier 1 (max 5–10 money pages), Tier 2 (supporting/compare), or Tier 3 (long-tail/blog).
+5. **Qualify Existing GSC Queries (Anti-Noise Filter):** Classify into Money/Target, Support, or Do-Not-Chase. Hard rule: Business Relevance < 60/100 -> `STRATEGY.md -> Do-Not-Chase` regardless of impressions or position.
+6. **Live SERP & Competitor Gap Discovery (`web-research-mcp`):** Validate 5–15 high-relevance candidates + comparison clusters (`[Competitor] alternative`, `[Us] vs [Competitor]`, `[A] vs [B]`). Use Weak-SERP Proxy (forums, thin local directories, outdated posts >2 yrs, generic aggregators) to mark Winnable / Quick Win and record the Required SERP Format.
+7. **Cannibalization & 1-Cluster-Per-URL Map:** Assign 1 primary cluster per URL; specify resolution (consolidate + redirect, differentiate intent, or canonicalize + re-link) for any conflicts.
+8. **Output Contract:** Write/update `STRATEGY.md` using `.agents/growth-templates/STRATEGY.template.md`. Never edit site code.
 
 ### 3.3 `skills/growth-propose/SKILL.md`
 

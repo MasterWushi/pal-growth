@@ -2,7 +2,7 @@
 
 ```yaml
 id: "08-seo-direction-keyword-research"
-status: "pending"
+status: "passed"
 depends_on:
   - "07-strategy-keyword-universe"
 estimated_steps: 8
