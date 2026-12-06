@@ -26,14 +26,14 @@ Prove the v3 file set installs, the rules agree across files, and no v2 text tha
 ```bash
 set -euo pipefail
 REPO_ROOT="$(pwd)"
-SKILLS="seo-direction growth-propose growth-execute growth-init growth-measure"
+SKILLS="seo-direction growth-propose growth-execute growth-init growth-measure growth-export"
 TMPLS="CLAUDE.growth.md STRATEGY.template.md PROPOSAL.template.md BLUEPRINTS.md PLAYBOOKS.md"
 
-# 1. 12 shipped files
+# 1. 13 shipped files
 test -s README.md && test -x bin/install.sh && bash -n bin/install.sh
 for s in $SKILLS; do test -s "skills/$s/SKILL.md" || { echo "missing skill $s"; exit 1; }; done
 for t in $TMPLS; do test -s "templates/$t" || { echo "missing template $t"; exit 1; }; done
-[ "$(ls templates | wc -l)" -eq 5 ] && [ "$(ls skills | wc -l)" -eq 5 ] || { echo "unexpected shipped files"; exit 1; }
+[ "$(ls templates | wc -l)" -eq 5 ] && [ "$(ls skills | wc -l)" -eq 6 ] || { echo "unexpected shipped files"; exit 1; }
 
 # 2. Frontmatter and size
 for s in $SKILLS; do

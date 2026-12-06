@@ -33,6 +33,7 @@ Each skill writes only in its own lane. Only `growth-execute` edits site code, a
 | `growth-propose` | `proposals/NNN-<slug>.md` |
 | `growth-execute` | `Scoped Files`; `.palsync/growth-runs/`; proposal status and receipt |
 | `growth-measure` | `## Measurement`, `## Tested Learnings`, `Calibration` rows, revert proposal |
+| `growth-export` | `.palsync/growth-data/exports/issues-<date>.xlsx` (tracker import sheet) |
 
 ---
 
@@ -42,12 +43,13 @@ Each skill writes only in its own lane. Only `growth-execute` edits site code, a
 
 1. **Pruned `impeccable` skills** (`npx impeccable install --scope=project --providers="$PAL_GROWTH_PROVIDERS"`). Unsupported `live*`, `generate*`, `craft*`, and `*native*` references and their `routing.md` lines are pruned.
 2. **6 cherry-picked `coreyhaines31/marketingskills` skills** (via `npx skills add`): `product-marketing`, `cro`, `copywriting`, `copy-editing`, `competitor-profiling`, `competitors`. `ab-testing` and `conversion-tracking` are intentionally excluded.
-3. **5 custom `pal-growth` skills**, copied to `.agents/skills/<name>` with `.claude/skills/<name>` symlinks:
+3. **6 custom `pal-growth` skills**, copied to `.agents/skills/<name>` with `.claude/skills/<name>` symlinks:
    - `growth-init` — first-run onboarding (`/growth-init`) that resumes after a stop and ends at the proposal index. Never runs `growth-execute`.
    - `seo-direction` — writes `STRATEGY.md` from the matching `PLAYBOOKS.md` section, AuditHelm telemetry, keyword research, SERP/AI checks, and 80/20 tiers, scoring Business Relevance (`<60/100` -> `Do-Not-Chase`).
    - `growth-propose` — read-only Stage 1 discovery that writes atomic, scored, forecast-backed `DRAFT` proposals; `site-wide` and `audithelm` scopes seed proposals from `audithelm_triage` findings and never call `audithelm_update_finding`.
    - `growth-execute` — Stage 2 runner for on-site `APPROVED` proposals: dependencies must be done, `Scoped Files` are backed up to `.palsync/growth-runs/NNN-before/`, Lighthouse baseline recorded, test-instance push with `pal_push`, 3 attempts per gate, receipt recorded (`SHIPPED_TEST`).
    - `growth-measure` — measures `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` proposals after `Measure After` (default `28 days`), verifies the live production title, meta description, canonical, and `H1` against `NNN-protected.json`, assigns a verdict, writes `## Tested Learnings` only from confirmed wins or losses, and writes a DRAFT revert proposal (`Reverts:`) on a `loss`.
+   - `growth-export` — read-only `/growth-export` that writes `DRAFT` proposals without a `Project Tracker ID` to an `.xlsx` in the tracker import format (`Issues` sheet). Asks for `Phase` and `Module` on every run. Maps `Type` (Bug, Feature, Improvement, Suggestion) and `Estimate` (Effort 1-5 = 10-60 min) and needs `python3` with `openpyxl` in a temporary venv.
 4. **5 workspace templates** in `.agents/growth-templates/`:
    - `CLAUDE.growth.md` — managed `<!-- pal-growth:start -->` ... `<!-- pal-growth:end -->` rules block.
    - `STRATEGY.template.md` — tiers, `Keyword Universe`, `Do-Not-Chase`, competitor gaps, backlog, `Decision Log`, `Off-Site & AI Visibility`.
@@ -85,7 +87,7 @@ git clone --depth 1 https://github.com/MasterWushi/pal-growth.git /tmp/pal-growt
 
 Or run `/path/to/pal-growth/bin/install.sh` from a kept local clone.
 
-**After install, restart the agent session** so that `/` lists the new skills (`/growth-init`, `/seo-direction`, `/growth-propose`, `/growth-execute`, `/growth-measure`, and the marketing skills). `/impeccable` is one menu entry; `init`, `document`, `polish`, and the rest are arguments to it (for example `/impeccable init`).
+**After install, restart the agent session** so that `/` lists the new skills (`/growth-init`, `/seo-direction`, `/growth-propose`, `/growth-execute`, `/growth-measure`, `/growth-export`, and the marketing skills). `/impeccable` is one menu entry; `init`, `document`, `polish`, and the rest are arguments to it (for example `/impeccable init`).
 
 > **Updates:** Re-running `bin/install.sh` is the **only supported update path**; do not run standalone `impeccable update` or `skills update`. It re-applies pruning, keeps the 6 allowed `marketingskills`, and refreshes the skills, templates, and managed block.
 

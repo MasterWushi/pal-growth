@@ -53,7 +53,7 @@ v3 (`specs/archive/CHAIN_V3.md`, specs 16–26) realigns `pal-growth` on the evi
 
 ## 2. Target Repository Structure
 
-Create the following exact directory tree (exactly 12 files):
+Create the following exact directory tree (exactly 13 files):
 
 ```text
 pal-growth/
@@ -69,7 +69,9 @@ pal-growth/
 │   │   └── SKILL.md
 │   ├── growth-init/
 │   │   └── SKILL.md
-│   └── growth-measure/
+│   ├── growth-measure/
+│   │   └── SKILL.md
+│   └── growth-export/
 │       └── SKILL.md
 └── templates/
     ├── CLAUDE.growth.md
@@ -105,7 +107,7 @@ Required behavior:
    - `competitor-profiling`
    - `competitors`
    - **Agent Verification Task:** Verify `npx --yes skills add --help` on the local machine to confirm exact non-interactive flags (`--skill <name> -y`).
-6. Install the 5 custom `pal-growth` skills (`seo-direction`, `growth-propose`, `growth-execute`, `growth-init`, `growth-measure`):
+6. Install the 6 custom `pal-growth` skills (`seo-direction`, `growth-propose`, `growth-execute`, `growth-init`, `growth-measure`, `growth-export`):
    - `mkdir -p .agents/skills .claude/skills proposals`
    - Copy each skill folder from `$GROWTH_REPO/skills/<name>` to `.agents/skills/<name>` and symlink `.claude/skills/<name> -> ../../.agents/skills/<name>` (matching `palsync`'s `.agents/skills` + `.claude/skills` symlink convention).
 7. Copy templates from `$GROWTH_REPO/templates/*` into `.agents/growth-templates/`.
@@ -248,7 +250,7 @@ Must define 7 locked PalBuilder page blueprints extending `palsync`'s `web-page.
 
 ### 3.9 `README.md`
 
-Document what gets installed (5 custom skills, 5 templates), how to run `bin/install.sh` (noting it is the only supported update path), environment variables (`PAL_GROWTH_PROVIDERS`, `PAL_GROWTH_DIR`), the onboarding order (with business profile gate), and the v3 sprint + measurement loop.
+Document what gets installed (6 custom skills, 5 templates), how to run `bin/install.sh` (noting it is the only supported update path), environment variables (`PAL_GROWTH_PROVIDERS`, `PAL_GROWTH_DIR`), the onboarding order (with business profile gate), and the v3 sprint + measurement loop.
 
 1. **Install:** a one-shot `git clone --depth 1 <repo-url> /tmp/pal-growth && /tmp/pal-growth/bin/install.sh && rm -rf /tmp/pal-growth` block; commit or `git init` the target workspace before install; restart the agent session after install (`/impeccable` is one entry; `init`, `document`, `critique`, ... are arguments).
 2. **Onboarding:** lead with "Run `/growth-init`"; describe the business profile step (`.palsync/growth-profile.json` + `PLAYBOOKS.md`), the human checkpoints, and the Search Console human step.
@@ -284,14 +286,14 @@ Post-publish measurement and learning loop (`/growth-measure`):
 
 Run all of the following checks before reporting done:
 
-1. **Structure Check:** Confirm all 12 files exist in the exact paths listed in Section 2 and `bin/install.sh` has executable permissions (`test -x bin/install.sh`).
+1. **Structure Check:** Confirm all 13 files exist in the exact paths listed in Section 2 and `bin/install.sh` has executable permissions (`test -x bin/install.sh`).
 2. **Shell Syntax Check:** Run `bash -n bin/install.sh` (must exit 0).
 3. **YAML Frontmatter Check:** Confirm all 5 `skills/*/SKILL.md` files start with valid `---` frontmatter containing `name:` and `description:`.
 4. **CLI Flag Verification:** Check `npx --yes impeccable --help` and `npx --yes skills add --help` locally and update `bin/install.sh` if any flag names differ.
 5. **Idempotency & Sandbox Smoke Test:**
    - Create a temporary directory (`mktemp -d`), run `bash /path/to/pal-growth/bin/install.sh` inside it twice.
    - Verify:
-     - `.agents/skills/{seo-direction,growth-propose,growth-execute,growth-init,growth-measure}` exist and `.claude/skills/*` symlinks resolve cleanly.
+     - `.agents/skills/{seo-direction,growth-propose,growth-execute,growth-init,growth-measure,growth-export}` exist and `.claude/skills/*` symlinks resolve cleanly.
      - `.agents/growth-templates/` contains all 5 template files.
      - `proposals/` directory was created.
      - `CLAUDE.md` contains `<!-- pal-growth:start -->` exactly once (not duplicated on the second run).
