@@ -40,7 +40,7 @@ Run this for every on-site proposal (never `off-site`) that is about to move fro
 
 1. For each `PUBLISHED` or `OWNER_DONE` proposal, compute its due date as `Published:` (for `off-site`, the date the owner finished) + `Measure After` (default **28 days**, owner-adjustable assumption).
 2. A proposal is **due** when `today >= due date`.
-3. List all not-due proposals with their due dates and skip them. If none are due, report the not-due schedule and stop.
+3. List all not-due proposals with their due dates and skip them. If none are due, regenerate `proposals/README.md` when Step 1 or 2 changed a status (Step 7 item 6), report the not-due schedule, and stop.
 
 ## Step 4: Collect Telemetry (No Paid Calls)
 

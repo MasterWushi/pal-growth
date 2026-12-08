@@ -36,7 +36,7 @@ Write one `.xlsx` file the owner uploads to the project tracker. The tracker cal
 | `Assigned` | Blank. |
 | `Estimate` | Hours from `Effort`. See Estimate map. Numeric. |
 | `Link` | Blank. |
-| `Story` | The problem. Build it from `## Summary` only: start with one "As a business owner I want ..." sentence, then the `## Summary` text and `Success Metric`. Do not include file paths, internal IDs, or tool names. If an old proposal has no `## Summary`, build `Story` from `## Problem & Evidence`, remove file paths and tool names, and list the proposal id in the report as `no Summary`. Maximum 2000 characters. |
+| `Story` | The problem. Build it from `## Summary` only: start with one "As a business owner I want ..." sentence, then the `## Summary` text. Do not include file paths, internal IDs, or tool names. If an old proposal has no `## Summary`, build `Story` from `## Problem & Evidence`, remove file paths and tool names, and list the proposal id in the report as `no Summary`. Maximum 2000 characters. |
 | `Implementation` | The fix instructions. Build it from `## Proposed Change` plus `## Builder Notes` (Pass A, B, C), `Scoped Files`, and the verification gates. For `off-site`, use `Owner steps`. End with `Source: proposals/NNN-<slug>.md`. Maximum 2000 characters. |
 
 ## Type Map
@@ -63,7 +63,7 @@ If `Effort` is missing, leave `Estimate` blank.
 
 ## Truncation
 
-If `Story` or `Implementation` is over 2000 characters, cut at a sentence end below 1990 characters, then add ` [see proposals/NNN-<slug>.md]`. List the row in the report.
+If `Story` is over 2000 characters, cut at a sentence end below 1980 characters, then add ` [more in the proposal]`. If `Implementation` is over 2000 characters, cut at a sentence end at or below 2000 minus the suffix length, then add ` [see proposals/NNN-<slug>.md]`. List the row in the report.
 
 ## Output Contract
 

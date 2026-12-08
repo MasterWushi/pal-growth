@@ -44,7 +44,7 @@ Plain-Language Rules:
 - **What is wrong:** `<1-3 short plain sentences on what is missing or broken on the page, and how visitors or search engines see it. Explain any technical term the first time.>`
 - **Evidence (numbers with units):** `<Current clicks per month, searches per month, or lead counts, plus what search results or customer feedback show. Put raw tool output, IDs, and file paths in ## Builder Notes.>`
 - **Page review (visual & conversion):** `<Plain summary of layout, clarity, or form issues on desktop and mobile; or "Not needed: <plain reason>". Required for tier1-page-optimize, tier2-page-refresh, new-page, and visual cro-update / template-update. Never write "Not assessed" with no reason.>`
-- **Learning applied:** `<Optional: plain note on a past measured loss this proposal avoids, with its proposal id; omit when none applies.>`
+- **Learning applied:** `<Optional: plain note on a past measured loss this proposal avoids; put the learning line and proposal id in ## Builder Notes; omit when none applies.>`
 
 ---
 
