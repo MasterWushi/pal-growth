@@ -20,6 +20,7 @@ Plain-Language Rules:
 - **Scoped Files:** `<e.g., pages/contract-review.html, fragments/hero.html, workflows/web-workflow.js, pal.json, sitemap.xml — or N/A for off-site / tracker-task>`
 - **Owner steps:** `<off-site and tracker-task only: numbered owner or team actions outside the site; omit for on-site proposals>`
 - **Strategy Date:** `<YYYY-MM-DD from STRATEGY.md -> Last Updated>`
+- **Source:** `<optional, import scope only: document name, date; omit when not imported>`
 - **Target Keyword Cluster:** `<one cluster name from STRATEGY.md -> Keyword Universe>` (total volume: `<sum or "no data">`) — **Do-Not-Chase Check:** Verified NOT in `STRATEGY.md -> Do-Not-Chase` (Business Relevance: `<score>/100`)
 - **Required Blueprint:** `<landing-service | comparison | guide-aeo | alternatives | integration | use-case | pricing | N/A (existing template/page)>`
 - **Score:** `<Score = Impact × Confidence ÷ Effort | Impact: <1-5>, Confidence: <1-5>, Effort: <1-5> | Impact basis: GSC: impressions × (site CTR at target position − current CTR) OR playbook priority>`
@@ -148,3 +149,42 @@ Use this only on a measured `loss`. Stamp every revert with `- **Strategy Date:*
    - First append a `Decision Log` row (`Date | NNN | Deleted: <plain reason> | DELETED`). Then delete `proposals/NNN-<slug>.md` and regenerate `proposals/README.md`.
    - Never reuse `NNN`. Every writer of a new proposal (`growth-propose`, and `growth-measure` for reverts) picks the next ID above the highest ID in both `proposals/*.md` and the `Decision Log`.
 3. **Stale proposals (`seo-direction`):** When `seo-direction` changes a cluster tier, moves a cluster to `Do-Not-Chase`, changes a keyword target URL, or sees that the `.agents/product-marketing.md` revision (`git log -1 --format=%H -- .agents/product-marketing.md`) differs from `STRATEGY.md -> Marketing Revision`, scan open `DRAFT` and `APPROVED` proposals touched by the change and add `- **Stale:** <YYYY-MM-DD> <plain reason>` (following Plain-Language Rules) to their headers.
+
+---
+
+## Audit and Import (reference for `growth-propose`; not part of a proposal)
+
+Both scopes are strictly read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, `sitemap.xml`). They write only to `proposals/`, `proposals/README.md`, and `STRATEGY.md -> ## 7. Decision Log`.
+
+### `audit` scope (check all proposals together)
+
+Read all `proposals/*.md` and `STRATEGY.md` (including `## 7. Decision Log`). Open proposals are those whose `**Status:**` value is `DRAFT`, `APPROVED`, `SHIPPED_TEST`, `PUBLISHED`, or `OWNER_DONE` (`REJECTED` and `MEASURED` are closed). Never delete a proposal file during `audit` (use `growth-propose delete NNN` only when deleting). Check every item below, apply safe hygiene fixes, and report each problem with the fix made or the owner decision needed:
+
+1. **Broken proposal ID references:** Check `Depends on`, `Supersedes`, `Reverts`, and body text across `proposals/*.md` for any proposal ID that does not exist in `proposals/*.md`. Reuse `Proposal Hygiene Reference` rule 2: if a missing or deleted ID appears in `Depends on:` of an open proposal, remove it (set `Depends on:` to `none` if empty), add `Owner decision needed: prerequisite NNN is missing; confirm the order`, and if that proposal is `APPROVED`, add `- **Stale:** <YYYY-MM-DD> prerequisite NNN is missing`. Flag broken `Supersedes`, `Reverts`, or text references in the audit report.
+2. **Missing `Depends on` links:** Compare `Scoped Files` (excluding `N/A`) across open proposals. When two open proposals touch the same file and one must ship before the other (for example, template or `tech-seo` fixes before page copy/design), add the missing `Depends on: <id>` (without creating cycles) and report the added link.
+3. **Duplicate work:** Compare open proposals for the same `Target URL / Slug` and same change, or the same `AuditHelm Finding` (excluding `none`). Never delete either file. Keep the stronger proposal (higher `Score`, or further along in the lifecycle), and on the weaker proposal propose `- **Status:** REJECTED` with `- **Rejected Reason:** duplicate of NNN: <plain reason>` and `Owner decision needed: confirm rejecting duplicate of NNN`. The owner decides.
+4. **Release order:** For every shared `Scoped Files` entry touched by more than one open proposal, list the recommended ship order respecting `Depends on` links and `Score` (highest score first when unblocked).
+5. **Old or stale proposals:** Flag `DRAFT` proposals older than 90 days (from `Strategy Date` or creation date), open `DRAFT` or `APPROVED` proposals carrying `- **Stale:**`, and `SHIPPED_TEST` proposals with no `Published:` date more than 30 days after `Verification Receipt -> Executed At`. Ask the owner to approve, refresh, record `Published:`, or mark `REJECTED` (`out of scope:`).
+6. **Keyword conflicts:** Compare `Target Keyword Cluster` across open proposals to flag two open proposals targeting the same cluster and page intent. (When spec 39 adds `Primary Keyword` and `Secondary Keyword` fields via the keyword map, this check will extend to compare those fields too.) Ask the owner whether to merge, order via `Depends on:`, or retarget.
+7. **Missing or invalid fields:** Check every proposal for a valid `Goal Metric` (`clicks`, `conversions`, or `none`), a non-empty `## Summary`, and a `Type` in the 8 valid values (`template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page`, `tech-seo`, `cro-update`, `off-site`, `tracker-task`). Report every missing or invalid field so it can be fixed before approval or execution.
+
+If any proposal file changed, regenerate `proposals/README.md` and append a `Decision Log` row for any hygiene update. End with the Step 5.3 due reminder.
+
+### `import` scope (turn an outside list into proposals)
+
+Check Step 1 prerequisites (`.palsync/growth-profile.json`, `STRATEGY.md` with matching `Profile confirmedAt`, `.agents/product-marketing.md`, `proposals/*.md`, and `STRATEGY.md -> ## 7. Decision Log` so new IDs pick the next number above the highest ID in both `proposals/*.md` and the `Decision Log`). Input is a file path or pasted text (research document, meeting notes, or owner list). For each item:
+
+1. **Split into atomic items:** Break the input into single-change items (one root cause and one reviewer decision per item, following Step 4 atomicity).
+2. **Check proposals, business assets, and live site:** Compare each atomic item against:
+   - Open and closed (`REJECTED`, `MEASURED`) `proposals/*.md` (check `Supersedes` if previously `REJECTED`—drop unless new evidence exists);
+   - `STRATEGY.md` and `.agents/product-marketing.md` (existing strategy, proof, offers, or planned assets);
+   - Live site pages and assets via `audithelm_crawl_pages` and a read-only fetch of the live target URL (`audithelm_page_facts` alone cannot confirm or disprove current live state without a fresh live fetch).
+   Drop the item if the site, proposal set, or business already has it, and report `already exists: <where>`.
+3. **Filter rule-blocked items:** Drop any item blocked by a hard rule and report the rule:
+   - **Analytics rule:** Never write a proposal that adds analytics or tracking tags or tools, uses third-party analytics (e.g., GA4), or installs/references `ab-testing` or `conversion-tracking`.
+   - **Do-Not-Chase filter:** Any query or topic in `STRATEGY.md -> Do-Not-Chase` (or `<60/100` business relevance).
+   - **Measured-loss filter:** Any change recorded as a `loss` in `.agents/product-marketing.md -> ## Tested Learnings` for the same change and page type, without new evidence.
+   - **Banned commands/writes:** `/impeccable live`, `/impeccable generate`, or `audithelm_update_finding`.
+4. **Classify `Type`:** Map each kept item to an on-site `Type` (`template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page`, `tech-seo`, `cro-update`), `off-site`, or `tracker-task` (requiring `Tracker Type`, `Owner steps:`, and `Scoped Files: N/A`). Apply `Depends on:` against open proposals and the `<90`-day dossier gate for `comparison`/`alternatives` `new-page` items.
+5. **Write `DRAFT` proposals:** Create `proposals/NNN-<slug>.md` using this template and all normal Step 4/Step 5 rules (`- **Status:** DRAFT`, `- **Strategy Date:**`, `Goal Metric`, `Score`, `Success Metric`, `Forecast`, `Baseline`, `Measure After`, plain-language `## Summary` / `## Problem & Evidence` / `## Proposed Change`, and `## Builder Notes` with `Pass C: none (<reason>)` or required visual checks). Add `- **Source:** <document name, date>`. Regenerate `proposals/README.md`.
+6. **Summary table & reply:** End with a table (`Item | Result | Reason`) where `Result` is `proposal NNN` or `dropped`, and `Reason` states `already exists: <where>`, the blocking rule, or the assigned `Type` and `Score`. Then include the Step 5 reply order and Step 5.3 due reminder.

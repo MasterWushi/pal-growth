@@ -768,8 +768,8 @@
         "37-proposal-hygiene"
       ],
       "estimated_steps": 6,
-      "status": "pending",
-      "attempts": 0,
+      "status": "passed",
+      "attempts": 1,
       "deliverables": [
         "specs/38-audit-and-import-scopes.md",
         "37-proposal-hygiene",

@@ -2,7 +2,7 @@
 
 ```yaml
 id: "38-audit-and-import-scopes"
-status: "pending"
+status: "passed"
 depends_on:
   - "37-proposal-hygiene"
 estimated_steps: 6

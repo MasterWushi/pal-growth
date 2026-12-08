@@ -162,6 +162,14 @@ grep -qF "Stale:" skills/growth-execute/SKILL.md || { echo "growth-execute lacks
 grep -qF "Stale:" skills/seo-direction/SKILL.md || { echo "seo-direction lacks Stale:"; exit 1; }
 grep -qF "Strategy Date" templates/PROPOSAL.template.md || { echo "proposal template lacks Strategy Date"; exit 1; }
 
+# 11. Audit and import scopes (spec 38)
+grep -q "\`audit\`" skills/growth-propose/SKILL.md || { echo "growth-propose lacks audit scope"; exit 1; }
+grep -q "\`import\`" skills/growth-propose/SKILL.md || { echo "growth-propose lacks import scope"; exit 1; }
+grep -q "## Audit and Import" templates/PROPOSAL.template.md || { echo "proposal template lacks Audit and Import"; exit 1; }
+grep -q "already exists" templates/PROPOSAL.template.md || { echo "proposal template lacks already exists"; exit 1; }
+grep -q "\*\*Source:\*\*" templates/PROPOSAL.template.md || { echo "proposal template lacks Source"; exit 1; }
+grep -qi "import" README.md || { echo "README lacks import"; exit 1; }
+
 echo "SPEC 26 PASSED"
 ```
 
