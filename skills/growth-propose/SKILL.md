@@ -1,15 +1,15 @@
 ---
 name: growth-propose
-description: Stage 1 (Read-Only) discovery and CRM Project Tracker proposal generator. Diagnoses SEO, CRO, competitor, AI-visibility, and off-site opportunities guided by PLAYBOOKS.md and STRATEGY.md, scores and forecasts each proposal, and outputs one atomic request per issue in proposals/NNN-slug.md. Never edits site code.
+description: Stage 1 (Read-Only) discovery and CRM Project Tracker proposal generator. Diagnoses SEO, CRO, competitor, AI-visibility, off-site, and team tracker-task opportunities guided by PLAYBOOKS.md and STRATEGY.md, filters false findings, handles safe deletes, and outputs atomic proposals in proposals/NNN-slug.md. Never edits site code.
 ---
 
 # `growth-propose` — Stage 1 Read-Only Discovery & Proposal Generator
 
-Diagnose SEO, GEO, CRO, competitor, AI-visibility, and off-site opportunities across the workspace and output atomic, scored, forecast-backed proposals in `proposals/NNN-<slug>.md` with `- **Status:** DRAFT`.
+Diagnose SEO, GEO, CRO, competitor, AI-visibility, off-site, and team tracker-task opportunities across the workspace and output atomic, scored, forecast-backed proposals in `proposals/NNN-<slug>.md` with `- **Status:** DRAFT`.
 
 ## Hard Rules
 
-- **Strictly read-only on site code:** NEVER create, edit, or delete files in `pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, or `sitemap.xml`. Only write inside `proposals/`.
+- **Strictly read-only on site code:** NEVER create, edit, or delete files in `pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, or `sitemap.xml`. Write only inside `proposals/`, `.palsync/growth-ignored-findings.json`, and `STRATEGY.md -> ## 7. Decision Log` (on `delete NNN`). Delete a proposal file only via `growth-propose delete NNN` (never by hand; prefer `REJECTED` with `Rejected Reason` starting with `false positive:`, `duplicate of NNN:`, or `out of scope:`).
 - **Do-Not-Chase filter:** Hard-filter out every query and topic listed in `STRATEGY.md -> Do-Not-Chase` before running or acting on any SEO/CRO diagnosis.
 - **No fabricated data:** Cite exact sources for every metric, proof point, or competitor claim (AuditHelm `audithelm_striking_distance` GSC, `audithelm_triage` findings and `audithelm_requirements`, `audithelm_crawl_pages` crawl, `audithelm_dataforseo` snapshot; CLI fallback `palsync audithelm <command> --json`; `web-research-mcp` URL, `.agents/product-marketing.md`, or `<90`-day `.agents/competitors/<slug>.md`). Never fabricate KD, search volume, CTR curves, testimonials, metrics, or pricing.
 - **No AuditHelm writes:** Never call `audithelm_update_finding`. Changing a finding's status, assignee, or notes back in AuditHelm is an external change the owner has not approved; the findings seed writes local proposal files only.
@@ -29,19 +29,20 @@ Diagnose SEO, GEO, CRO, competitor, AI-visibility, and off-site opportunities ac
    - **HARD STOP if `.agents/product-marketing.md` is missing:** Say that the file is missing and that `product-marketing` makes it (or `growth-init` on a first setup).
 3. Read relevant `.agents/competitors/*.md` dossiers when evaluating comparison or alternatives opportunities.
    - If a dossier needed for a comparison/alternatives page is missing or `>90` days old, name `.agents/competitors/<slug>.md` and the `competitor-profiling` skill that makes it.
-4. Read all existing `proposals/*.md` to get the next sequential zero-padded prefix `NNN` (`001`, `002`, ...), check for open overlaps, and check `REJECTED` proposals for the same target and defect (Step 4).
+4. Read all existing `proposals/*.md` and deleted IDs in `STRATEGY.md -> ## 7. Decision Log` to get the next sequential zero-padded prefix `NNN` (`001`, `002`, ...; never reuse a deleted ID), note open `Stale:` proposals, check for open overlaps, and check `REJECTED` proposals for the same target and defect (Step 4).
 
 ---
 
-## Step 2: Select Discovery Scope
+## Step 2: Select Discovery Scope (or `delete NNN`)
 
-Support any of these 5 invocation scopes (default to `site-wide` if unspecified):
+Support any of these 5 discovery scopes (default to `site-wide` if unspecified), or `delete NNN`:
 
 1. `site-wide` — Audit in the matching `PLAYBOOKS.md` **Order of work** (`b2b-saas`: confirmed CRO breakage and AI crawler access -> homepage/pricing/demo-trial path -> BOFU pages -> off-site -> guides; `local-service`: confirmed CRO breakage -> GBP/reviews alignment -> dedicated service/geo pages -> links; `ecommerce`: confirmed cart/checkout breakage -> category/listing pages before product pages -> buying guides; `professional-services`: confirmed lead-response/form breakage -> service and location pages -> content; `publisher`: Discover eligibility and article/topic coverage -> subscription path -> article/topic hubs; `other`: confirmed CRO breakage -> `primaryConversion` pages).
 2. `template:<name>` — Focus on a shared PalBuilder template/archetype (e.g., `template:service`, `template:compare`) and its shared fragments/CSS.
 3. `url:<path>` — Deep-dive a single Tier 1 or Tier 2 URL.
 4. `new-pages` — Evaluate P1/P2 entries from `STRATEGY.md -> New Page Backlog` for `new-page` proposals.
 5. `audithelm` — Findings only: turn current AuditHelm check findings into proposals with Step 3.6. Skip screenshots, CRO, and design work unless the mapped `Type` requires them.
+6. `delete NNN` (`growth-propose delete NNN`) — Follow `Proposal Hygiene Reference` in `.agents/growth-templates/PROPOSAL.template.md`: refuse if status is `SHIPPED_TEST` or later, fix or remove every reference to `NNN` (`Depends on`, `Supersedes`, `Reverts`, other proposal text, `STRATEGY.md` Decision Log), record AuditHelm false positives in `.palsync/growth-ignored-findings.json`, delete the file, log to `Decision Log` (never reuse `NNN`), regenerate `proposals/README.md`, and stop.
 
 ---
 
@@ -50,11 +51,11 @@ Support any of these 5 invocation scopes (default to `site-wide` if unspecified)
 Execute only read-only checks relevant to the chosen scope.
 
 - **One URL at a time:** For each scoped URL (or 2–3 representative URLs of a template): capture, critique, write the finding to `proposals/.work/<url-slug>.md`, then drop the screenshots from the working set before the next URL. If your agent supports subagents, run one subagent per URL and give it only: the URL, the matching section of `.agents/growth-templates/PLAYBOOKS.md`, the relevant `STRATEGY.md` rows (including `Do-Not-Chase`), and the output path `proposals/.work/<url-slug>.md`.
-- **Load external skills on demand:** Load `cro` for `cro-update` or CRO-scoped pages; load `impeccable` only for proposal types that need a visual finding (`tier1-page-optimize`, `tier2-page-refresh`, `new-page`, visual `cro-update`, or visual `template-update`). Skip both for `tech-seo`, `off-site`, or non-visual `template-update`. When loading either skill, read only the reference files the chosen mode (`Persuade`, `Read`, or `Operate`) needs.
+- **Load external skills on demand:** Load `cro` for `cro-update` or CRO-scoped pages; load `impeccable` only for proposal types that need a visual finding (`tier1-page-optimize`, `tier2-page-refresh`, `new-page`, visual `cro-update`, or visual `template-update`). Skip both for `tech-seo`, `off-site`, `tracker-task`, or non-visual `template-update`. When loading either skill, read only the reference files the chosen mode (`Persuade`, `Read`, or `Operate`) needs.
 
 **Stage 1 checks by proposal type (required):**
 - `tier1-page-optimize`, `tier2-page-refresh`, `new-page`, or visual `cro-update` / `template-update`: baseline `screenshot` of the test instance at **`1440px`**, **`768px`**, and **`390px`** plus `/impeccable critique` are required before writing the proposal. If a check cannot run, do not write the proposal; report the exact error (or use the fallback wording below only when no valid capture is possible).
-- `tech-seo`, `off-site`, or non-visual `template-update` / `cro-update`: write `Not needed: <plain reason>` in `Page review` and `N/A: <reason>` in `## Builder Notes` (for example `N/A: canonical tag only; no visible change`). Never write "Not assessed" with no reason.
+- `tech-seo`, `off-site`, `tracker-task`, or non-visual `template-update` / `cro-update`: write `Not needed: <plain reason>` in `Page review` and `N/A: <reason>` in `## Builder Notes` (for example `N/A: canonical tag only; no visible change`). Never write "Not assessed" with no reason.
 
 1. **SEO / GEO & AI Crawler Diagnostics (`palsync` skills + `STRATEGY.md`):**
    - Run `seo-triage`, `seo-striking`, and `seo-geo` on scoped URLs/templates.
@@ -78,7 +79,7 @@ Execute only read-only checks relevant to the chosen scope.
    - Whenever a finding touches a shared fragment, template, or global stylesheet, run `palsync impact context` to list every affected downstream route.
 6. **AuditHelm findings (`site-wide` and `audithelm` scope):**
    - **Seed (read-only):** Call `audithelm_triage` (default bounds, with `clientId`) and save the raw JSON to `.palsync/growth-data/<YYYY-MM-DD>/audithelm_triage.json`. Call `audithelm_requirements` with the `reqIds` of the kept findings and save that output too. Read only with `jq` or summaries.
-   - **Filter:** Skip priority `information`. Triage already hides `Resolved` and `Dismissed`. Skip a finding with no current `results[]` row for its `reqId` and list it as `no current result`. Apply `Do-Not-Chase` to keyword or content findings.
+   - **Filter & false-finding check:** Skip priority `information`. Triage already hides `Resolved` and `Dismissed`. Skip a finding with no current `results[]` row for its `reqId` and list it as `no current result`. Apply `Do-Not-Chase` to keyword or content findings. Check `.palsync/growth-ignored-findings.json` (skip `<90` days; re-check `>=90` days) and verify each remaining finding against the live page (`audithelm_page_facts` or live URL fetch); if disproved, add `{"findingId", "reqId", "url", "reason", "checkedOn", "evidence"}` to `.palsync/growth-ignored-findings.json` and skip as `false positive` (see `PROPOSAL.template.md -> Proposal Hygiene Reference`). Never call `audithelm_update_finding`.
    - **Dedupe:** Search every `proposals/*.md` for `- **AuditHelm Finding:** <findingId>`. A match outside `REJECTED` skips the finding; name that proposal. A `REJECTED` match skips the finding unless the priority rose or the affected URLs are new since the rejection; then use the Step 4 `Supersedes` rule.
    - **Type map (write the plain reason in `## Problem & Evidence` and the technical basis in `## Builder Notes`):** `crawl`, `sitemaps`, `structured`, `security`, `international`, `links`, `onpage` -> `tech-seo`; use `template-update` when `palsync impact context` shows the affected URLs share one template or fragment. `performance` -> `template-update` for shared CSS/JS, else `tech-seo`. `ai-social` -> `tech-seo` for crawler access, else `off-site`. `gbp-*` -> `off-site`. `gsc-*` and `search-traffic-drop` -> no proposal; list as `investigate in seo-direction`. `human` -> one proposal with `Owner decision needed:`, or skip with a reason. Unknown -> decide from the requirement `title`/`explanation` and state the basis.
    - **Atomicity:** One finding is one root cause and one proposal by default. When `palsync impact context` shows more than one template, split into one proposal per template; each part keeps the same findingId plus `(part N/M)`.
@@ -116,6 +117,7 @@ Write **one problem and one reviewer decision per proposal file** (`proposals/NN
   - `tech-seo` — Site-wide or route-level technical SEO fix (H1 count, canonicals, meta, redirects, sitemap, JSON-LD, AI crawler `robots.txt`/crawlability).
   - `cro-update` — One conversion change on one page or template (CTA, form, proof placement, pricing visibility, self-reported attribution field). **Pass B only, plus Pass C only if the change is visual.**
   - `off-site` — Owner action outside the site (review profiles, GBP, listicles, digital PR, links) per `PLAYBOOKS.md`. **No `Scoped Files` (`N/A`); write `Owner steps:` instead; `Pass C: none (off-site)`. `growth-execute` never runs it.**
+  - `tracker-task` — Team work that is not a site edit and not owner marketing (e.g., CRM change, sales script, team process). **Requires `- **Tracker Type:**` (an allowed tracker type), `- **Goal Metric:**`, `Owner steps:`, no `Scoped Files` (`N/A`), and `Pass C: none (tracker-task)`. Same lifecycle as `off-site` (`OWNER_DONE`); `growth-execute` never runs it.**
 - **Worked example (MLC, bundled proposals split):**
   - 001 "One H1 and a canonical tag on every page" -> `001` H1 count (`template-update`) + `00x` canonical tag (`template-update`).
   - 002 "Contact email + legal-page descriptions" -> email fix (`Owner decision needed:`) + legal-page meta descriptions (`tech-seo`).
@@ -127,13 +129,14 @@ Write **one problem and one reviewer decision per proposal file** (`proposals/NN
 
 0. **Re-read before each proposal:** Re-read `STRATEGY.md -> Do-Not-Chase`, the Step 4 atomicity rule, open `proposals/*.md` (`DRAFT`, `APPROVED`, `SHIPPED_TEST`, `PUBLISHED`, `OWNER_DONE`), and `REJECTED` proposals for `Supersedes` checks.
 1. Write each proposal to `proposals/NNN-<slug>.md` using `.agents/growth-templates/PROPOSAL.template.md` verbatim in section layout and Plain-Language Rules:
-   - Header metadata (`- **Status:** DRAFT`, `Rejected Reason` (blank), `Project Tracker ID`, `AuditHelm Finding`, `Type`, `Goal Metric` (`clicks` / `conversions` / `none`), `Target URL / Slug`, `Scoped Files` or `Owner steps:` for `off-site`, `Target Keyword Cluster` cited from `STRATEGY.md -> Keyword Universe`, `Required Blueprint`, `Score`, `Success Metric`, `Forecast`, `Baseline`, `Measure After`, blank `Published:`, `Depends on`, `Supersedes`, `Reverts`, `Owner decision needed`).
+   - Header metadata (`- **Status:** DRAFT`, `Rejected Reason` (blank), `Project Tracker ID`, `AuditHelm Finding`, `Type`, `Tracker Type` for `tracker-task`, `Goal Metric` (`clicks` / `conversions` / `none`), `Target URL / Slug`, `Scoped Files` or `Owner steps:` for `off-site` / `tracker-task`, `Strategy Date` (`<STRATEGY.md -> Last Updated>`), `Target Keyword Cluster` cited from `STRATEGY.md -> Keyword Universe`, `Required Blueprint`, `Score`, `Success Metric`, `Forecast`, `Baseline`, `Measure After`, blank `Published:`, `Depends on`, `Supersedes`, `Reverts`, `Owner decision needed`).
    - `## Summary` (3–5 short plain sentences), `## Problem & Evidence` (plain prose with units; `Learning applied:` when applicable), `## Proposed Change` (plain bullets), `## Impact & Verification Plan`, `## Approval Notes`, `## Verification Receipt`, empty `## Measurement`, and `## Builder Notes` (Pass A / Pass B / Pass C or `Pass C: none (<reason>)`, tool names, file paths, IDs, raw data, screenshot paths).
    - **Pre-save check:** Before you save each proposal, check `## Summary` and `## Problem & Evidence` for file paths, `audithelm_` tool names, internal IDs, and undefined acronyms, and move or rewrite them cleanly.
    - **Regenerate `proposals/README.md`:** After writing proposals, regenerate `proposals/README.md` with top line `Generated by pal-growth. Do not edit by hand.` and columns `ID | Title | Status | Type | Goal Metric | Score | Depends on | Link`.
 2. **Reply order (fixed).** After writing all proposals, reply in this order:
    1. The **Score-sorted index** (ID, Score, Goal Metric, Title, Type, Target URL/Cluster, Scope Impact, File Link). List every `Goal Metric: none` row last, each with the note `does not move clicks or conversions`.
-   2. The findings line directly after the index: `AuditHelm findings: K kept, S skipped (information / no current result / duplicate / investigate)` (report `0 kept, 0 skipped` when the scope did not scan findings).
-   3. The list of `Owner decision needed` questions, each with its proposal ID (or `none`).
-   4. The approval reminder: review `DRAFT` proposals, flip desired on-site proposals to `- **Status:** APPROVED` before `growth-execute`, and act on approved `off-site` proposals, then set `OWNER_DONE` and `Published:` to the finish date. Never ask an owner question before the index is shown.
+   2. The findings line directly after the index: `AuditHelm findings: K kept, S skipped (<n> information / <n> no current result / <n> duplicate / <n> false positive / <n> investigate)` (report `0 kept, 0 skipped` when the scope did not scan findings).
+   3. Any open `DRAFT` or `APPROVED` proposals marked `- **Stale:**`, with their plain-language stale reasons (or `Stale proposals: none`).
+   4. The list of `Owner decision needed` questions, each with its proposal ID (or `none`).
+   5. The approval reminder: review `DRAFT` proposals, flip desired on-site proposals to `- **Status:** APPROVED` before `growth-execute`, and act on approved `off-site` and `tracker-task` proposals, then set `OWNER_DONE` and `Published:` to the finish date. Never ask an owner question before the index is shown.
 3. **Due reminder (read-only).** At the end, list proposals that are due for measurement. A proposal is due when it is `PUBLISHED` or `OWNER_DONE` and `today >= Published: + Measure After`, or when its `## Measurement` has `Next Check:` on or before today. Reply `N proposals due for measurement: <ids>. Run /growth-measure.` (or `0 proposals due for measurement.`). Never measure or change a proposal.

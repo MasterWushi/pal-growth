@@ -27,7 +27,7 @@ Compare live production results against each shipped proposal's `Forecast` and `
 
 ## Step 2: Production Check (Read-Only)
 
-Run this for every on-site proposal (never `off-site`) that is about to move from `SHIPPED_TEST` to `PUBLISHED`, and for every `PUBLISHED` proposal whose `## Measurement` has no `Production Check:` line.
+Run this for every on-site proposal (never `off-site` or `tracker-task`) that is about to move from `SHIPPED_TEST` to `PUBLISHED`, and for every `PUBLISHED` proposal whose `## Measurement` has no `Production Check:` line.
 
 1. Fetch each live production URL read-only with a web fetch tool or `curl -sL`. Never run `pal_push`, `palsync push`, or any sync command; this check must not change production.
 2. Extract the rendered `title`, meta description, canonical URL, and `H1`.
@@ -38,7 +38,7 @@ Run this for every on-site proposal (never `off-site`) that is about to move fro
 
 ## Step 3: Due Check
 
-1. For each `PUBLISHED` or `OWNER_DONE` proposal, compute its due date as `Published:` (for `off-site`, the date the owner finished) + `Measure After` (default **28 days**, owner-adjustable assumption).
+1. For each `PUBLISHED` or `OWNER_DONE` proposal, compute its due date as `Published:` (for `off-site` and `tracker-task`, the date finished) + `Measure After` (default **28 days**, owner-adjustable assumption).
 2. A proposal is **due** when `today >= due date`.
 3. List all not-due proposals with their due dates and skip them. If none are due, regenerate `proposals/README.md` when Step 1 or 2 changed a status (Step 7 item 6), report the not-due schedule, and stop.
 

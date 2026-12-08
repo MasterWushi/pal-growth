@@ -18,7 +18,7 @@ flowchart LR
     DIR(["seo-direction<br/>refresh STRATEGY.md<br/>requalify after profile change"]) --> PROP(["growth-propose<br/>DRAFT proposals"])
     PROP --> TRI{{"Owner triage"}}
     TRI -->|"on-site: APPROVED"| EXE(["growth-execute<br/>SHIPPED_TEST"])
-    TRI -->|"off-site: APPROVED"| OWN{{"Owner does Owner steps<br/>OWNER_DONE"}}
+    TRI -->|"off-site / tracker-task: APPROVED"| OWN{{"Owner/team does Owner steps<br/>OWNER_DONE"}}
     TRI -->|"reject: REJECTED"| REJ{{"Terminal: no execute,<br/>no measure"}}
     EXE --> PUB{{"Owner publishes<br/>in PalBuilder"}}
     PUB -->|"production check match"| MEA(["growth-measure<br/>after Measure After"])
@@ -33,8 +33,8 @@ Each skill writes only in its own lane. Only `growth-execute` edits site code, a
 | Skill | Writes |
 | --- | --- |
 | `growth-init` | `.palsync/growth-init.md`, `.palsync/growth-profile.json`, `.palsync/seo-context.md` |
-| `seo-direction` | `STRATEGY.md`, `.palsync/growth-keywords.json`, `.palsync/growth-data/` |
-| `growth-propose` | `proposals/NNN-<slug>.md`, `proposals/README.md` |
+| `seo-direction` | `STRATEGY.md`, `.palsync/growth-keywords.json`, `.palsync/growth-data/`, `Stale:` flags in open proposals |
+| `growth-propose` | `proposals/NNN-<slug>.md`, `proposals/README.md`, `.palsync/growth-ignored-findings.json` (and `Decision Log` on `delete NNN`) |
 | `growth-execute` | `Scoped Files`; `.palsync/growth-runs/`; proposal status, receipt, `proposals/README.md` |
 | `growth-measure` | `## Measurement`, `## Tested Learnings`, `Calibration` rows, revert proposal, `proposals/README.md` |
 | `growth-export` | `.palsync/growth-data/exports/issues-<date>.xlsx` (tracker import sheet) |
@@ -49,11 +49,11 @@ Each skill writes only in its own lane. Only `growth-execute` edits site code, a
 2. **6 cherry-picked `coreyhaines31/marketingskills` skills** (via `npx skills add`): `product-marketing`, `cro`, `copywriting`, `copy-editing`, `competitor-profiling`, `competitors`. `ab-testing` and `conversion-tracking` are intentionally excluded.
 3. **6 custom `pal-growth` skills**, copied to `.agents/skills/<name>` with `.claude/skills/<name>` symlinks:
    - `growth-init` — first-run onboarding (`/growth-init`) that resumes after a stop and ends at the proposal index. Never runs `growth-execute`.
-   - `seo-direction` — writes `STRATEGY.md` from the matching `PLAYBOOKS.md` section, AuditHelm telemetry, keyword research, SERP/AI checks, and 80/20 tiers, scoring Business Relevance (`<60/100` -> `Do-Not-Chase`).
-   - `growth-propose` — read-only Stage 1 discovery that writes atomic, scored, forecast-backed `DRAFT` proposals; `site-wide` and `audithelm` scopes seed proposals from `audithelm_triage` findings and never call `audithelm_update_finding`.
-   - `growth-execute` — Stage 2 runner for on-site `APPROVED` proposals: dependencies must be done, `Scoped Files` are backed up to `.palsync/growth-runs/NNN-before/`, Lighthouse baseline recorded, test-instance push with `pal_push`, 3 attempts per gate, receipt recorded (`SHIPPED_TEST`).
+   - `seo-direction` — writes `STRATEGY.md` from the matching `PLAYBOOKS.md` section, AuditHelm telemetry, keyword research, SERP/AI checks, and 80/20 tiers, scoring Business Relevance (`<60/100` -> `Do-Not-Chase`), and flags touched open `DRAFT`/`APPROVED` proposals with `- **Stale:**` when strategy changes.
+   - `growth-propose` — read-only Stage 1 discovery that writes atomic, scored, forecast-backed `DRAFT` proposals (with `Strategy Date`); `site-wide` and `audithelm` scopes check `.palsync/growth-ignored-findings.json` (90-day recheck) and live pages before keeping `audithelm_triage` findings, never call `audithelm_update_finding`, support safe `delete NNN`, and report `Stale:` proposals.
+   - `growth-execute` — Stage 2 runner for on-site `APPROVED` proposals (skips `off-site`/`tracker-task` and stops on `Stale:`): dependencies must be done, `Scoped Files` are backed up to `.palsync/growth-runs/NNN-before/`, Lighthouse baseline recorded, test-instance push with `pal_push`, 3 attempts per gate, receipt recorded (`SHIPPED_TEST`).
    - `growth-measure` — measures `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` proposals after `Measure After` (default `28 days`), verifies the live production title, meta description, canonical, and `H1` against `NNN-protected.json`, computes the verdict on the proposal `Goal Metric`, assigns a verdict, writes `## Tested Learnings` only from confirmed wins or losses, and writes a DRAFT revert proposal (`Reverts:`) on a `loss`.
-   - `growth-export` — read-only `/growth-export` that writes `DRAFT` proposals without a `Project Tracker ID` to an `.xlsx` in the tracker import format (`Issues` sheet). Asks for `Phase` and `Module` on every run, builds `Story` from `## Summary` (or plain `## Problem & Evidence` when `no Summary`), builds `Implementation` from `## Proposed Change` + `## Builder Notes`, maps `Type` (Bug, Feature, Improvement, Suggestion) and `Estimate` (Effort 1-5 = 10-60 min), and needs `python3` with `openpyxl` in a temporary venv.
+   - `growth-export` — read-only `/growth-export` that writes `DRAFT` proposals without a `Project Tracker ID` to an `.xlsx` in the tracker import format (`Issues` sheet). Asks for `Phase` and `Module` on every run, builds `Story` from `## Summary` (or plain `## Problem & Evidence` when `no Summary`), builds `Implementation` from `## Proposed Change` + `## Builder Notes` (or `Owner steps` for `off-site`/`tracker-task`), maps `Type` (Bug, Feature, Improvement, Suggestion, or `Tracker Type` for `tracker-task`) and `Estimate` (Effort 1-5 = 10-60 min), and needs `python3` with `openpyxl` in a temporary venv.
 4. **5 workspace templates** in `.agents/growth-templates/`:
    - `CLAUDE.growth.md` — managed `<!-- pal-growth:start -->` ... `<!-- pal-growth:end -->` rules block.
    - `STRATEGY.template.md` — tiers, `Keyword Universe`, `Do-Not-Chase`, competitor gaps, backlog, `Decision Log`, `Off-Site & AI Visibility`.
@@ -166,16 +166,16 @@ flowchart TD
 
 - **One problem, one decision:** each `proposals/NNN-<slug>.md` holds one root cause and one change you can approve or reject alone. One proposal can touch many pages when one root cause causes the problem on all of them.
 - **Plain-language proposals & `proposals/README.md`:** `## Summary`, `## Problem & Evidence`, and `## Proposed Change` use short plain sentences with explained terms and units; tool names, file paths, IDs, and Pass A/B/C details live in `## Builder Notes`. `growth-propose`, `growth-execute`, and `growth-measure` regenerate `proposals/README.md` (`ID`, `Title`, `Status`, `Type`, `Goal Metric`, `Score`, `Depends on`, `Link`) after each status change.
-- **Proposal types (`Type:`):** `template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page`, `tech-seo`, `cro-update` (one conversion change), and `off-site` (owner actions outside the site; `growth-execute` never runs it).
-- **AuditHelm findings (`site-wide` and `audithelm` scopes):** reads `audithelm_triage` and `audithelm_requirements`, saves raw JSON to `.palsync/growth-data/<YYYY-MM-DD>/`, and writes one proposal per current, non-`information`, not-`Do-Not-Chase` finding with no duplicate `- **AuditHelm Finding:** <id>`. It maps category to `Type`, sets Impact `5`/`4`/`3` by priority and Confidence `5`, and turns `gsc-*` / `search-traffic-drop` findings into "investigate in seo-direction". It never calls `audithelm_update_finding`.
+- **Proposal types (`Type:`):** `template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page`, `tech-seo`, `cro-update` (one conversion change), `off-site` (owner actions outside the site; `growth-execute` never runs it), and `tracker-task` (team work outside the site such as CRM or process changes; uses `Tracker Type` and `Owner steps:`; `growth-execute` never runs it).
+- **AuditHelm findings (`site-wide` and `audithelm` scopes):** reads `audithelm_triage` and `audithelm_requirements`, saves raw JSON to `.palsync/growth-data/<YYYY-MM-DD>/`, checks `.palsync/growth-ignored-findings.json` (re-checks after 90 days) and live pages before keeping a finding (recording disproved findings in `.palsync/growth-ignored-findings.json`), and writes one proposal per current, non-`information`, not-`Do-Not-Chase` finding with no duplicate `- **AuditHelm Finding:** <id>`. It maps category to `Type`, sets Impact `5`/`4`/`3` by priority and Confidence `5`, and turns `gsc-*` / `search-traffic-drop` findings into "investigate in seo-direction". It never calls `audithelm_update_finding`.
 - **`new-page` blueprints (`BLUEPRINTS.md`):** `landing-service`, `comparison`, `guide-aeo`, `alternatives`, `integration`, `use-case`, `pricing`, plus the 5-step Mechanical Wiring Checklist; `comparison` and `alternatives` need a `<90`-day competitor dossier.
-- **Scores & forecasts:** every proposal records `Score = Impact × Confidence ÷ Effort`, `Success Metric`, `Forecast`, `Baseline`, `Measure After` (default `28 days`, owner-adjustable), and blank `Published:`.
-- **Dependencies & `REJECTED`:** open proposals are checked for overlaps and linked with `Depends on:`. `REJECTED` is closed; re-proposing needs new evidence and `Supersedes:`. `growth-execute` stops unless every dependency is `SHIPPED_TEST`, `PUBLISHED`, `MEASURED`, or `OWNER_DONE`.
+- **Scores & forecasts:** every proposal records `Score = Impact × Confidence ÷ Effort`, `Success Metric`, `Forecast`, `Baseline`, `Measure After` (default `28 days`, owner-adjustable), `Strategy Date`, and blank `Published:`.
+- **Dependencies, `REJECTED` & safe delete:** open proposals are checked for overlaps and linked with `Depends on:`. Prefer `REJECTED` (with `Rejected Reason` starting with `false positive:`, `duplicate of NNN:`, or `out of scope:`) over deleting files. Re-proposing a rejected idea needs new evidence and `Supersedes:`. Delete files only via `growth-propose delete NNN` (refuses `SHIPPED_TEST` or later, cleans all references, logs to `Decision Log`, never reuses `NNN`). `growth-execute` stops unless every dependency is `SHIPPED_TEST`, `PUBLISHED`, `MEASURED`, or `OWNER_DONE`, and stops on any `Stale:` line.
 - **Backup, baseline & retries:** `growth-execute` copies existing `Scoped Files` to `.palsync/growth-runs/NNN-before/` and saves Lighthouse scores before Pass A. Any category more than **5 points** below baseline fails gate 5. Each gate allows **3** attempts; on the 3rd failure it restores the backup, deletes new files, undoes `new-page` wiring, re-pushes, keeps `APPROVED`, and writes `Result: FAILED at gate N`.
 - **Learning loop:** `growth-measure` appends one `Calibration` row per measured `Type` to `STRATEGY.md -> Decision Log`. The next `growth-propose` run reads it plus `## Tested Learnings`: a `Type` with `Y >= 3` and `X/Y < 50%` lowers `Confidence` by 1 (minimum 1), and a measured `loss` for the same change and page type is not re-proposed without new evidence.
 - **Profile change:** `STRATEGY.md` records `Profile confirmedAt` from `.palsync/growth-profile.json`. When the profile stamp is newer or missing, `seo-direction` re-scores all clusters, including `do-not-chase` rows (free), logs each move, and switches playbook section if `businessType` changed. `growth-propose` and `growth-execute` stop until the stamp matches.
 - **Due reminder:** `growth-propose`, `seo-direction`, and `growth-init` Step 6 end with `N proposals due for measurement: <ids>. Run /growth-measure.` It never measures.
-- **Status lifecycle:** on-site `DRAFT` -> `APPROVED` -> `SHIPPED_TEST` -> `PUBLISHED` -> `MEASURED`; `off-site` `DRAFT` -> `APPROVED` -> `OWNER_DONE` -> `MEASURED`; `DRAFT` or `APPROVED` -> `REJECTED` (terminal, with `Rejected Reason`). Write only the value on the header line.
+- **Status lifecycle:** on-site `DRAFT` -> `APPROVED` -> `SHIPPED_TEST` -> `PUBLISHED` -> `MEASURED`; `off-site` and `tracker-task` `DRAFT` -> `APPROVED` -> `OWNER_DONE` -> `MEASURED`; `DRAFT` or `APPROVED` -> `REJECTED` (terminal, with `Rejected Reason`). Write only the value on the header line.
 
 ```mermaid
 stateDiagram-v2
@@ -188,7 +188,7 @@ stateDiagram-v2
   SHIPPED_TEST --> PUBLISHED: owner publishes, production check match
   PUBLISHED --> PUBLISHED: inconclusive, Next Check +28 days
   PUBLISHED --> MEASURED: growth-measure verdict
-  APPROVED --> OWNER_DONE: owner does Owner steps (off-site)
+  APPROVED --> OWNER_DONE: owner/team does Owner steps (off-site / tracker-task)
   OWNER_DONE --> OWNER_DONE: inconclusive, Next Check +28 days
   OWNER_DONE --> MEASURED: growth-measure verdict
   MEASURED --> [*]: loss also writes a DRAFT revert proposal
@@ -208,10 +208,10 @@ stateDiagram-v2
 
 ## Recurring Sprint Loop (5 Steps)
 
-1. **Refresh telemetry, keywords & stale context (`seo-direction`):** Refresh any dossier older than 90 days and re-run `seo-direction` against latest AuditHelm telemetry, AI visibility, and SERP checks to update `STRATEGY.md`. It pays only for new seeds, competitors, owner terms, or results older than 90 days, and re-scores all clusters free if the profile stamp is newer or missing. Commit the keyword store.
-2. **Discover & propose (`growth-propose`):** Run scoped read-only audits (`site-wide`, `template:<name>`, `url:<path>`, `new-pages`, or `audithelm`) guided by `PLAYBOOKS.md` and filtered by `STRATEGY.md -> Do-Not-Chase`. It applies the latest `Calibration` row and `## Tested Learnings`, writes scored `DRAFT` proposals, and ends with the due reminder.
-3. **Human triage & approval:** Review `DRAFT` proposals, answer `Owner decision needed:` questions, add guidance under `## Approval Notes`, and set selected proposals to `- **Status:** APPROVED`. For `off-site`, do the `Owner steps:`, then set `OWNER_DONE` and `- **Published:**`.
-4. **Execute & verify on the test instance (`growth-execute`):** Run each eligible `APPROVED` on-site proposal through `SEO -> Copy -> Design` lanes. Push to the **test instance** with `pal_push`, then pass `seoLocal`, `preview` + `impeccable detect`, `seo-verify`, `lighthouse` (5-point regression check), `1440px`/`768px`/`390px` `screenshot`, and `regression`/`completionGate`. The 3rd failure restores the backup and keeps `APPROVED`.
+1. **Refresh telemetry, keywords & stale context (`seo-direction`):** Refresh any dossier older than 90 days and re-run `seo-direction` against latest AuditHelm telemetry, AI visibility, and SERP checks to update `STRATEGY.md`. It pays only for new seeds, competitors, owner terms, or results older than 90 days, re-scores all clusters free if the profile stamp is newer or missing, and flags touched open `DRAFT`/`APPROVED` proposals with `- **Stale:**` when strategy changes. Commit the keyword store.
+2. **Discover & propose (`growth-propose`):** Run scoped read-only audits (`site-wide`, `template:<name>`, `url:<path>`, `new-pages`, or `audithelm`) guided by `PLAYBOOKS.md` and filtered by `STRATEGY.md -> Do-Not-Chase` and `.palsync/growth-ignored-findings.json`. It applies the latest `Calibration` row and `## Tested Learnings`, writes scored `DRAFT` proposals with `Strategy Date`, reports any `Stale:` proposals, and ends with the due reminder.
+3. **Human triage & approval:** Review `DRAFT` proposals, answer `Owner decision needed:` questions, confirm or reject any `Stale:` proposals, add guidance under `## Approval Notes`, and set selected proposals to `- **Status:** APPROVED` (or `- **Status:** REJECTED` with `Rejected Reason`). For `off-site` and `tracker-task`, do the `Owner steps:`, then set `OWNER_DONE` and `- **Published:**`.
+4. **Execute & verify on the test instance (`growth-execute`):** Run each eligible `APPROVED` on-site proposal (with no `Stale:` line) through `SEO -> Copy -> Design` lanes. Push to the **test instance** with `pal_push`, then pass `seoLocal`, `preview` + `impeccable detect`, `seo-verify`, `lighthouse` (5-point regression check), `1440px`/`768px`/`390px` `screenshot`, and `regression`/`completionGate`. The 3rd failure restores the backup and keeps `APPROVED`.
 5. **Publish & measure (`growth-measure`):** Publish verified test changes in PalBuilder. `growth-measure` asks for publish dates, runs the production check, then after `Measure After` (default **28 days**) compares telemetry and confounders against `Forecast`. It sets `MEASURED` with `win` / `neutral` / `loss` / `inconclusive`, logs to `STRATEGY.md -> Decision Log`, writes `## Tested Learnings` **only** from confirmed wins or losses, appends one `Calibration` row per `Type`, and writes a DRAFT revert proposal (`Reverts:`) on a `loss`.
 
 ---
@@ -224,6 +224,7 @@ Never store companion files under `.palsync/cache/` (`palsync` ignores and may d
 | --- | --- | --- |
 | `.palsync/growth-profile.json` | Confirmed business profile (`businessType`, `salesMotion`, `primaryConversion`, `market`). | **Commit** |
 | `.palsync/growth-keywords.json` | Paid keyword results, reused for 90 days. | **Commit** |
+| `.palsync/growth-ignored-findings.json` | Disproved AuditHelm findings (rechecked after 90 days). | **Commit** |
 | `.palsync/growth-init.md` | `growth-init` progress state. | Commit or keep in workspace |
 | `.palsync/seo-context.md` | Site context for the `palsync` `seo-*` skills. | Commit |
 | `.palsync/growth-data/` | Raw AuditHelm JSON saved per date. | **Can be git-ignored** |

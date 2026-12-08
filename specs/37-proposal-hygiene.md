@@ -2,7 +2,7 @@
 
 ```yaml
 id: "37-proposal-hygiene"
-status: "pending"
+status: "passed"
 depends_on:
   - "36-plain-language-proposals"
 estimated_steps: 8

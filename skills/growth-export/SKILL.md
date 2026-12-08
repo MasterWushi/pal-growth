@@ -37,7 +37,7 @@ Write one `.xlsx` file the owner uploads to the project tracker. The tracker cal
 | `Estimate` | Hours from `Effort`. See Estimate map. Numeric. |
 | `Link` | Blank. |
 | `Story` | The problem. Build it from `## Summary` only: start with one "As a business owner I want ..." sentence, then the `## Summary` text. Do not include file paths, internal IDs, or tool names. If an old proposal has no `## Summary`, build `Story` from `## Problem & Evidence`, remove file paths and tool names, and list the proposal id in the report as `no Summary`. Maximum 2000 characters. |
-| `Implementation` | The fix instructions. Build it from `## Proposed Change` plus `## Builder Notes` (Pass A, B, C), `Scoped Files`, and the verification gates. For `off-site`, use `Owner steps`. End with `Source: proposals/NNN-<slug>.md`. Maximum 2000 characters. |
+| `Implementation` | The fix instructions. Build it from `## Proposed Change` plus `## Builder Notes` (Pass A, B, C), `Scoped Files`, and the verification gates. For `off-site` or `tracker-task`, use `Owner steps`. End with `Source: proposals/NNN-<slug>.md`. Maximum 2000 characters. |
 
 ## Type Map
 
@@ -45,6 +45,7 @@ Write one `.xlsx` file the owner uploads to the project tracker. The tracker cal
 - Adding something new (`new-page`): `Feature`.
 - Improving something that exists (`template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `cro-update`, and `tech-seo` with no finding): `Improvement`.
 - `off-site`: `Suggestion`.
+- `tracker-task`: use the proposal's `- **Tracker Type:**` value (must be in the tracker's allowed `Type` list).
 - Never use `Support Ticket`.
 
 ## Estimate Map

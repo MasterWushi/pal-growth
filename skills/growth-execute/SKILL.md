@@ -9,7 +9,7 @@ Execute **one** human-approved on-site proposal (`proposals/NNN-<slug>.md`) usin
 
 ## Hard Rules
 
-- **Approval Gate:** Only execute a proposal whose header line `- **Status:**` holds the value `APPROVED` (see Step 0 for the parse rule). Never execute `off-site` proposals. `REJECTED` is terminal: only `growth-propose` may write a new proposal with `Supersedes:`.
+- **Approval Gate:** Only execute a proposal whose header line `- **Status:**` holds the value `APPROVED` (see Step 0 for the parse rule). Never execute `off-site` or `tracker-task` proposals. `REJECTED` is terminal: only `growth-propose` may write a new proposal with `Supersedes:`.
 - **Dependency Gate:** Continue only when every proposal in `- **Depends on:**` is `SHIPPED_TEST`, `PUBLISHED`, `MEASURED`, or `OWNER_DONE`.
 - **Pre-Change Backup:** Before any edit, back up `Scoped Files` (see Step 1). The backup is the only restore source.
 - **Retry Cap:** Each Step 2 gate allows at most 3 fix-and-recheck attempts. On the 3rd failure, restore the backup and stop with `Result: FAILED at gate <N>`.
@@ -24,7 +24,7 @@ Execute **one** human-approved on-site proposal (`proposals/NNN-<slug>.md`) usin
 
 ---
 
-## Step 0: Approval, Off-Site & Profile Gates (Hard Stop)
+## Step 0: Approval, Stale, Off-Site & Profile Gates (Hard Stop)
 
 1. Read the single target proposal file `proposals/NNN-<slug>.md`.
    - **Read the status value** from the header line that starts with `- **Status:**`:
@@ -34,7 +34,8 @@ Execute **one** human-approved on-site proposal (`proposals/NNN-<slug>.md`) usin
      4. Legacy files: remove a trailing lifecycle note in the form `*( ... )*`.
      5. Trim spaces.
    - **HARD STOP (Status):** Continue only if the result is exactly `APPROVED`. If the `**Status:**` line is missing, or the value is `REJECTED`, `DRAFT`, `SHIPPED_TEST`, `OWNER_DONE`, `PUBLISHED`, `MEASURED`, or anything other than `APPROVED`, **STOP immediately** without editing any files (`PUBLISHED` and `MEASURED` stop like `SHIPPED_TEST`; `REJECTED` is terminal and stays with the owner).
-   - **HARD STOP (`off-site`):** If `- **Type:**` is `off-site`, **STOP immediately** without editing any files and tell the owner that they perform this work outside the site, then set `- **Status:** OWNER_DONE` and `- **Published:** YYYY-MM-DD` (the finish date).
+   - **HARD STOP (`off-site` / `tracker-task`):** If `- **Type:**` is `off-site` or `tracker-task`, **STOP immediately** without editing any files and tell the owner that this work happens outside the site, then set `- **Status:** OWNER_DONE` and `- **Published:** YYYY-MM-DD` (the finish date).
+   - **HARD STOP (`Stale:`):** If the proposal header has a `- **Stale:**` line, **STOP immediately** without editing any files. Show the stale reason and tell the owner to confirm the proposal (remove the `Stale:` line) or reject it (`- **Status:** REJECTED` with `Rejected Reason`).
 2. **Dependency Gate (Hard Stop):** For each id in `- **Depends on:**` (skip `none`), read that proposal's `- **Status:**` value. Continue only when every dependency is `SHIPPED_TEST`, `PUBLISHED`, `MEASURED`, or `OWNER_DONE`. If a dependency is `REJECTED`, **STOP immediately** without editing any files and tell the owner to remove the dependency or re-propose the work. Otherwise **STOP immediately** without editing any files and name the blocking proposal and its status.
 3. **Profile & Playbook Gate:** Read `.palsync/growth-profile.json` and read **only** the matching `## <playbook>` section of `.agents/growth-templates/PLAYBOOKS.md` for context (`b2b-saas`, `local-service`, `ecommerce`, `professional-services`, `publisher`; `other` -> `generic`). Do **not** ask profile questions here; if `.palsync/growth-profile.json` is missing, **STOP immediately** and tell the owner to run `growth-init`. Compare `STRATEGY.md -> Profile confirmedAt` with the profile `confirmedAt`: if the stamp is missing or differs, **STOP immediately** and tell the owner to run `seo-direction` first, because the strategy predates the current profile.
 4. Confirm the proposal's `Target Keyword Cluster` is NOT in `STRATEGY.md -> Do-Not-Chase`.

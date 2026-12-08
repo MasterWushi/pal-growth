@@ -8,16 +8,18 @@ Plain-Language Rules:
 -->
 # Proposal NNN: `<Concise Title>`
 
-<!-- Status field: write only the value. Lifecycle: DRAFT -> APPROVED -> SHIPPED_TEST -> PUBLISHED -> MEASURED (off-site: DRAFT -> APPROVED -> OWNER_DONE -> MEASURED); DRAFT or APPROVED -> REJECTED (terminal, set by the owner with Rejected Reason). For off-site, Published holds the date the owner finished the Owner steps (YYYY-MM-DD). growth-propose sets Supersedes; growth-measure sets Reverts. -->
+<!-- Status field: write only the value. Lifecycle: DRAFT -> APPROVED -> SHIPPED_TEST -> PUBLISHED -> MEASURED (off-site and tracker-task: DRAFT -> APPROVED -> OWNER_DONE -> MEASURED); DRAFT or APPROVED -> REJECTED (terminal, set by the owner with Rejected Reason). For off-site and tracker-task, Published holds the date the owner or team finished the Owner steps (YYYY-MM-DD). growth-propose sets Supersedes and Strategy Date; seo-direction adds Stale when needed; growth-measure sets Reverts. -->
 - **Status:** DRAFT
-- **Rejected Reason:** `<set with REJECTED: why the owner rejected it; otherwise blank>`
+- **Rejected Reason:** `<set with REJECTED: start with "false positive:", "duplicate of NNN:", or "out of scope:" in plain language; otherwise blank>`
 - **Project Tracker ID:** `<TBD or CRM-123>`
 - **AuditHelm Finding:** `<none | findingId (reqId, priority)>`
-- **Type:** `<template-update | tier1-page-optimize | tier2-page-refresh | new-page | tech-seo | cro-update | off-site>`
+- **Type:** `<template-update | tier1-page-optimize | tier2-page-refresh | new-page | tech-seo | cro-update | off-site | tracker-task>`
+- **Tracker Type:** `<tracker-task only: Bug | Feature | Improvement | Suggestion | Task (an allowed tracker type); omit for other types>`
 - **Goal Metric:** `<clicks | conversions | none>` (`none` only when the change moves neither number: it sets Impact 1 and lists the proposal last in the index)
-- **Target URL / Slug:** `<e.g., /services/contract-review or template:service or off-site:g2>`
-- **Scoped Files:** `<e.g., pages/contract-review.html, fragments/hero.html, workflows/web-workflow.js, pal.json, sitemap.xml — or N/A for off-site>`
-- **Owner steps:** `<off-site only: numbered owner actions outside the site; omit for on-site proposals>`
+- **Target URL / Slug:** `<e.g., /services/contract-review or template:service or off-site:g2 or tracker-task:crm-routing>`
+- **Scoped Files:** `<e.g., pages/contract-review.html, fragments/hero.html, workflows/web-workflow.js, pal.json, sitemap.xml — or N/A for off-site / tracker-task>`
+- **Owner steps:** `<off-site and tracker-task only: numbered owner or team actions outside the site; omit for on-site proposals>`
+- **Strategy Date:** `<YYYY-MM-DD from STRATEGY.md -> Last Updated>`
 - **Target Keyword Cluster:** `<one cluster name from STRATEGY.md -> Keyword Universe>` (total volume: `<sum or "no data">`) — **Do-Not-Chase Check:** Verified NOT in `STRATEGY.md -> Do-Not-Chase` (Business Relevance: `<score>/100`)
 - **Required Blueprint:** `<landing-service | comparison | guide-aeo | alternatives | integration | use-case | pricing | N/A (existing template/page)>`
 - **Score:** `<Score = Impact × Confidence ÷ Effort | Impact: <1-5>, Confidence: <1-5>, Effort: <1-5> | Impact basis: GSC: impressions × (site CTR at target position − current CTR) OR playbook priority>`
@@ -50,14 +52,14 @@ Plain-Language Rules:
 
 ## Proposed Change
 
-- **What will change:** `<Plain bullets on what changes on the page or site. For off-site proposals, list numbered owner actions. No file paths, tool names, or Pass A/B/C jargon.>`
+- **What will change:** `<Plain bullets on what changes on the page or site. For off-site and tracker-task proposals, list numbered owner or team actions. No file paths, tool names, or Pass A/B/C jargon.>`
 - **What stays the same / risk:** `<Any page parts kept untouched and any risk to watch after publish.>`
 
 ---
 
 ## Impact & Verification Plan
 
-- **Pages affected:** `<Plain list of pages or page groups affected, or "Not applicable (off-site)".>`
+- **Pages affected:** `<Plain list of pages or page groups affected, or "Not applicable (off-site / tracker-task)".>`
 - **Before going live:** `<All changes are tested on the test site for broken links, SEO rules, speed, and desktop/tablet/mobile layout before any live publish.>`
 
 ---
@@ -99,9 +101,9 @@ Plain-Language Rules:
 
 ## Builder Notes
 
-> **Execution Lane Contract:** `growth-execute` applies on-site changes strictly sequentially (**Pass A -> Pass B -> Pass C**) with the **No-Clobber Rule** (never overwrite Pass A `<h1>`/JSON-LD or Pass B approved headline/CTA copy). `growth-execute` never runs `off-site` proposals.
+> **Execution Lane Contract:** `growth-execute` applies on-site changes strictly sequentially (**Pass A -> Pass B -> Pass C**) with the **No-Clobber Rule** (never overwrite Pass A `<h1>`/JSON-LD or Pass B approved headline/CTA copy). `growth-execute` never runs `off-site` or `tracker-task` proposals.
 
-- **Pass A (SEO/GEO — `seo-fix` / `seo-autofix`):** `<Title tag, meta description, canonical, single <h1>, H2/H3 outline, JSON-LD (FAQPage / Article), 40–60 word GEO answer block, 2–3 contextual internal links, or AI crawler robots.txt fix; N/A for cro-update/off-site>`
+- **Pass A (SEO/GEO — `seo-fix` / `seo-autofix`):** `<Title tag, meta description, canonical, single <h1>, H2/H3 outline, JSON-LD (FAQPage / Article), 40–60 word GEO answer block, 2–3 contextual internal links, or AI crawler robots.txt fix; N/A for cro-update / off-site / tracker-task>`
 - **Pass B (Copy/CRO — `copywriting` / `copy-editing` / `competitors`):** `<Headline, subhead, value props, VoC objections, proof points, form/attribution field, CTA grounded in .agents/product-marketing.md and <90d competitor dossiers>`
 - **Pass C (Design — `impeccable`):** `<layout + steering + polish | normalize + polish | Pass C: none (<reason>); DESIGN.md tokens and PalBuilder c-tags / cpresource; NO /impeccable live or generate>`
 - **Tool Data, IDs & Paths:**
@@ -131,3 +133,17 @@ Use this only on a measured `loss`.
 1. Write `proposals/NNN-revert-<slug>.md` with the next sequential number and `- **Status:** DRAFT`. Set `- **Reverts:** <id>`, copy the original `- **Goal Metric:**`, keep the same `Type` and `Scoped Files`, set `Baseline` to the current post-change value and `Forecast` to the expected recovery (the return toward the pre-change baseline). Write `## Summary`, `## Problem & Evidence`, and `## Proposed Change` in plain language (restore the earlier version of the page after the measured drop), and put `.palsync/growth-runs/<id>-before/` in `## Builder Notes`.
 2. Before you write it, run `git log --since=<Verification Receipt Executed At> -- <each Scoped File>`. Note in `## Problem & Evidence` if any later change exists (without commit hashes), and list the exact commits in `## Builder Notes` (ignore the commit that shipped `<id>` itself).
 3. If any later commit exists, add `Owner decision needed: confirm the restore will not overwrite later work`. A blind restore would overwrite that work.
+
+---
+
+## Proposal Hygiene Reference (reference for `growth-propose` and `seo-direction`; not part of a proposal)
+
+1. **False-finding list (`.palsync/growth-ignored-findings.json`):** Store entries as `{"findingId", "reqId", "url", "reason", "checkedOn", "evidence"}`, where `evidence` records what the live page showed and `reason` is in plain language.
+   - Before keeping an AuditHelm finding, check `.palsync/growth-ignored-findings.json`: skip matches whose `checkedOn` is `<90` days old as `false positive`. When `checkedOn` is `>=90` days old, re-check the live page (`audithelm_page_facts` or a read-only fetch of the live URL); if still disproved, update `checkedOn` and `evidence` and skip, otherwise remove the entry and proceed.
+   - For any non-listed finding, check the live page before keeping it. If the live page disproves the finding, add an entry and skip it as `false positive`. Never call `audithelm_update_finding`.
+2. **Safe delete (`growth-propose delete NNN`):** Prefer `REJECTED` with a plain-language `Rejected Reason` starting with `false positive:`, `duplicate of NNN:`, or `out of scope:`. Only delete a proposal file via `growth-propose delete NNN`:
+   - Refuse without changes if the proposal status is `SHIPPED_TEST`, `PUBLISHED`, `OWNER_DONE`, or `MEASURED` (`SHIPPED_TEST` or later).
+   - Find every reference to `NNN` across `proposals/*.md` (`Depends on`, `Supersedes`, `Reverts`, and body text) and `STRATEGY.md -> ## 7. Decision Log`, and fix or remove each one (set `Depends on:` to `none` if empty).
+   - If `- **AuditHelm Finding:**` is not `none` and the reason is a false positive, add an entry to `.palsync/growth-ignored-findings.json`.
+   - Delete `proposals/NNN-<slug>.md`, append a `Decision Log` row (`Date | NNN | Deleted: <plain reason> | DELETED`), and regenerate `proposals/README.md`. Never reuse `NNN` (check both `proposals/*.md` and `Decision Log` when choosing the next ID).
+3. **Stale proposals (`seo-direction`):** When `seo-direction` changes a cluster tier, moves a cluster to `Do-Not-Chase`, changes a keyword target URL, or sees `.agents/product-marketing.md` has a newer git date (`git log -1 --format=%cs -- .agents/product-marketing.md`) than the last run's `Last Updated`, scan open `DRAFT` and `APPROVED` proposals touched by the change and add `- **Stale:** <YYYY-MM-DD> <plain reason>` (following Plain-Language Rules) to their headers.

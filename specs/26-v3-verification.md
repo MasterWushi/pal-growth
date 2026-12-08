@@ -57,7 +57,7 @@ done
 for b in alternatives integration use-case pricing; do
   for f in skills/growth-propose/SKILL.md skills/growth-execute/SKILL.md; do grep -qF "$b" "$f" || { echo "$f missing blueprint $b"; exit 1; }; done
 done
-for ty in template-update tier1-page-optimize tier2-page-refresh new-page tech-seo cro-update off-site; do
+for ty in template-update tier1-page-optimize tier2-page-refresh new-page tech-seo cro-update off-site tracker-task; do
   for f in templates/PROPOSAL.template.md skills/growth-propose/SKILL.md; do grep -qF "$ty" "$f" || { echo "$f missing type $ty"; exit 1; }; done
 done
 for st in DRAFT APPROVED REJECTED SHIPPED_TEST PUBLISHED OWNER_DONE MEASURED; do grep -qF "$st" templates/PROPOSAL.template.md || { echo "template missing status $st"; exit 1; }; done
@@ -150,6 +150,18 @@ grep -q "proposals/README.md" skills/growth-execute/SKILL.md || { echo "growth-e
 for f in Status "Depends on" "Scoped Files" "AuditHelm Finding" Supersedes Reverts; do
   grep -qF "**$f:**" templates/PROPOSAL.template.md || { echo "proposal template lacks $f"; exit 1; }
 done
+
+# 10. Proposal hygiene (spec 37)
+for f in templates/PROPOSAL.template.md skills/growth-propose/SKILL.md skills/growth-export/SKILL.md AGENTS.md MASTER_PLAN.md; do
+  grep -qF "tracker-task" "$f" || { echo "$f lacks tracker-task"; exit 1; }
+done
+grep -qF "Tracker Type" skills/growth-export/SKILL.md || { echo "growth-export lacks Tracker Type"; exit 1; }
+grep -qF "growth-ignored-findings.json" skills/growth-propose/SKILL.md || { echo "growth-propose lacks growth-ignored-findings.json"; exit 1; }
+grep -qF "delete NNN" skills/growth-propose/SKILL.md || { echo "growth-propose lacks delete NNN"; exit 1; }
+grep -qF "Stale:" skills/growth-execute/SKILL.md || { echo "growth-execute lacks Stale:"; exit 1; }
+grep -qF "Stale:" skills/seo-direction/SKILL.md || { echo "seo-direction lacks Stale:"; exit 1; }
+grep -qF "Strategy Date" templates/PROPOSAL.template.md || { echo "proposal template lacks Strategy Date"; exit 1; }
+
 echo "SPEC 26 PASSED"
 ```
 
