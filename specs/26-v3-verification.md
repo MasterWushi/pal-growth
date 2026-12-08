@@ -227,11 +227,13 @@ for s in content-strategy link-building directory-submissions free-tools; do
   test -L "$SANDBOX/.claude/skills/$s" || { echo "sandbox missing .claude symlink for $s"; exit 1; }
 done
 for ms in product-marketing cro copywriting copy-editing competitor-profiling competitors content-strategy link-building directory-submissions free-tools; do
-  if grep -riqE 'ab-testing|conversion-tracking|analytics-tracking|\*\*analytics\*\*|google analytics|google tag manager|\bGA4\b|Analytics, by referring domain' "$SANDBOX/.agents/skills/$ms"; then
+  if grep -riqE 'ab-testing|conversion-tracking|analytics-tracking|\*\*analytics\*\*|google analytics|google tag manager|\bGA4\b|Analytics, by referring domain|GeoTracker|llmrefs' "$SANDBOX/.agents/skills/$ms"; then
     echo "sandbox marketingskill $ms retains analytics or ab-testing text"
     exit 1
   fi
 done
+grep -q "competitors/landscape-YYYY-MM-DD.md" skills/growth-init/SKILL.md || { echo "growth-init does not set landscape path"; exit 1; }
+grep -q "PRUNE_ROOTS" bin/install.sh || { echo "install.sh prunes outside selected providers"; exit 1; }
 grep -q "git init" skills/growth-init/SKILL.md || { echo "growth-init lacks git init"; exit 1; }
 grep -q "\.gitignore" skills/growth-init/SKILL.md || { echo "growth-init lacks .gitignore check"; exit 1; }
 grep -q "landscape-YYYY-MM-DD" templates/CLAUDE.growth.md || { echo "managed block lacks landscape-YYYY-MM-DD"; exit 1; }

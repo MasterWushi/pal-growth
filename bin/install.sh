@@ -127,24 +127,37 @@ prune_marketingskill() {
       s/ For running the test, see ab-testing\.//gi;
       s/;\s*use \*\*ab-testing\*\*[^|\n]*//gi;
       s/\s*\(see \*\*(?:ab-testing|conversion-tracking|analytics-tracking|analytics)\*\*\)//gi;
-      s/^[^\n]*(?:ab-testing|conversion-tracking|analytics-tracking|\*\*analytics\*\*|\bGA4\b|Google Analytics|Google Tag Manager|Analytics, by referring domain)[^\n]*\n?//gmi;
+      s/^[^\n]*(?:ab-testing|conversion-tracking|analytics-tracking|\*\*analytics\*\*|\bGA4\b|Google Analytics|Google Tag Manager|Analytics, by referring domain|GeoTracker|llmrefs)[^\n]*\n?//gmi;
     ' "$f" > "$tmp_file"
     mv "$tmp_file" "$f"
   done < <(find "$skill_dir" -type f -name '*.md' -print0)
 
+  # JSON files are eval fixtures; delete any that names a banned tool instead of a partial edit.
   while IFS= read -r -d '' f; do
-    tmp_file="${f}.tmp.$$"
-    perl -0777 -pe '
-      s/\s*Should cross-reference (?:ab-testing|conversion-tracking|analytics-tracking)[^"\n]*//gi;
-      s/,\s*\n\s*"[^"]*\b(?:ab-testing|conversion-tracking|analytics-tracking|GA4|Google Analytics)\b[^"]*"//gi;
-      s/"[^"]*\b(?:ab-testing|conversion-tracking|analytics-tracking|GA4|Google Analytics)\b[^"]*",?\s*\n//gi;
-    ' "$f" > "$tmp_file"
-    mv "$tmp_file" "$f"
+    if grep -qiE 'ab-testing|conversion-tracking|analytics-tracking|GA4|Google Analytics|GeoTracker|llmrefs' "$f"; then
+      rm -f "$f"
+    fi
   done < <(find "$skill_dir" -type f -name '*.json' -print0)
 }
 
 echo "==> Pruning analytics, GA4, ab-testing, and conversion-tracking references from marketingskills..."
-for skill_root in .agents/skills .claude/skills .pi/skills .opencode/skills .gemini/skills .cursor/skills .github/skills; do
+PRUNE_ROOTS=(.agents/skills)
+for p in "${RAW_PROVIDERS[@]}"; do
+  p="${p#"${p%%[![:space:]]*}"}"
+  p="${p%"${p##*[![:space:]]}"}"
+  case "$p" in
+    claude) PRUNE_ROOTS+=(.claude/skills) ;;
+    pi) PRUNE_ROOTS+=(.pi/skills) ;;
+    opencode) PRUNE_ROOTS+=(.opencode/skills) ;;
+    gemini) PRUNE_ROOTS+=(.gemini/skills) ;;
+    cursor) PRUNE_ROOTS+=(.cursor/skills) ;;
+    copilot) PRUNE_ROOTS+=(.github/skills) ;;
+  esac
+done
+for skill in "${MARKETINGSKILLS[@]}"; do
+  [ -f ".agents/skills/$skill/SKILL.md" ] || echo "Warning: marketingskills skill '$skill' was not installed (missing upstream?); skipped." >&2
+done
+for skill_root in "${PRUNE_ROOTS[@]}"; do
   [ -d "$skill_root" ] || continue
   for skill in "${MARKETINGSKILLS[@]}"; do
     if [ -d "$skill_root/$skill" ] && [ ! -L "$skill_root/$skill" ]; then

@@ -54,7 +54,7 @@ State file format (`.palsync/growth-init.md`):
 2. Get the client id with `audithelm_clients`. If more than one client matches, ask the owner which one.
 3. **Search Console check:** call `audithelm_striking_distance` with `{"minImpressions":0,"minPos":0,"maxPos":100}`. Do not use the default bounds. If it returns no rows, stop. Tell the owner the human step: connect Search Console for this client in the AuditHelm UI, then run `/growth-init` again.
 4. **Keyword check:** confirm that `audithelm_keyword_ideas` and `audithelm_keyword_metrics` exist. If one is missing, warn that keyword discovery is limited or keyword rows will be `unvalidated`, and continue. Before Step 4, tell the owner the per-client monthly keyword spend cap (`keywordMetricsMonthlyCapUsd`, default $2).
-5. **Git check:** if the workspace has no `.git`, warn that changes cannot be rolled back and ask the owner once to run `git init` with a first commit (never run them unasked). When `.git` exists, check that `.palsync/growth-data/` and `.palsync/growth-runs/` are in `.gitignore` and that `proposals/` and `STRATEGY.md` are tracked (`git ls-files`), and report the result.
+5. **Git check:** if the workspace has no `.git`, warn that changes cannot be rolled back and ask the owner once to run `git init` with a first commit (never run them unasked). Record `git: offered` or the answer in `.palsync/growth-init.md`, and do not ask again when that record exists. When `.git` exists, check that `.palsync/growth-data/` and `.palsync/growth-runs/` are in `.gitignore` and that `proposals/` and `STRATEGY.md` are tracked (`git ls-files`), and report the result.
 6. Write the Step 0 row in `.palsync/growth-init.md`.
 
 ---
@@ -96,7 +96,7 @@ State file format (`.palsync/growth-init.md`):
 ## Step 3: Competitor Dossiers
 
 1. Load `competitor-profiling` and use `web-research-mcp` for the research.
-2. Write one `.agents/competitors/<slug>.md` for each key competitor in `.agents/product-marketing.md`. Date each dossier and cite a source for each fact.
+2. Write one `.agents/competitors/<slug>.md` for each key competitor in `.agents/product-marketing.md`. Date each dossier and cite a source for each fact. Tell `competitor-profiling` to write its landscape summary to `.agents/competitors/landscape-YYYY-MM-DD.md` (not `competitor-profiles/_summary.md`). If it writes the default path, move the file there and confirm the new path.
 3. Refresh only dossiers that are missing or `>90` days old.
 
 ---
