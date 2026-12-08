@@ -30,7 +30,9 @@ Each page tries to rank for 1 or 2 keywords that real searchers use, that match 
 - A keyword is the target of one page only. This is the main cannibalization prevention rule.
 - The primary keyword goes in the title, `H1`, URL (new pages only; never change a live URL only for a keyword), and the first paragraph. The secondary goes in the title or the meta description and one subheading.
 - Broad, hard keywords go to hub or home pages. Specific, easier keywords get their own pages.
-- Add `## Keyword Map` to `STRATEGY.template.md` (replace or merge into section 4 `Priority Existing Pages`): URL | primary keyword | secondary keyword | intent | page type | volume/mo | KD | current position | status (`create` / `optimize` / `no action`).
+- Add `## Keyword Map` and `## Hubs` to `STRATEGY.template.md` as new sections. Keep sections 1-8 and their headings unchanged (other files and the spec 26 script reference them).
+- One cluster maps to one URL. The primary and secondary keywords of a URL come from its cluster in `## Keyword Universe`.
+- `## Keyword Map` columns: URL | primary keyword | secondary keyword | intent | page type | volume/mo | KD | current position | status (`create` / `optimize` / `no action`).
 - Add `targetUrl` and `role` (`primary` / `secondary` / `subtopic`) to the keyword store record in `Keyword Discovery Reference`.
 - `growth-propose` overlap check: refuse a proposal whose target keyword is the primary or secondary of another URL. A `new-page` needs a keyword with no page in the map.
 - Proposal template: replace `Target Keyword Cluster` text with `Primary Keyword` and `Secondary Keyword` fields (keep `Target Keyword Cluster` for the cluster name).
@@ -56,8 +58,8 @@ Each page tries to rank for 1 or 2 keywords that real searchers use, that match 
 **Detection (`seo-direction` Step 7 and `growth-propose` `cannibalization` scope, spec 41):**
 
 1. Map conflicts: two URLs with the same primary or secondary keyword.
-2. GSC data: use `audithelm_striking_distance` query/page pairs (at most 100 pairs per period; state this limit). Flag a non-brand query where 2 or more URLs each have more than 10% of the query impressions (default) over about 90 days.
-3. Flip: the top URL for the query changes between two periods.
+2. GSC data: `audithelm_striking_distance` gives only the latest 28-day period (no date options; at most 100 query/page pairs; state this limit). Call it with `{"minImpressions":0,"minPos":0,"maxPos":100}`. Flag a non-brand query where 2 or more URLs each have more than 10% of the query impressions (default) in that period.
+3. Flip: save each pull to `.palsync/growth-data/gsc-<period.end>.json`. A flip is a top URL for the query that differs between two saved snapshots. With fewer than 2 snapshots, write `flip: not enough history`.
 
 **Confirm it is harmful before you act:**
 
@@ -81,7 +83,7 @@ Each page tries to rank for 1 or 2 keywords that real searchers use, that match 
 
 ## 5. Hub and cluster plan
 
-- Add `## Hubs` to `STRATEGY.template.md` (or extend section 5): each hub page, its spoke pages, and the links between them.
+- `## Hubs` lists each hub page, its spoke pages, and the links between them.
 - Rules: each spoke links to its hub and the hub links to each spoke. Tier 1 and Tier 2 pages are at most 2 clicks from the home page (crawl depth from `audithelm_crawl_pages` or `audithelm_page_facts` when it has it; otherwise check the menus and links). Use different link text for links to the same page (exact, partial, descriptive).
 
 ## 6. Keyword data fixes (from client sessions)
@@ -113,5 +115,5 @@ grep -qi "winnability" skills/seo-direction/SKILL.md
 grep -qi "not cannibalization" templates/STRATEGY.template.md
 grep -q "3-5 keywords per call" templates/STRATEGY.template.md
 grep -q "unknown_action" templates/STRATEGY.template.md
-! grep -q "batched to the max per call" templates/STRATEGY.template.md
+if grep -q "batched to the max per call" templates/STRATEGY.template.md; then echo "old batch rule still present"; exit 1; fi
 ```

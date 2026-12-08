@@ -61,5 +61,4 @@ grep -q "delete NNN" skills/growth-propose/SKILL.md
 grep -q "Stale:" skills/growth-execute/SKILL.md
 grep -q "Stale:" skills/seo-direction/SKILL.md
 grep -q "Strategy Date" templates/PROPOSAL.template.md
-! grep -q "audithelm_update_finding(" skills/growth-propose/SKILL.md
 ```

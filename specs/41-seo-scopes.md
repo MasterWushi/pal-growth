@@ -20,16 +20,18 @@ Read `specs/COMMON_V4.md` first.
 
 ## Goal
 
-Add four scopes to `growth-propose` that find click and conversion gains. Put each procedure in `## SEO Targeting Reference` (`STRATEGY.template.md`, spec 39). `SKILL.md` gets one line per scope. Each scope calls `audithelm_*` tools directly. When the data is too small, the scope says so and writes no proposal.
+Add four scopes to `growth-propose` that find click and conversion gains. Put each procedure in `## SEO Targeting Reference` (`STRATEGY.template.md`, spec 39). `SKILL.md` gets one line per scope. Each scope calls `audithelm_*` tools directly. Update the scope count text in `growth-propose` Step 2 ("these 5 invocation scopes") to the new total after specs 37, 38, and 41.
+
+**GSC history:** `audithelm_striking_distance` gives only the latest 28-day period and has no date options. Save each pull to `.palsync/growth-data/gsc-<period.end>.json` (spec 39). Comparisons use saved snapshots. When the needed snapshot does not exist, write `skipped: not enough history` and do not propose. When the data is too small, the scope says so and writes no proposal.
 
 ## Scopes
 
 1. **`snippets`** (title and meta description rewrites, positions 1-7; palsync `seo-striking` covers 8-20).
-   - Input: `audithelm_striking_distance` (top 25 queries/pages per period; state the limit).
-   - Default filter: 50 or more impressions in 90 days, position 1-7, click rate below the site's own median for that position band.
+   - Input: `audithelm_striking_distance` with `{"minImpressions":0,"minPos":0,"maxPos":7}` (top 25 queries/pages; state the limit).
+   - Default filter: 20 or more impressions in the 28-day period (about 50 in 90 days), position 1-7, click rate below the site's own median for that position band.
    - Proposal: `tier1-page-optimize` or `tier2-page-refresh` with Pass A only (title and meta), `Goal Metric: clicks`. The title keeps the primary keyword. Note that Google rewrites many titles, so measure clicks, not the title shown.
 2. **`decay`** (pages that lost clicks).
-   - Compare the last 28 days with the 28 days before and with the same period last year when the data has it.
+   - Compare the latest period with the previous saved snapshot (at least 28 days older). Compare with the same period last year only when a snapshot from that time exists. Otherwise skip that comparison.
    - Default flag: a page lost 30% or more clicks and at least 20 clicks.
    - Find the cause before the proposal: rank drop, fewer searches (volume), lower click rate at the same rank (AI answer or new result features), or cannibalization (spec 39).
    - Proposal: `tier2-page-refresh` with a new brief (spec 40), or the cannibalization fix. AuditHelm search-traffic-drop findings go to this scope.
@@ -53,5 +55,6 @@ set -euo pipefail
 for s in snippets decay cannibalization links; do grep -q "\`$s\`" skills/growth-propose/SKILL.md; done
 grep -qi "spam" templates/STRATEGY.template.md
 grep -qi "prospect" templates/STRATEGY.template.md
-grep -qi "little data\|few clicks" skills/growth-propose/SKILL.md
+grep -qiE "little data|few clicks" skills/growth-propose/SKILL.md
+grep -q "not enough history" templates/STRATEGY.template.md
 ```
