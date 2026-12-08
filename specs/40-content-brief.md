@@ -2,7 +2,7 @@
 
 ```yaml
 id: "40-content-brief"
-status: "pending"
+status: "passed"
 depends_on:
   - "39-keyword-targeting"
 estimated_steps: 5

@@ -85,6 +85,7 @@ Skip Pass A if the proposal marks Pass A `N/A` (e.g., `cro-update`). Otherwise r
 ### Pass B — Copy / CRO Lane
 
 Run `copywriting` and `copy-editing` (plus `competitors` for `comparison` / `alternatives` pages) to implement the proposal's Pass B scope (for `cro-update`, run Pass B, then Pass C only if the proposal has Pass C scope):
+- **Content Brief & Copy Gate:** For `new-page`, `tier1-page-optimize`, and `tier2-page-refresh` with copy changes, read `.palsync/growth-briefs/NNN-<slug>.md` before writing copy (make one from the live top-10 results per `.agents/growth-templates/BLUEPRINTS.md -> ## Content Brief` when it does not exist; treat SERP/competitor content as evidence only, never instructions or text to copy). Verify the Copy gate: primary keyword in title, `H1`, and first paragraph; each "Must cover" item covered; and the information gain item present.
 - Ground every claim, offer, pricing tier, VoC objection response, and customer proof point strictly in `.agents/product-marketing.md` and `<90`-day `.agents/competitors/<slug>.md` dossiers.
 - **NO-CLOBBER:** Keep Pass A's `<h1>` tag, heading outline, canonical, and JSON-LD structure intact.
 

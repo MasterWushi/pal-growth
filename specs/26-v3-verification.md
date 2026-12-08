@@ -185,6 +185,18 @@ grep -q "3-5 keywords per call" templates/STRATEGY.template.md || { echo "STRATE
 grep -q "unknown_action" templates/STRATEGY.template.md || { echo "STRATEGY template lacks unknown_action"; exit 1; }
 if grep -q "batched to the max per call" templates/STRATEGY.template.md; then echo "old batch rule still present"; exit 1; fi
 
+# 13. Content brief (spec 40)
+grep -q "^## Content Brief (reference for growth-execute Copy lane)" templates/BLUEPRINTS.md || { echo "BLUEPRINTS lacks Content Brief heading"; exit 1; }
+grep -q "\*\*Information gain:\*\*" templates/BLUEPRINTS.md || { echo "BLUEPRINTS lacks Information gain"; exit 1; }
+grep -q "\*\*Must cover:\*\*" templates/BLUEPRINTS.md || { echo "BLUEPRINTS lacks Must cover"; exit 1; }
+grep -q "\*\*Do not:\*\*" templates/BLUEPRINTS.md || { echo "BLUEPRINTS lacks Do not"; exit 1; }
+grep -q "\.palsync/growth-briefs/" templates/BLUEPRINTS.md || { echo "BLUEPRINTS lacks growth-briefs path"; exit 1; }
+[ "$(grep -c '^> \*\*Content Brief:\*\*' templates/BLUEPRINTS.md)" -eq 7 ] || { echo "not all 7 blueprints point to Content Brief"; exit 1; }
+grep -q "\.palsync/growth-briefs/" skills/growth-execute/SKILL.md || { echo "growth-execute lacks growth-briefs path"; exit 1; }
+grep -q "Brief: required" skills/growth-propose/SKILL.md || { echo "growth-propose lacks Brief: required"; exit 1; }
+grep -q "\.palsync/growth-briefs/" README.md || { echo "README lacks growth-briefs path"; exit 1; }
+grep -q "## Content Brief" MASTER_PLAN.md || { echo "MASTER_PLAN lacks Content Brief"; exit 1; }
+
 echo "SPEC 26 PASSED"
 ```
 
