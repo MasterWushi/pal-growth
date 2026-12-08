@@ -24,6 +24,42 @@ if [ ! -f "$GROWTH_REPO/templates/CLAUDE.growth.md" ]; then
   exit 1
 fi
 
+# Refuse to install beside a palsync that still ships the same-named SEO skills: palsync's
+# launcher overwrites and prunes its bundled skills on relaunch, so the two installs would
+# fight over them. Resolve the palsync package root from its launcher, then fall back to the
+# global npm root.
+PALSYNC_BIN="$(command -v palsync 2>/dev/null || true)"
+PALSYNC_ROOT=""
+if [ -n "$PALSYNC_BIN" ]; then
+  PALSYNC_REAL="$PALSYNC_BIN"
+  while [ -L "$PALSYNC_REAL" ]; do
+    PALSYNC_LINK_DIR="$(cd -P "$(dirname "$PALSYNC_REAL")" && pwd)"
+    PALSYNC_REAL="$(readlink "$PALSYNC_REAL")"
+    [[ "$PALSYNC_REAL" != /* ]] && PALSYNC_REAL="$PALSYNC_LINK_DIR/$PALSYNC_REAL"
+  done
+  PALSYNC_ROOT="$(cd -P "$(dirname "$PALSYNC_REAL")/.." && pwd)"
+fi
+if [ "${PAL_GROWTH_SKIP_PALSYNC_CHECK:-}" != "1" ]; then
+  if [ -z "$PALSYNC_ROOT" ] || [ ! -d "$PALSYNC_ROOT/bundled-context/skills/seo-fix" ]; then
+    NPM_GLOBAL_ROOT="$(npm root -g 2>/dev/null || true)"
+    if [ -n "$NPM_GLOBAL_ROOT" ] && [ -d "$NPM_GLOBAL_ROOT/palsync/bundled-context/skills/seo-fix" ]; then
+      PALSYNC_ROOT="$NPM_GLOBAL_ROOT/palsync"
+    fi
+  fi
+  if [ -n "$PALSYNC_ROOT" ] && [ -d "$PALSYNC_ROOT/bundled-context/skills/seo-fix" ]; then
+    echo "Error: palsync still ships the SEO skills; update palsync to a build without them before installing pal-growth." >&2
+    echo "Set PAL_GROWTH_SKIP_PALSYNC_CHECK=1 to install anyway (skills with the same names will collide)." >&2
+    exit 1
+  fi
+fi
+
+# The MCP configs point at this checkout, so it must stay installed and carry its runtime
+# dependencies. A fresh clone has no node_modules: install them here, once.
+if [ ! -d "$GROWTH_REPO/node_modules" ]; then
+  echo "==> Installing pal-growth dependencies (npm install --omit=dev)..."
+  ( cd "$GROWTH_REPO" && npm install --omit=dev --no-audit --no-fund )
+fi
+
 echo "==> Installing pal-growth from: $GROWTH_REPO"
 echo "==> Providers: $PROVIDERS"
 
@@ -213,9 +249,28 @@ register_json_mcp() {
     const path = require("path");
     const file = process.env.PAL_GROWTH_MCP_FILE;
     const workspace = process.env.PAL_GROWTH_MCP_WORKSPACE;
+    // Missing file = fresh config. Any other read or parse failure is fatal: treating a broken
+    // config as empty would erase every server in it.
+    let text = "";
+    try { text = fs.readFileSync(file, "utf8"); }
+    catch (e) {
+      if (e.code !== "ENOENT") {
+        process.stderr.write("Error: cannot read " + file + ": " + e.message + "\n");
+        process.exit(1);
+      }
+    }
     let existing = {};
-    try { existing = JSON.parse(fs.readFileSync(file, "utf8")); } catch (e) { /* missing or unreadable */ }
-    if (!existing || typeof existing !== "object" || Array.isArray(existing)) existing = {};
+    if (text.trim() !== "") {
+      try { existing = JSON.parse(text); }
+      catch (e) {
+        process.stderr.write("Error: " + file + " is not valid JSON (" + e.message + "); refusing to overwrite it.\n");
+        process.exit(1);
+      }
+    }
+    if (!existing || typeof existing !== "object" || Array.isArray(existing)) {
+      process.stderr.write("Error: " + file + " does not contain a JSON object; refusing to overwrite it.\n");
+      process.exit(1);
+    }
     const servers = existing.mcpServers && typeof existing.mcpServers === "object" && !Array.isArray(existing.mcpServers) ? existing.mcpServers : {};
     const merged = Object.assign({}, existing, {
       mcpServers: Object.assign({}, servers, {
@@ -227,7 +282,9 @@ register_json_mcp() {
       })
     });
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(merged, null, 2) + "\n");
+    const tmp = file + ".tmp." + process.pid;
+    fs.writeFileSync(tmp, JSON.stringify(merged, null, 2) + "\n");
+    fs.renameSync(tmp, file);
   '
 }
 
@@ -247,7 +304,8 @@ register_toml_mcp() {
     const tq = s => "\"" + String(s).replace(/\\/g, "\\\\").replace(/"/g, "\\\"") + "\"";
     let text = "";
     try { text = fs.readFileSync(file, "utf8"); } catch (e) { /* missing */ }
-    const isPalGrowthHeader = line => /^\s*\[mcp_servers\.pal-growth(?:\.[^\]]*)?\]\s*(?:#.*)?$/.test(line);
+    // TOML allows both [mcp_servers.pal-growth] and the quoted [mcp_servers."pal-growth"].
+    const isPalGrowthHeader = line => /^\s*\[mcp_servers\.(?:"pal-growth"|pal-growth)(?:\.[^\]]*)?\]\s*(?:#.*)?$/.test(line);
     const lines = text.split(/\r?\n/);
     const kept = [];
     for (let i = 0; i < lines.length; i++) {
@@ -266,7 +324,9 @@ register_toml_mcp() {
       "env = { PAL_GROWTH_WORKSPACE = " + tq(workspace) + ", PALSYNC_WORKSPACE = " + tq(workspace) + " }"
     ];
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, kept.join("\n").replace(/\s*$/, "") + "\n" + table.join("\n") + "\n");
+    const tmp = file + ".tmp." + process.pid;
+    fs.writeFileSync(tmp, kept.join("\n").replace(/\s*$/, "") + "\n" + table.join("\n") + "\n");
+    fs.renameSync(tmp, file);
   '
 }
 
