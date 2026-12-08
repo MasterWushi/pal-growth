@@ -12,7 +12,7 @@ const USAGE = [
     "  pal-growth seo drift   --snapshot|--diff [--baseline <file>] [--json] [--dir <ws>]",
     "                      Write or compare the SEO baseline (default " + DEFAULT_BASELINE + ")",
     "  pal-growth seo agentic [--json] [--dir <ws>]                     robots.txt AI crawlers, llms.txt, 404 / catch-all routing",
-    "  pal-growth seo audit   [--keep-lock] [--no-lighthouse] [--json] [--dir <ws>]  Rendered-page audit of the last push + advisory Lighthouse (same as seo-audit)",
+    "  pal-growth seo audit   [--release-lock] [--no-lighthouse] [--json] [--dir <ws>]  Rendered-page audit of the last push + advisory Lighthouse (same as seo-audit)",
     "",
     "Exit code: 1 when a check reports an error, or when drift --diff finds changes; 2 on bad usage."
 ].join("\n");
@@ -37,7 +37,7 @@ function parse(argv) {
 
 async function run(argv) {
     const check = argv[0] && !argv[0].startsWith("-") ? argv[0] : "";
-    if (check === "audit") return require("./seoAuditCommand").run("seo-audit", argv.slice(1));
+    if (check === "audit") return require("./seoAuditCommand").run(argv.slice(1));
     let opts;
     try { opts = parse(argv.slice(check ? 1 : 0)); } catch (e) { process.stderr.write(e.message + "\n\n" + USAGE + "\n"); return 2; }
     if (opts.help || !CHECKS.includes(check)) {

@@ -9,18 +9,23 @@ const { SEO_TOOLS } = require("../mcp/seoTools");
 
 const USAGE = [
     "Usage:",
-    "  pal-growth seo-audit [--keep-lock] [--no-lighthouse] [--json] [--dir <ws>]",
+    "  pal-growth seo-audit [--release-lock] [--no-lighthouse] [--json] [--dir <ws>]",
     "                                                               On-page SEO audit of a WEB pal's rendered page (+ advisory Lighthouse)",
     "",
+    "The shared Webstart lock stays held by default: palsync's MCP server for the same user may",
+    "hold it too, and releasing it would leave palsync's cached grant stale. --release-lock",
+    "releases it explicitly (only safe when no palsync MCP session is running).",
     "Lighthouse is advisory: its warnings never change the exit code.",
     "Exit code: 0 when the audit ran with no SEO errors, 1 otherwise; 2 on bad usage."
 ].join("\n");
 
 function parseFlags(argv) {
-    const flags = { keepLock: false, dir: undefined, help: false, json: false, lighthouse: true };
+    const flags = { releaseLock: false, dir: undefined, help: false, json: false, lighthouse: true };
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
-        if (a === "--keep-lock") flags.keepLock = true;
+        // --keep-lock is accepted as a compatibility no-op: keeping the lock is the default.
+        if (a === "--keep-lock") flags.releaseLock = false;
+        else if (a === "--release-lock") flags.releaseLock = true;
         else if (a === "--no-lighthouse") flags.lighthouse = false;
         else if (a === "--json") flags.json = true;
         else if (a === "--help" || a === "-h") flags.help = true;
@@ -31,7 +36,13 @@ function parseFlags(argv) {
     return flags;
 }
 
-// Best-effort lock release after a one-shot command (no live session remains to hold it).
+// The one-shot command leaves the shared Webstart lock held by default: palsync's MCP server for
+// the same user may hold it too, and a release here would leave palsync's cached grant stale.
+// --release-lock releases explicitly, only safe when no palsync MCP session is running.
+function shouldRelease(flags, ctx) {
+    return !!(flags && flags.releaseLock === true && ctx && ctx.session && ctx.session.lockInfo);
+}
+
 async function releaseLock(ctx) {
     try { await lock.releaseByGuid(ctx.session, ctx.record.palGuid); } catch (e) { /* own next session reclaims */ }
 }
@@ -70,8 +81,8 @@ async function run(argv) {
         const { message, ...fields } = res;
         console.log(JSON.stringify(fields, null, 2));
     } else console.log(res.message);
-    if (!flags.keepLock && ctx.session.lockInfo) await releaseLock(ctx);
+    if (shouldRelease(flags, ctx)) await releaseLock(ctx);
     return res.audited && res.errors === 0 ? 0 : 1;
 }
 
-module.exports = { run, parseFlags, USAGE };
+module.exports = { run, parseFlags, shouldRelease, USAGE };
