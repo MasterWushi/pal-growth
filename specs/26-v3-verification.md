@@ -104,9 +104,28 @@ m = json.load(open("specs/manifest.json"))
 ids = [s["id"] for s in m["specs"]]
 for i in [f"{n}-" for n in range(16, 28)]:
     assert any(x.startswith(i) for x in ids), f"spec {i} missing"
-bad = [s["id"] for s in m["specs"] if s["id"] not in ("26-v3-verification", "27-first-party-analytics") and s["status"] != "passed"]
+status = {s["id"]: s["status"] for s in m["specs"]}
+bad = [sid for sid, st in status.items() if st not in ("passed", "pending")]
 assert not bad, bad
+# Pending specs are allowed only as a contiguous tail of the active chain.
+seen_pending = False
+for sid in m["execution_order"]:
+    if status[sid] == "passed":
+        assert not seen_pending, f"spec {sid} passed after a pending spec"
+    else:
+        assert status[sid] == "pending", f"spec {sid} is {status[sid]}"
+        seen_pending = True
 PY
+
+# 8. North Star goal (spec 35)
+grep -qF "Goal Metric" templates/PROPOSAL.template.md || { echo "proposal template lacks Goal Metric"; exit 1; }
+grep -qF "Goal Metric" skills/growth-propose/SKILL.md || { echo "growth-propose lacks Goal Metric"; exit 1; }
+grep -qF "Goal Metric" skills/growth-measure/SKILL.md || { echo "growth-measure lacks Goal Metric"; exit 1; }
+grep -qF "## North Star" templates/STRATEGY.template.md || { echo "STRATEGY template lacks North Star"; exit 1; }
+grep -qiF "north star" MASTER_PLAN.md || { echo "MASTER_PLAN lacks North Star"; exit 1; }
+grep -qiF "search leads" skills/growth-measure/SKILL.md || { echo "growth-measure lacks search leads"; exit 1; }
+grep -qiF "clicks" templates/CLAUDE.growth.md || { echo "managed block lacks clicks goal"; exit 1; }
+[ "$(wc -w < templates/CLAUDE.growth.md)" -le 450 ] || { echo "managed block over 450 words"; exit 1; }
 echo "SPEC 26 PASSED"
 ```
 

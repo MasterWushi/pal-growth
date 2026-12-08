@@ -42,6 +42,7 @@ Gather available ground-truth telemetry from AuditHelm MCP tools (the Bulk data 
    - Tracked AI Overview citations & LLM mentions -> `Off-Site & AI Visibility` with snapshot date and `"citations drift; compare over time"`.
    - Maps pack & GBP info/reviews -> **only for `local-service`**. Mine GBP review phrases into `### Customer Language` (exact quotes, source, date); for other types, record owner-supplied quotes / sales-call notes (or `no data`).
 4. **AI crawler access:** Check `robots.txt` (via `pal_fetch` or the crawl) for blocks on AI crawlers and record the result in `Off-Site & AI Visibility`.
+5. **North Star baseline:** Sum the GSC clicks AuditHelm returns for the current 28-day period and note the row counts (the 25/25/100 caps apply). Ask the owner **once** for the search-lead count of the last 28 days: leads whose "How did you hear about us?" answer is a search source (Google, search, AI assistant). Write one row to `STRATEGY.md -> ## North Star` with period, GSC clicks, search leads, conversion rate (`search leads ÷ GSC clicks`), source, and date, and set or keep the `Target:` line. When the owner gives no count, write `no data: conversions (owner did not report search leads)`; never estimate. When the first-party analytics source is configured, it replaces the owner count.
 
 ---
 
@@ -123,6 +124,7 @@ Apply the **Weak-SERP Proxy** (forums/Q&A, thin directories, outdated `>2y` post
 
 1. Finalize `STRATEGY.draft.md` (add header metadata and `## 7. Decision Log`, verify all 8 sections/tables against `.agents/growth-templates/STRATEGY.template.md`), then rename `STRATEGY.draft.md` to `STRATEGY.md`:
    - Header (`Last Updated`, `Profile confirmedAt` from `.palsync/growth-profile.json`, `Business Type`, `Primary Conversion Goal`, `Telemetry Sources`, `GSC Row Counts`)
+   - `## North Star` (baseline table and target line, filled in Step 2)
    - `1. Site Template Map & 80/20 Tiers` + `Keyword Universe` (with `Stage` and 4-part `Relevance`) + `Cluster Summary` (with winnability notes and BOFU low/`no data` `Action` notes)
    - `2. Do-Not-Chase`
    - `3. Competitor Landscape & Exploitable Gaps` + `### Customer Language`

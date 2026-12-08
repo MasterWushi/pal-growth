@@ -11,6 +11,20 @@
 
 ---
 
+## North Star
+
+All work must raise search clicks or conversions from those clicks.
+
+- **Target:** `<e.g., 1,200 GSC clicks and 40 search leads per 28 days by YYYY-MM-DD>`
+
+| Period | GSC Clicks | Search Leads | Conversion Rate | Source | Date |
+| --- | --- | --- | --- | --- | --- |
+| `<YYYY-MM-DD to YYYY-MM-DD>` | `<clicks>` / `no data` | `<owner-reported search leads>` / `no data: conversions (owner did not report search leads)` | `<search leads ÷ GSC clicks>` / `no data` | `audithelm_striking_distance` + owner | YYYY-MM-DD |
+
+> **Fill rule:** `seo-direction` fills this table on each run and asks the owner once for the search-lead count of the last 28 days. `growth-measure` adds one row per measured run. Search leads are owner-reported leads whose "How did you hear about us?" answer is a search source (Google, search, AI assistant). Never estimate conversions. When the first-party analytics source is configured, it replaces the owner count.
+
+---
+
 ## 1. Site Template Map & 80/20 Tiers
 
 Group crawled URLs (`audithelm_crawl_pages`) by PalBuilder template/archetype and assign 80/20 priority tiers. **Tiers come from `PLAYBOOKS.md -> <playbook> -> Tier 1 pages`.**

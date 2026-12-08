@@ -5,6 +5,7 @@ These rules extend `palsync` for SEO, CRO, competitor research, and web design. 
 
 ## Hard rules
 
+- **Goal:** Every proposal must raise search clicks or conversions from those clicks.
 - **Zero-touch `palsync`:** Never edit or fork `palsync` code or bundled skills. Overrides live only in this block. For `palbuilder-frontend` work, ignore `ui-replicate` and `anti-slop.md`; use `impeccable` for design. Filter every `palsync` `seo-*` skill query and URL through `STRATEGY.md` -> `Do-Not-Chase`.
 - **No sync from bash:** Never run `palsync` `push`, `pull`, `status`, `validate`, `test`, or `pkill`/`kill` from bash. Use `pal_*` MCP tools. Offline helpers (`palsync seo`, `preview`, `lighthouse`, `screenshot`, `regression`) are allowed.
 - **No local rendering:** PalBuilder renders server-side. Verify only on the test instance (`pal_push`, then `preview` / `screenshot` / `lighthouse`), never on production.
@@ -27,5 +28,5 @@ Keep each file within its scope:
 
 Make no growth edit to site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`) without an `APPROVED` proposal in `proposals/NNN-<slug>.md`. Route work through the skills:
 
-`growth-init` (setup) -> `seo-direction` (strategy) -> `growth-propose` (`DRAFT` proposals, read-only on site code) -> owner approves -> `growth-execute` (`SHIPPED_TEST`) -> owner publishes (`PUBLISHED`) -> `growth-measure` (`MEASURED`). `off-site` work ends at `OWNER_DONE`. `REJECTED` is terminal.
+`growth-init` (setup) -> `seo-direction` (strategy) -> `growth-propose` (`DRAFT` proposals, read-only on site code) -> owner approves -> `growth-execute` (`SHIPPED_TEST`) -> owner publishes (`PUBLISHED`) -> `growth-measure` (`MEASURED`). `growth-export` writes a Project Tracker import sheet for `DRAFT` proposals. `off-site` work ends at `OWNER_DONE`. `REJECTED` is terminal.
 <!-- pal-growth:end -->

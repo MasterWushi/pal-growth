@@ -2,6 +2,10 @@
 
 Standalone, zero-touch SEO, CRO, competitor research, and web design workflow overlay for [`contractpal/palsync`](https://github.com/contractpal/palsync) (`v0.30.0` baseline). It installs into any `palsync` (CloudPiston PalBuilder) workspace without modifying or forking `palsync`.
 
+## Goal
+
+All work must raise search **clicks** or **conversions** from those clicks. Until a first-party analytics source is configured, read clicks from AuditHelm GSC and conversions from the search leads the owner reports (self-reported "How did you hear about us?"), then compute conversion rate as search leads ÷ GSC clicks.
+
 ---
 
 ## Flows at a Glance
@@ -48,12 +52,12 @@ Each skill writes only in its own lane. Only `growth-execute` edits site code, a
    - `seo-direction` — writes `STRATEGY.md` from the matching `PLAYBOOKS.md` section, AuditHelm telemetry, keyword research, SERP/AI checks, and 80/20 tiers, scoring Business Relevance (`<60/100` -> `Do-Not-Chase`).
    - `growth-propose` — read-only Stage 1 discovery that writes atomic, scored, forecast-backed `DRAFT` proposals; `site-wide` and `audithelm` scopes seed proposals from `audithelm_triage` findings and never call `audithelm_update_finding`.
    - `growth-execute` — Stage 2 runner for on-site `APPROVED` proposals: dependencies must be done, `Scoped Files` are backed up to `.palsync/growth-runs/NNN-before/`, Lighthouse baseline recorded, test-instance push with `pal_push`, 3 attempts per gate, receipt recorded (`SHIPPED_TEST`).
-   - `growth-measure` — measures `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` proposals after `Measure After` (default `28 days`), verifies the live production title, meta description, canonical, and `H1` against `NNN-protected.json`, assigns a verdict, writes `## Tested Learnings` only from confirmed wins or losses, and writes a DRAFT revert proposal (`Reverts:`) on a `loss`.
+   - `growth-measure` — measures `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` proposals after `Measure After` (default `28 days`), verifies the live production title, meta description, canonical, and `H1` against `NNN-protected.json`, computes the verdict on the proposal `Goal Metric`, assigns a verdict, writes `## Tested Learnings` only from confirmed wins or losses, and writes a DRAFT revert proposal (`Reverts:`) on a `loss`.
    - `growth-export` — read-only `/growth-export` that writes `DRAFT` proposals without a `Project Tracker ID` to an `.xlsx` in the tracker import format (`Issues` sheet). Asks for `Phase` and `Module` on every run. Maps `Type` (Bug, Feature, Improvement, Suggestion) and `Estimate` (Effort 1-5 = 10-60 min) and needs `python3` with `openpyxl` in a temporary venv.
 4. **5 workspace templates** in `.agents/growth-templates/`:
    - `CLAUDE.growth.md` — managed `<!-- pal-growth:start -->` ... `<!-- pal-growth:end -->` rules block.
    - `STRATEGY.template.md` — tiers, `Keyword Universe`, `Do-Not-Chase`, competitor gaps, backlog, `Decision Log`, `Off-Site & AI Visibility`.
-   - `PROPOSAL.template.md` — atomic proposal with `Score`, `Success Metric`, `Forecast`, `Baseline`, `Measure After`, `Published`, `Verification Receipt`, `Measurement`.
+   - `PROPOSAL.template.md` — atomic proposal with `Goal Metric`, `Score`, `Success Metric`, `Forecast`, `Baseline`, `Measure After`, `Published`, `Verification Receipt`, `Measurement`.
    - `BLUEPRINTS.md` — 7 `new-page` blueprints (`landing-service`, `comparison`, `guide-aeo`, `alternatives`, `integration`, `use-case`, `pricing`) + 5-step Mechanical Wiring Checklist.
    - `PLAYBOOKS.md` — cited playbooks for `b2b-saas`, `local-service`, `ecommerce`, `professional-services`, `publisher`, and `generic` (`other`).
 5. **`CLAUDE.md` managed block** — idempotently injects the rules without disturbing existing instructions.

@@ -2,7 +2,7 @@
 
 ```yaml
 id: "35-north-star-goal"
-status: "pending"
+status: "passed"
 depends_on:
   - "34-repo-cleanup"
 estimated_steps: 6

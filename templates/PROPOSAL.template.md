@@ -6,13 +6,14 @@
 - **Project Tracker ID:** `<TBD or CRM-123>`
 - **AuditHelm Finding:** `<none | findingId (reqId, priority)>`
 - **Type:** `<template-update | tier1-page-optimize | tier2-page-refresh | new-page | tech-seo | cro-update | off-site>`
+- **Goal Metric:** `<clicks | conversions | none>` (`none` only when the change moves neither number: it sets Impact 1 and lists the proposal last in the index)
 - **Target URL / Slug:** `<e.g., /services/contract-review or template:service or off-site:g2>`
 - **Scoped Files:** `<e.g., pages/contract-review.html, fragments/hero.html, workflows/web-workflow.js, pal.json, sitemap.xml — or N/A for off-site>`
 - **Owner steps:** `<off-site only: numbered owner actions outside the site; omit for on-site proposals>`
 - **Target Keyword Cluster:** `<one cluster name from STRATEGY.md -> Keyword Universe>` (total volume: `<sum or "no data">`) — **Do-Not-Chase Check:** Verified NOT in `STRATEGY.md -> Do-Not-Chase` (Business Relevance: `<score>/100`)
 - **Required Blueprint:** `<landing-service | comparison | guide-aeo | alternatives | integration | use-case | pricing | N/A (existing template/page)>`
 - **Score:** `<Score = Impact × Confidence ÷ Effort | Impact: <1-5>, Confidence: <1-5>, Effort: <1-5> | Impact basis: GSC: impressions × (site CTR at target position − current CTR) OR playbook priority>`
-- **Success Metric:** `<from PLAYBOOKS.md Primary KPIs or leading signals>`
+- **Success Metric:** `<names the Goal Metric and how it is measured, from PLAYBOOKS.md Primary KPIs. A leading signal (rank, impressions, links, AI citations) needs a Leads to: sentence that says how it moves clicks or conversions>`
 - **Forecast:** `<direction and range, or "unknown">`
 - **Baseline:** `<current value and source, or "no data">`
 - **Measure After:** `<28 days after publish (default)>`
