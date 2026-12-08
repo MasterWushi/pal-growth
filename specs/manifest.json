@@ -35,7 +35,15 @@
     "31-audithelm-findings",
     "32-lean-managed-block",
     "33-skill-progressive-disclosure",
-    "34-repo-cleanup"
+    "34-repo-cleanup",
+    "35-north-star-goal",
+    "36-plain-language-proposals",
+    "37-proposal-hygiene",
+    "38-audit-and-import-scopes",
+    "39-keyword-targeting",
+    "40-content-brief",
+    "41-seo-scopes",
+    "42-installs-and-setup"
   ],
   "specs": [
     {
@@ -674,6 +682,196 @@
         "README.md"
       ],
       "sign_of_success": "One MASTER_PLAN symlink, archived specs 01-31 and runbooks, updated paths, and a shorter README; the spec 26 script passes."
+    },
+    {
+      "id": "35-north-star-goal",
+      "file": "specs/35-north-star-goal.md",
+      "title": "North-Star Goal (Clicks and Conversions)",
+      "depends_on": [
+        "34-repo-cleanup"
+      ],
+      "estimated_steps": 6,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/35-north-star-goal.md",
+        "34-repo-cleanup",
+        "MASTER_PLAN.md",
+        "templates/CLAUDE.growth.md",
+        "templates/PROPOSAL.template.md",
+        "templates/STRATEGY.template.md",
+        "templates/PLAYBOOKS.md",
+        "skills/seo-direction/SKILL.md",
+        "skills/growth-propose/SKILL.md",
+        "skills/growth-measure/SKILL.md",
+        "README.md",
+        "specs/26-v3-verification.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "36-plain-language-proposals",
+      "file": "specs/36-plain-language-proposals.md",
+      "title": "Plain-Language Proposals and Tracker Text",
+      "depends_on": [
+        "35-north-star-goal"
+      ],
+      "estimated_steps": 6,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/36-plain-language-proposals.md",
+        "35-north-star-goal",
+        "templates/PROPOSAL.template.md",
+        "skills/growth-propose/SKILL.md",
+        "skills/growth-export/SKILL.md",
+        "skills/growth-execute/SKILL.md",
+        "skills/growth-measure/SKILL.md",
+        "MASTER_PLAN.md",
+        "README.md",
+        "specs/26-v3-verification.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "37-proposal-hygiene",
+      "file": "specs/37-proposal-hygiene.md",
+      "title": "Proposal Hygiene",
+      "depends_on": [
+        "36-plain-language-proposals"
+      ],
+      "estimated_steps": 8,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/37-proposal-hygiene.md",
+        "36-plain-language-proposals",
+        "templates/PROPOSAL.template.md",
+        "skills/growth-propose/SKILL.md",
+        "skills/growth-execute/SKILL.md",
+        "skills/growth-measure/SKILL.md",
+        "skills/growth-export/SKILL.md",
+        "skills/seo-direction/SKILL.md",
+        "templates/CLAUDE.growth.md",
+        "MASTER_PLAN.md",
+        "AGENTS.md",
+        "README.md",
+        "specs/26-v3-verification.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "38-audit-and-import-scopes",
+      "file": "specs/38-audit-and-import-scopes.md",
+      "title": "Audit and Import Scopes",
+      "depends_on": [
+        "37-proposal-hygiene"
+      ],
+      "estimated_steps": 6,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/38-audit-and-import-scopes.md",
+        "37-proposal-hygiene",
+        "skills/growth-propose/SKILL.md",
+        "templates/PROPOSAL.template.md",
+        "MASTER_PLAN.md",
+        "README.md",
+        "specs/26-v3-verification.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "39-keyword-targeting",
+      "file": "specs/39-keyword-targeting.md",
+      "title": "Keyword Targeting",
+      "depends_on": [
+        "38-audit-and-import-scopes"
+      ],
+      "estimated_steps": 10,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/39-keyword-targeting.md",
+        "38-audit-and-import-scopes",
+        "skills/seo-direction/SKILL.md",
+        "templates/STRATEGY.template.md",
+        "skills/growth-propose/SKILL.md",
+        "templates/PROPOSAL.template.md",
+        "MASTER_PLAN.md",
+        "README.md",
+        "specs/26-v3-verification.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "40-content-brief",
+      "file": "specs/40-content-brief.md",
+      "title": "Content Brief",
+      "depends_on": [
+        "39-keyword-targeting"
+      ],
+      "estimated_steps": 5,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/40-content-brief.md",
+        "39-keyword-targeting",
+        "templates/BLUEPRINTS.md",
+        "skills/growth-execute/SKILL.md",
+        "skills/growth-propose/SKILL.md",
+        "MASTER_PLAN.md",
+        "README.md",
+        "specs/26-v3-verification.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "41-seo-scopes",
+      "file": "specs/41-seo-scopes.md",
+      "title": "SEO Scopes",
+      "depends_on": [
+        "40-content-brief"
+      ],
+      "estimated_steps": 7,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/41-seo-scopes.md",
+        "40-content-brief",
+        "skills/growth-propose/SKILL.md",
+        "templates/STRATEGY.template.md",
+        "templates/PLAYBOOKS.md",
+        "templates/PROPOSAL.template.md",
+        "MASTER_PLAN.md",
+        "README.md",
+        "specs/26-v3-verification.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "42-installs-and-setup",
+      "file": "specs/42-installs-and-setup.md",
+      "title": "Extra Skills, Git Setup, Landscape Location",
+      "depends_on": [
+        "41-seo-scopes"
+      ],
+      "estimated_steps": 6,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/42-installs-and-setup.md",
+        "41-seo-scopes",
+        "bin/install.sh",
+        "skills/growth-init/SKILL.md",
+        "skills/growth-propose/SKILL.md",
+        "templates/CLAUDE.growth.md",
+        "MASTER_PLAN.md",
+        "AGENTS.md",
+        "README.md",
+        "specs/26-v3-verification.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
     }
   ],
   "chain_runbook": "specs/archive/CHAIN.md"

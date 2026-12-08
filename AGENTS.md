@@ -18,7 +18,7 @@ This repo has no build step, no runtime code, and no package manifest. It ships 
 - `skills/<name>/SKILL.md` — the 6 custom skills, copied to the target's `.agents/skills/<name>/`.
 - `templates/` — copied to the target's `.agents/growth-templates/`. `templates/CLAUDE.growth.md` is the managed block injected into the **target** workspace's `CLAUDE.md`; it is not this repo's `CLAUDE.md`.
 - `MASTER_PLAN.md` — the build spec. `specs/MASTER_PLAN.md` is a relative symlink to `../MASTER_PLAN.md`; `specs/manifest.json` references it. Edit `MASTER_PLAN.md` only.
-- `specs/NN-*.md` + `specs/manifest.json` — active build specs (32-34) and their status (see Spec Workflow). Specs 01-31 and the older runbooks are in `specs/archive/`; moved specs that a shipped file names stay in `specs/`.
+- `specs/NN-*.md` + `specs/manifest.json` — active build specs (32-42) and their status (see Spec Workflow). Specs 35-42 share the rules in `specs/COMMON_V4.md`. Specs 01-31 and the older runbooks are in `specs/archive/`; moved specs that a shipped file names stay in `specs/`.
 
 ---
 
