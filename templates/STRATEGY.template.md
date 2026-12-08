@@ -67,11 +67,19 @@ The researched keyword list for this site. This is the only curated keyword list
 
 ### Cluster Summary
 
-| Cluster | Total Volume | Median KD | Best Mapped URL | Tier | Winnability (Ref. Domains / SERP) | Action |
+| Cluster | Total Volume | Median KD | Best Mapped URL | Tier | Winnability (1-5; Ref. Domains / SERP) | Action |
 | --- | --- | --- | --- | --- | --- | --- |
-| `<cluster>` | `<sum of Volume rows>` / `no data` | `<median KD>` / `no data` | `/<slug>` | Tier 1 | `<ref domains vs top competitor; SERP proxy>` | `optimize existing` / `new page` / `new page (BOFU low/no-data target)` / `do-not-chase` |
+| `<cluster>` | `<sum of Volume rows>` / `no data` | `<median KD>` / `no data` | `/<slug>` | Tier 1 | `<1-5; ref domains vs top competitor; SERP proxy>` | `optimize existing` / `new page` / `new page (BOFU low/no-data target)` / `do-not-chase` |
 
-> A `BOFU` cluster with low or `no data` volume can still be a target; mark it in `Action`.
+> A `BOFU` cluster with low or `no data` volume can still be a target; mark it in `Action`. Record `Winnability: 1-5` per cluster; it sets proposal `Confidence` for keyword work.
+
+## Keyword Map
+
+Each indexable target page gets **1 primary keyword** and at most **1 secondary keyword** from its cluster in `## Keyword Universe`. One keyword is the target of one page only (main cannibalization rule). Broad, hard keywords go to hub or home pages; specific, easier keywords get their own pages. Close variants, synonyms, and questions are subtopics, not targets.
+
+| URL | Primary Keyword | Secondary Keyword | Intent | Page Type | Volume/mo | KD | Current Position | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `/<slug>` | `<primary keyword>` | `<secondary keyword or —>` | `informational` / `commercial` / `transactional` / `navigational` / `local` / `mixed` | `<blueprint or template>` | `<vol>` / `no data` | `<kd>` / `no data` | `<pos>` / `—` | `create` / `optimize` / `no action` |
 
 ---
 
@@ -126,6 +134,14 @@ Track competing URLs targeting the same intent and assign one deterministic reso
 | Target URL (Tier 1/2) | Inbound Links (`audithelm_page_facts`) | Gap / Orphan Status | Source Pages to Link From |
 | --- | --- | --- | --- |
 | `/<slug>` | `0` / `no data` | `orphan` / `under-linked` | `<product, pricing, or guide URLs>` |
+
+## Hubs
+
+Each spoke links to its hub and the hub links to each spoke. Tier 1 and Tier 2 pages stay at most 2 clicks from the home page (`audithelm_crawl_pages` or `audithelm_page_facts` crawl depth, else check menus and links). Use varied link text for links to the same page (exact, partial, descriptive).
+
+| Hub URL | Primary Keyword | Spoke URLs | Hub -> Spoke Links | Spoke -> Hub Links | Max Click Depth | Anchor Text Variants |
+| --- | --- | --- | --- | --- | --- | --- |
+| `/<hub-slug>` | `<broad hub keyword>` | `/<spoke-1>, /<spoke-2>` | `<yes/missing>` | `<yes/missing>` | `<1-2>` | `<exact, partial, descriptive>` |
 
 ---
 
@@ -199,18 +215,18 @@ Note: **citations drift; compare over time** over a fixed prompt set.
 ```json
 {"version":1,"clientId":"..","location":"..",
  "calls":[{"tool":"..","mode":"..","input":"..","location":"..","date":"YYYY-MM-DD","cost":0,"rowCount":0}],
- "rows":[{"keyword":"..","source":"..","searchVolume":null,"keywordDifficulty":null,"cpc":null,"competition":null,"location":"..","rankPosition":null,"rankUrl":null,"competitor":null,"fetchedAt":".."}]}
+ "rows":[{"keyword":"..","source":"..","searchVolume":null,"keywordDifficulty":null,"cpc":null,"competition":null,"location":"..","rankPosition":null,"rankUrl":null,"competitor":null,"targetUrl":null,"role":null,"status":null,"error":null,"fetchedAt":".."}]}
 ```
 
-- Merge rows by `keyword` + `location`; keep the newest values.
+- Merge rows by `keyword` + `location`; keep the newest values. `role` is `"primary"`, `"secondary"`, or `"subtopic"` (with `targetUrl` set when mapped). `status` is `"blocked"` with `error` text when a single-keyword retry fails.
 - The file is companion state. Never put it under `.palsync/cache/` (palsync ignores and may delete that folder). Tell the owner to commit it.
 
 **Cost rule (read the keyword store before any paid call):**
 - Skip an `audithelm_keyword_ideas` call when the same `mode` + `input` + `location` is in `calls` and is younger than 90 days.
-- Skip an `audithelm_keyword_metrics` lookup for a keyword whose stored row is younger than 90 days.
+- Skip an `audithelm_keyword_metrics` lookup for a keyword whose stored row is younger than 90 days (or `status: "blocked"` from the same run).
 - Only the owner can force a refresh (`refresh: true`).
-- At most 12 `audithelm_keyword_ideas` calls on a first run, and 4 on a sprint refresh, unless the owner approves more. Before the calls, show the expected cost ($0.09 per `seeds`/`site` call; $0.012 + $0.00012 × `limit` per `competitor_ranked`/`gap` call; metrics $0.09 if any volume miss + $0.012 + $0.00012 × KD keywords).
-- Call `audithelm_keyword_metrics` only for the short list (at most 200 keywords), batched to the max per call. Skip rows fetched inside the AuditHelm cache TTL (30 days; cache hits cost $0).
+- At most 12 `audithelm_keyword_ideas` calls on a first run, and 4 on a sprint refresh, unless the owner approves more. Estimate cost **per call** (not per keyword) from the cost that the last calls showed in the store's `calls[]` array, add a **50% buffer**, and show the expected cost before the calls. Write the real cost in `## 7. Decision Log`.
+- Call `audithelm_keyword_metrics` only for the short list (at most 200 keywords), sending **3-5 keywords per call**. When a call fails, try each keyword of that call alone once. A keyword that fails alone gets `status: blocked` and the error text in the store; do not try it again in the same run. Skip rows fetched inside the AuditHelm cache TTL (30 days; cache hits cost $0).
 - **Spend cap:** If a call returns `spend_cap_client` or `spend_cap_workspace`, stop the paid calls, mark the remaining keywords `unvalidated`, and log it in `Decision Log`.
 
 **Sprint refresh rule:** On a re-run, start from `.palsync/growth-keywords.json`. Make paid calls only for:
@@ -220,7 +236,66 @@ Note: **citations drift; compare over time** over a fixed prompt set.
 
 Never make paid calls for `do-not-chase` rows. Report the calls skipped and the money saved, and log changes in `Decision Log`.
 
-**Tool-missing branch:**
+**Tool-missing / fallback branches:**
+- If `audithelm_keyword_ideas` mode `site` returns `unknown_action`, record it in `Decision Log` / `STRATEGY.md` and use `seeds` mode with the site's top pages and services. Do not stop.
 - If `audithelm_keyword_ideas` is not available or errors, build candidates from the other sources and state the coverage gap in `STRATEGY.md`.
 - If `audithelm_keyword_metrics` is not available or errors, continue with `Volume`/`KD` = `no data`, set those rows to `unvalidated`, and tell the user.
+
+---
+
+## SEO Targeting Reference (for `seo-direction` and `growth-propose`; not part of `STRATEGY.md`)
+
+1. **Keyword Map & Placement Rules:**
+   - Each indexable target page gets **1 primary keyword** and at most **1 secondary keyword**.
+   - Secondary keyword test: must have the same search intent and parent topic as the primary. **Default test:** the two keywords share **3 or more** of the top-10 Google results; if not, the secondary needs its own page or goes to the backlog.
+   - Close variants, synonyms, and questions are **subtopics**, not targets (handled in headings and copy via the content brief).
+   - A keyword is the target of **one page only** (main cannibalization prevention rule).
+   - Placement: primary keyword in title, `H1`, URL (new pages only; never change a live URL only for a keyword), and first paragraph. Secondary keyword in title or meta description and one subheading.
+   - Broad, hard keywords go to hub or home pages; specific, easier keywords get their own pages.
+
+2. **Live-SERP Search Intent & Rubric:**
+   - Read the live top-10 Google results with `web-research-mcp` for every shortlisted keyword (never guess).
+   - Record the **3 C's**: content type (blog post, product page, category page, tool, video), format (list, how-to, comparison, review), and angle (e.g., "free", "for small business", "2026").
+   - Intent label: `informational`, `commercial`, `transactional`, `navigational`, `local`. Dominant intent = the type of **6 or more of the top 10 (default)**; otherwise label `mixed` and name the two types.
+   - Re-check intent every **90 days** in the sprint refresh. A keyword whose results do not match any page type the site can make goes to `## 2. Do-Not-Chase` with reason `intent mismatch`.
+
+   | Dominant Intent | Allowed Page Types (`BLUEPRINTS.md`) | Notes |
+   | --- | --- | --- |
+   | `transactional` / `commercial` | `landing-service`, `pricing`, `comparison`, `alternatives` | Also `integration` / `use-case` when commercial/workflow match |
+   | `informational` | `guide-aeo` | Direct answer + internal links to Tier 1/2 pages |
+   | `local` | `landing-service` | Requires local proof and geo relevance |
+   | `navigational` (other brand) | Skip unless `comparison` / `alternatives` | Own brand queries stay on homepage/product |
+
+3. **Winnability (Defaults):**
+   - Site strength: backlink totals from `audithelm_dataforseo` (referring domains; returns totals only, not a list of sites).
+   - **Default KD bands:** weak site (few referring domains) -> KD `0-20` first, `20-40` second, above `40` only with a weak result page. (Defaults; the skill may adjust with a stated reason.)
+   - **Weak result page signals (live top 10):** forum or user posts in the top 10, old content (`2+` years), pages that do not match intent, few results with the keyword in the title, small or unknown sites.
+   - Record `Winnability: 1-5` per cluster in `### Cluster Summary`; it sets proposal `Confidence` for keyword work.
+
+4. **Cannibalization Detection, Confirmation & Fixes:**
+   - **Detection:**
+     1. Map conflicts: two URLs with the same primary or secondary keyword.
+     2. GSC data: `audithelm_striking_distance` gives only the latest 28-day period (no date options; at most 100 query/page pairs; state this limit). Call with `{"minImpressions":0,"minPos":0,"maxPos":100}` and save each pull to `.palsync/growth-data/gsc-<period.end>.json`. Flag a non-brand query where **2 or more URLs** each have more than **10% of the query impressions (default)** in that period.
+     3. Flip: a top URL for the query that differs between two saved `gsc-<period.end>.json` snapshots. With fewer than 2 snapshots, write `flip: not enough history`.
+   - **Confirm harmful before acting:**
+     - **Harmful:** pages serve the same intent, and the top URL flips or the wrong page ranks.
+     - **Not harmful:** different intent (e.g. "learn" vs "buy"), brand queries, or two of our pages in the top 10 with stable positions. Record `not cannibalization: <reason>` and do nothing.
+     - Check the canonical of each page (`audithelm_page_facts`; Google may already treat one as a copy). Low clicks alone is not proof.
+   - **Fixes (choose in this order, one per conflict):**
+
+   | Fix | Use when |
+   | --- | --- |
+   | Merge + 301 redirect | Same intent, one page is weaker. Move the unique content into the stronger page (more clicks, then more links). Redirect the weaker URL. |
+   | Differentiate | Both pages must stay. Change the weaker page title, `H1`, and first paragraph to its own keyword and intent. Link the two pages to each other. |
+   | Canonical tag | Only for near-copy pages that must stay (parameters, print copies). |
+   | `noindex` | Last option, for a page that must stay and the other fixes do not work. |
+
+   - With every fix, change internal links that use the target keyword as link text to point to the winner page. Do not remove all mentions of the keyword from the losing page (it can lose other rankings).
+   - Each fix is one proposal (`tech-seo` for redirect/canonical/noindex, `tier2-page-refresh` for differentiate) with `Goal Metric: clicks`. Measure the clicks of the winner page plus the combined clicks of both pages for the query.
+
+5. **Hub & Cluster Rules:**
+   - `## Hubs` lists each hub page, its spoke pages, and the links between them.
+   - Each spoke links to its hub and the hub links to each spoke.
+   - Tier 1 and Tier 2 pages are at most **2 clicks** from the home page (crawl depth from `audithelm_crawl_pages` or `audithelm_page_facts` when it has it; otherwise check menus and links).
+   - Use different link text for links to the same page (exact, partial, descriptive).
 

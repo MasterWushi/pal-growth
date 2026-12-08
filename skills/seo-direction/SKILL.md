@@ -34,7 +34,7 @@ Establish the site-wide SEO and growth strategy in `STRATEGY.md` before running 
 
 Gather available ground-truth telemetry from AuditHelm MCP tools (the Bulk data rule and the `no data` rule apply):
 
-1. **Search performance:** `audithelm_striking_distance` with wide bounds `{"minImpressions":0,"minPos":0,"maxPos":100}` (defaults hide low-traffic data). Note: it stores **at most 25 top queries, 25 top pages, and 100 query/page pairs per period; not a full list**. Record the exact row counts in `STRATEGY.md`. Never compare GSC across late 2025 (`&num=100` drop). `audithelm_triage` gives totals + top 10.
+1. **Search performance:** `audithelm_striking_distance` with wide bounds `{"minImpressions":0,"minPos":0,"maxPos":100}` (defaults hide low-traffic data). Save each pull to `.palsync/growth-data/gsc-<period.end>.json` for flip history. Note: it stores **at most 25 top queries, 25 top pages, and 100 query/page pairs per period; not a full list**. Record the exact row counts in `STRATEGY.md`. Never compare GSC across late 2025 (`&num=100` drop). `audithelm_triage` gives totals + top 10.
 2. **Site inventory & internal links:** `audithelm_crawl_pages` (all crawl rows) and `audithelm_page_facts` (max 200 rows; use link data to detect internal-link gaps and orphan Tier 1/2 pages -> `STRATEGY.md` section 5).
 3. **Monthly DataForSEO (`audithelm_dataforseo`):**
    - `competitors_domain` overlap -> Step 3 / section 3.
@@ -54,22 +54,22 @@ Find the best keywords for the site: real demand in the target market, high busi
 
 **Location rule:** Take the location from `market` in `.palsync/growth-profile.json`. `local-service` keeps the most specific level the tool supports (city needs its state, e.g. `"Provo,Utah,United States"`; else the state; never default to national data for a local business). Every other `businessType` uses `market.value` at country level (or the main country for `global`). Note: `competitor_ranked` and `gap` (Labs) modes and KD are country-level only.
 
-**Keyword store and cost rules:** Before any paid call, read `.agents/growth-templates/STRATEGY.template.md` -> `Keyword Discovery Reference` (keyword store format, `.palsync/growth-keywords.json`, cost rule). Save every paid result to the store first, never buy a result twice, and show the expected cost before the calls. Caps: 12 `audithelm_keyword_ideas` calls on a first run, 4 on a sprint refresh, and at most 200 keywords in one `audithelm_keyword_metrics` short list, unless the owner approves more. On `spend_cap_client` or `spend_cap_workspace`, stop paid calls and mark the rest `unvalidated`.
+**Keyword store and cost rules:** Before any paid call, read `.agents/growth-templates/STRATEGY.template.md` -> `Keyword Discovery Reference` and `SEO Targeting Reference`. Save every paid result to `.palsync/growth-keywords.json` first (with `targetUrl` and `role`: `primary` / `secondary` / `subtopic`), never buy a result twice, and show expected cost **per call** (from recent store calls + 50% buffer; write real cost in `Decision Log`). Caps: 12 `audithelm_keyword_ideas` calls on a first run, 4 on a sprint refresh, and at most 200 keywords in one `audithelm_keyword_metrics` short list (`3-5` keywords per call; on failure, try each keyword alone once and mark failures `status: blocked` with error text in the store; never retry in the same run), unless the owner approves more. On `spend_cap_client` or `spend_cap_workspace`, stop paid calls and mark the rest `unvalidated`.
 
 Sub-steps:
 
 1. **Seeds.** Collect seeds from: GSC (`audithelm_striking_distance` with wide bounds `{"minImpressions":0,"minPos":0,"maxPos":100}`), services × service areas from `product-marketing.md` (only when `businessType` is `local-service`; other types seed from products, use cases, integrations, and competitor names in `product-marketing.md`), competitor dossier page titles/H1s, and owner-named terms.
 2. **Expand with AuditHelm.** Call `audithelm_keyword_ideas` in this order:
    1. `seeds` mode with the collected seeds (max 20 seeds per call).
-   2. `site` mode for the client domain.
+   2. `site` mode for the client domain (if `site` returns `unknown_action`, record it and use `seeds` mode with the site's top pages and services; do not stop).
    3. `competitor_ranked` and `gap` modes for the top 3 competitors from `.agents/competitors/` ordered by the competitor source order (sales calls/lost deals, then `competitors_domain`, then Step 6 SERP overlap).
    Keep `source`, `rankPosition`, and `rankUrl` (and `competitor`) on each row. Save raw idea/metric outputs to `.palsync/growth-data/<YYYY-MM-DD>/<tool>.json` and filter via `jq` or a short script before merging into `.palsync/growth-keywords.json`.
 3. **Supplement.** For each core seed, use `web-research-mcp` to collect Google autocomplete suggestions and People Also Ask questions for the target `market`. Record the source and date.
-4. **Clean.** Lowercase and dedupe. Drop brand terms of rivals unless a comparison/alternatives page is planned. Group into clusters: one cluster = one search intent = one target URL.
-5. **Score.** Build the short list: clusters with volume, or `BOFU`/high-relevance clusters with `no data`. Call `audithelm_keyword_metrics` on it for KD and missing volume (reuse stored rows `<90d`). Rank clusters by: (1) Business Relevance (Step 5 rubric), (2) buying stage (`BOFU` > `MOFU` > `TOFU`), (3) `PLAYBOOKS.md` priority of the page type, then (4) volume and KD (plus current position and competitor gap). A `BOFU` cluster with low or `no data` volume can be a target; say so in `Cluster Summary -> Action`. Add a referring-domain / SERP winnability note per cluster. Explain the top 10 in one line each.
+4. **Clean.** Lowercase and dedupe. Drop brand terms of rivals unless a comparison/alternatives page is planned. Group into clusters: one cluster = one search intent = one target URL. Separate **subtopics** (close variants, synonyms, questions) from primary/secondary targets per `## SEO Targeting Reference`.
+5. **Score & Winnability.** Build the short list: clusters with volume, or `BOFU`/high-relevance clusters with `no data`. Call `audithelm_keyword_metrics` (`3-5` keywords per call) for KD and missing volume (reuse stored rows `<90d`). Rank clusters by: (1) Business Relevance (Step 5 rubric), (2) buying stage (`BOFU` > `MOFU` > `TOFU`), (3) `PLAYBOOKS.md` priority of the page type, then (4) volume, KD, and winnability. A `BOFU` cluster with low or `no data` volume can be a target; say so in `Cluster Summary -> Action`. Score `Winnability: 1-5` per cluster using referring domains (`audithelm_dataforseo`), default KD bands (`0-20` first, `20-40` second, `>40` only with a weak result page for weak sites), and Step 6 weak-SERP signals. Explain the top 10 in one line each.
 6. **Qualify.** Score Business Relevance 0–100 using the 4-part Step 5 rubric (record all 4 part scores + total). Below 60 → `do-not-chase` in `Do-Not-Chase`.
-7. **Map.** Map each cluster to an existing URL (from `audithelm_crawl_pages`) or to the new-page backlog. Flag two URLs on one cluster as cannibalization (resolve in Step 7).
-8. **Write (Checkpoint):** Write `## Keyword Universe`, `### Cluster Summary`, and `### Unvalidated Candidates` to `STRATEGY.draft.md`. Ideas without metrics or SERP validation go to `### Unvalidated Candidates`.
+7. **Map (`## Keyword Map`).** Map each cluster to one existing URL (`audithelm_crawl_pages`) or the new-page backlog, assigning **1 primary keyword** and at most **1 secondary keyword** (same intent and parent topic; default 3+ shared top-10 results) per indexable page (`role` + `targetUrl` in the store). One keyword targets one page only; broad/hard terms go to hubs/home, specific/easier terms get their own pages. Flag two URLs on the same keyword/cluster as cannibalization (Step 7).
+8. **Write (Checkpoint):** Write `## Keyword Universe`, `### Cluster Summary`, `## Keyword Map`, and `### Unvalidated Candidates` to `STRATEGY.draft.md`. Ideas without metrics or SERP validation go to `### Unvalidated Candidates`.
 
 **Sparse-data branch:** If GSC has fewer than 20 rows, say so in `STRATEGY.md`. Base the tiers on the seeded clusters and SERP checks, not on GSC.
 
@@ -102,21 +102,24 @@ Score every meaningful query from `audithelm_striking_distance` and every keywor
 
 ## Step 6: Live SERP & Competitor Gap Discovery (`web-research-mcp`)
 
-Use `web-research-mcp` to inspect live Google SERPs for:
+Use `web-research-mcp` to inspect live top-10 Google results for:
 
-1. **5–15 high-relevance target candidates (`>= 60/100`)** surfaced from Steps 2, 3, and 5 or product-marketing gaps.
+1. **Shortlisted and high-relevance target candidates (`>= 60/100`)** surfaced from Steps 2, 3, and 5 or product-marketing gaps (re-check intent every 90 days in the sprint refresh).
 2. **Comparison/alternatives clusters:** `[Competitor] alternative`, `[Us] vs [Competitor]`, and `[A] vs [B]` for competitors in `.agents/competitors/*.md` and `competitors_domain` (and record any new SERP-overlap competitors as source #3).
 
-Apply the **Weak-SERP Proxy** (forums/Q&A, thin directories, outdated `>2y` posts, generic aggregators) to mark clusters `Winnable` or `Quick Win`. Record the **exact `web-research-mcp` SERP URL**, Weak-SERP signal, and **Required SERP Format** mapped to `BLUEPRINTS.md` (`landing-service`, `comparison`, `alternatives`, `integration`, `use-case`, `pricing`, `guide-aeo`).
+Classify **search intent** from the live top 10 per `STRATEGY.template.md -> ## SEO Targeting Reference`: record the **3 C's** (content type, format, angle) and label intent (`informational`, `commercial`, `transactional`, `navigational`, `local`, or `mixed` with the two types when fewer than 6/10 share one type). Map via the intent-to-page rubric to `BLUEPRINTS.md` (`landing-service`, `comparison`, `alternatives`, `integration`, `use-case`, `pricing`, `guide-aeo`). Move any keyword whose SERP does not match a page type the site can make to `Do-Not-Chase` with reason `intent mismatch`. Check **weak-SERP / winnability signals** (forums/Q&A or user posts, `2+` years old content, intent mismatches, few titles with the keyword, small/unknown sites) to finalize `Winnability: 1-5`, mark `Winnable` or `Quick Win`, and record the **exact `web-research-mcp` SERP URL**.
 
-**Checkpoint:** Write `## 3. Competitor Landscape & Exploitable Gaps`, `## 6. New Page Backlog`, and `## 8. Off-Site & AI Visibility` to `STRATEGY.draft.md`.
+**Checkpoint:** Write `## 3. Competitor Landscape & Exploitable Gaps`, `## 6. New Page Backlog`, and `## 8. Off-Site & AI Visibility` to `STRATEGY.draft.md` (and update `## Keyword Map` / `### Cluster Summary` intent and winnability).
 
 ---
 
-## Step 7: Cannibalization & Internal Linking Fixes
+## Step 7: Cannibalization & Hub / Internal Linking Fixes
 
-1. Assign **exactly one** primary keyword cluster (`>= 60/100` relevance, not in `Do-Not-Chase`) to each prioritized URL or template in `STRATEGY.md -> ## 4. Priority Existing Pages & Templates`.
-2. Record cannibalization conflicts (`consolidate + redirect`, `differentiate intent`, or `canonicalize + re-link`) and **`audithelm_page_facts` internal-link gaps / orphan Tier 1/2 pages** in `STRATEGY.draft.md` -> `## 5. Cannibalization & Internal Linking Fixes` (and `## 4. Priority Existing Pages & Templates`) as the Step 7 checkpoint.
+Follow `STRATEGY.template.md -> ## SEO Targeting Reference`:
+
+1. **Assign 1 target per URL:** Assign **exactly one** primary keyword cluster (`>= 60/100` relevance, not in `Do-Not-Chase`) and its primary/secondary keywords (`## Keyword Map`) to each prioritized URL or template in `STRATEGY.md -> ## 4. Priority Existing Pages & Templates`.
+2. **Detect & confirm cannibalization:** Check (a) `## Keyword Map` keyword duplicates, (b) non-brand GSC queries (`{"minImpressions":0,"minPos":0,"maxPos":100}`, max 100 pairs) where 2+ URLs each hold `>10%` of impressions (default), and (c) top-URL flips across saved `.palsync/growth-data/gsc-<period.end>.json` snapshots (`flip: not enough history` if `<2` snapshots). Check canonicals via `audithelm_page_facts` (low clicks alone is not proof). Confirm harmful (same intent + flip or wrong page ranks) vs harmless (`not cannibalization: <reason>`, do nothing).
+3. **Choose ordered fix & hub plan:** Pick one fix per confirmed conflict in order (`Merge + 301 redirect` -> `Differentiate` -> `Canonical tag` -> `noindex`), updating keyword anchor links to the winner while preserving keyword mentions on the losing page. Record conflicts and `audithelm_page_facts` link gaps / orphan Tier 1/2 pages in `## 5. Cannibalization & Internal Linking Fixes`, and write `## Hubs` (reciprocal hub <-> spoke links, Tier 1/2 `<=2` clicks from home, varied link text) as the Step 7 checkpoint.
 
 ---
 
@@ -125,11 +128,11 @@ Apply the **Weak-SERP Proxy** (forums/Q&A, thin directories, outdated `>2y` post
 1. Do item 2 (flag stale proposals) before the rename, so an interrupted run never leaves an outdated approval that can run. Then finalize `STRATEGY.draft.md` (add header metadata and `## 7. Decision Log`, verify all 8 sections/tables against `.agents/growth-templates/STRATEGY.template.md`), then rename `STRATEGY.draft.md` to `STRATEGY.md`:
    - Header (`Last Updated`, `Marketing Revision` (the git hash from item 2, or `no git`), `Profile confirmedAt` from `.palsync/growth-profile.json`, `Business Type`, `Primary Conversion Goal`, `Telemetry Sources`, `GSC Row Counts`)
    - `## North Star` (baseline table and target line, filled in Step 2)
-   - `1. Site Template Map & 80/20 Tiers` + `Keyword Universe` (with `Stage` and 4-part `Relevance`) + `Cluster Summary` (with winnability notes and BOFU low/`no data` `Action` notes)
+   - `1. Site Template Map & 80/20 Tiers` + `Keyword Universe` (with `Stage` and 4-part `Relevance`) + `Cluster Summary` (with `Winnability: 1-5` and BOFU low/`no data` `Action` notes) + `## Keyword Map`
    - `2. Do-Not-Chase`
    - `3. Competitor Landscape & Exploitable Gaps` + `### Customer Language`
    - `4. Priority Existing Pages & Templates`
-   - `5. Cannibalization & Internal Linking Fixes` (including `audithelm_page_facts` link gaps & orphan Tier 1/2 pages)
+   - `5. Cannibalization & Internal Linking Fixes` (including `audithelm_page_facts` link gaps & orphan Tier 1/2 pages) + `## Hubs`
    - `6. New Page Backlog` + `### Unvalidated Candidates`
    - `7. Decision Log`
    - `8. Off-Site & AI Visibility` (referring domains, AI mentions/citations with snapshot date + `"citations drift; compare over time"`, AI crawler access, playbook owner-action levers)

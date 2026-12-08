@@ -170,6 +170,21 @@ grep -q "already exists" templates/PROPOSAL.template.md || { echo "proposal temp
 grep -q "\*\*Source:\*\*" templates/PROPOSAL.template.md || { echo "proposal template lacks Source"; exit 1; }
 grep -q "\`import\`" README.md || { echo "README lacks import"; exit 1; }
 
+# 12. Keyword targeting (spec 39)
+grep -q "^## Keyword Map" templates/STRATEGY.template.md || { echo "STRATEGY template lacks Keyword Map"; exit 1; }
+grep -q "^## Hubs" templates/STRATEGY.template.md || { echo "STRATEGY template lacks Hubs"; exit 1; }
+grep -q "^## SEO Targeting Reference" templates/STRATEGY.template.md || { echo "STRATEGY template lacks SEO Targeting Reference"; exit 1; }
+grep -q "\*\*Primary Keyword:\*\*" templates/PROPOSAL.template.md || { echo "proposal template lacks Primary Keyword"; exit 1; }
+grep -q "\*\*Secondary Keyword:\*\*" templates/PROPOSAL.template.md || { echo "proposal template lacks Secondary Keyword"; exit 1; }
+grep -q "Primary Keyword" skills/growth-propose/SKILL.md || { echo "growth-propose lacks Primary Keyword"; exit 1; }
+grep -q "Keyword Map" skills/seo-direction/SKILL.md || { echo "seo-direction lacks Keyword Map"; exit 1; }
+grep -q "Winnability" skills/seo-direction/SKILL.md || { echo "seo-direction lacks Winnability"; exit 1; }
+grep -q "Winnability" skills/growth-propose/SKILL.md || { echo "growth-propose lacks Winnability"; exit 1; }
+grep -q "not cannibalization:" templates/STRATEGY.template.md || { echo "STRATEGY template lacks not cannibalization"; exit 1; }
+grep -q "3-5 keywords per call" templates/STRATEGY.template.md || { echo "STRATEGY template lacks 3-5 keywords per call"; exit 1; }
+grep -q "unknown_action" templates/STRATEGY.template.md || { echo "STRATEGY template lacks unknown_action"; exit 1; }
+if grep -q "batched to the max per call" templates/STRATEGY.template.md; then echo "old batch rule still present"; exit 1; fi
+
 echo "SPEC 26 PASSED"
 ```
 

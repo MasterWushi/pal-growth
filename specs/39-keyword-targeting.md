@@ -2,7 +2,7 @@
 
 ```yaml
 id: "39-keyword-targeting"
-status: "pending"
+status: "passed"
 depends_on:
   - "38-audit-and-import-scopes"
 estimated_steps: 10
