@@ -199,6 +199,21 @@ grep -q "SEO & Copy Verification" skills/growth-execute/SKILL.md || { echo "grow
 grep -q "\.palsync/growth-briefs/" README.md || { echo "README lacks growth-briefs path"; exit 1; }
 grep -q "## Content Brief" MASTER_PLAN.md || { echo "MASTER_PLAN lacks Content Brief"; exit 1; }
 
+# 14. SEO scopes (spec 41)
+grep -q "these 11 scopes" skills/growth-propose/SKILL.md || { echo "growth-propose scope count not updated"; exit 1; }
+for sc in snippets decay cannibalization links; do
+  grep -qE "^[0-9]+\. \`$sc\` — " skills/growth-propose/SKILL.md || { echo "growth-propose lacks $sc scope"; exit 1; }
+  grep -q "\`$sc\`" README.md || { echo "README lacks $sc scope"; exit 1; }
+  grep -q "\`$sc\`" MASTER_PLAN.md || { echo "MASTER_PLAN lacks $sc scope"; exit 1; }
+done
+grep -qE "^12\. \`delete NNN\`" skills/growth-propose/SKILL.md || { echo "growth-propose delete NNN not renumbered to 12"; exit 1; }
+grep -qiE "little data|few clicks" skills/growth-propose/SKILL.md || { echo "growth-propose lacks little-data rule"; exit 1; }
+grep -q "skipped: not enough history" templates/STRATEGY.template.md || { echo "STRATEGY template lacks skipped: not enough history"; exit 1; }
+grep -qi "Google spam policies" templates/STRATEGY.template.md || { echo "STRATEGY template lacks Google spam policies"; exit 1; }
+grep -qi "prospect list" templates/STRATEGY.template.md || { echo "STRATEGY template lacks prospect list"; exit 1; }
+grep -q "\*\*Link targets" templates/PLAYBOOKS.md || { echo "PLAYBOOKS lacks Link targets"; exit 1; }
+[ "$(grep -c '\*\*Link targets' templates/PLAYBOOKS.md)" -eq 6 ] || { echo "PLAYBOOKS does not have Link targets in all 6 sections"; exit 1; }
+
 echo "SPEC 26 PASSED"
 ```
 

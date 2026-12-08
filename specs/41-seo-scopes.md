@@ -2,7 +2,7 @@
 
 ```yaml
 id: "41-seo-scopes"
-status: "pending"
+status: "passed"
 depends_on:
   - "40-content-brief"
 estimated_steps: 7

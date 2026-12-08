@@ -834,8 +834,8 @@
         "40-content-brief"
       ],
       "estimated_steps": 7,
-      "status": "pending",
-      "attempts": 0,
+      "status": "passed",
+      "attempts": 1,
       "deliverables": [
         "specs/41-seo-scopes.md",
         "40-content-brief",

@@ -16,9 +16,9 @@ Plain-Language Rules:
 - **Type:** `<template-update | tier1-page-optimize | tier2-page-refresh | new-page | tech-seo | cro-update | off-site | tracker-task>`
 - **Tracker Type:** `<tracker-task only: Bug | Feature | Improvement | Suggestion | Task (an allowed tracker type); omit for other types>`
 - **Goal Metric:** `<clicks | conversions | none>` (`none` only when the change moves neither number: it sets Impact 1 and lists the proposal last in the index)
-- **Target URL / Slug:** `<e.g., /services/contract-review or template:service or off-site:g2 or tracker-task:crm-routing>`
+- **Target URL / Slug:** `<e.g., /services/contract-review, /url-a vs /url-b (query: "..."), template:service, off-site:links:<type> -> /<target-page>, or tracker-task:crm-routing>`
 - **Scoped Files:** `<e.g., pages/contract-review.html, fragments/hero.html, workflows/web-workflow.js, pal.json, sitemap.xml — or N/A for off-site / tracker-task>`
-- **Owner steps:** `<off-site and tracker-task only: numbered owner or team actions outside the site; omit for on-site proposals>`
+- **Owner steps:** `<off-site and tracker-task only: numbered owner or team actions outside the site (for links, include the prospect list of at most 10: site, URL, why it fits, the ask; never paid links, link swaps, or link networks); omit for on-site proposals>`
 - **Strategy Date:** `<YYYY-MM-DD from STRATEGY.md -> Last Updated>`
 - **Source:** `<optional, import scope only: document name, date; omit when not imported>`
 - **Target Keyword Cluster:** `<one cluster name from STRATEGY.md -> Keyword Universe>` — **Do-Not-Chase Check:** Verified NOT in `STRATEGY.md -> Do-Not-Chase` (Business Relevance: `<score>/100`)
@@ -26,7 +26,7 @@ Plain-Language Rules:
 - **Secondary Keyword:** `<at most one secondary keyword from the same cluster and intent, or none>`
 - **Required Blueprint:** `<landing-service | comparison | guide-aeo | alternatives | integration | use-case | pricing | N/A (existing template/page)>`
 - **Score:** `<Score = Impact × Confidence ÷ Effort | Impact: <1-5>, Confidence: <1-5>, Effort: <1-5> | Impact basis: GSC: impressions × (site CTR at target position − current CTR) OR playbook priority>`
-- **Success Metric:** `<names the Goal Metric and how it is measured, from PLAYBOOKS.md Primary KPIs. A leading signal (rank, impressions, links, AI citations) needs a Leads to: sentence that says how it moves clicks or conversions>`
+- **Success Metric:** `<names the Goal Metric and how it is measured, from PLAYBOOKS.md Primary KPIs. A leading signal (rank, impressions, links, AI citations) needs a Leads to: sentence that says how it moves clicks or conversions. For snippets, measure clicks, not the title shown (Google rewrites many titles). For links, name the target page.>`
 - **Forecast:** `<direction and range, or "unknown">`
 - **Baseline:** `<current value and source, or "no data">`
 - **Measure After:** `<28 days after publish (default)>`
@@ -48,7 +48,7 @@ Plain-Language Rules:
 
 - **What is wrong:** `<1-3 short plain sentences on what is missing or broken on the page, and how visitors or search engines see it. Explain any technical term the first time.>`
 - **Evidence (numbers with units):** `<Current clicks per month, searches per month, or lead counts, plus what search results or customer feedback show. Put raw tool output, IDs, and file paths in ## Builder Notes.>`
-- **Page review (visual & conversion):** `<Plain summary of layout, clarity, or form issues on desktop and mobile; or "Not needed: <plain reason>". Required for tier1-page-optimize, tier2-page-refresh, new-page, and visual cro-update / template-update. Never write "Not assessed" with no reason.>`
+- **Page review (visual & conversion):** `<Plain summary of layout, clarity, or form issues on desktop and mobile; or "Not needed: <plain reason>". Required for tier1-page-optimize, tier2-page-refresh, new-page, and visual cro-update / template-update (Pass A-only title/meta snippets updates write "Not needed: title and meta change only"). Never write "Not assessed" with no reason.>`
 - **Learning applied:** `<Optional: plain note on a past measured loss this proposal avoids; put the learning line and proposal id in ## Builder Notes; omit when none applies.>`
 
 ---
@@ -107,7 +107,7 @@ Plain-Language Rules:
 > **Execution Lane Contract:** `growth-execute` applies on-site changes strictly sequentially (**Pass A -> Pass B -> Pass C**) with the **No-Clobber Rule** (never overwrite Pass A `<h1>`/JSON-LD or Pass B approved headline/CTA copy). `growth-execute` never runs `off-site` or `tracker-task` proposals.
 
 - **Pass A (SEO/GEO — `seo-fix` / `seo-autofix`):** `<Title tag, meta description, canonical, single <h1>, H2/H3 outline, JSON-LD (FAQPage / Article), 40–60 word GEO answer block, 2–3 contextual internal links, or AI crawler robots.txt fix; N/A for cro-update / off-site / tracker-task>`
-- **Pass B (Copy/CRO — `copywriting` / `copy-editing` / `competitors`):** `<Headline, subhead, value props, VoC objections, proof points, form/attribution field, CTA grounded in .agents/product-marketing.md and <90d competitor dossiers>`
+- **Pass B (Copy/CRO — `copywriting` / `copy-editing` / `competitors`):** `<Headline, subhead, value props, VoC objections, proof points, form/attribution field, CTA grounded in .agents/product-marketing.md and <90d competitor dossiers; N/A for tech-seo / off-site / tracker-task / Pass A-only snippets>`
 - **Pass C (Design — `impeccable`):** `<layout + steering + polish | normalize + polish | Pass C: none (<reason>); DESIGN.md tokens and PalBuilder c-tags / cpresource; NO /impeccable live or generate>`
 - **Tool Data, IDs & Paths:**
   - AuditHelm: `<reqId, checkId, evaluationReason, affectedUrls, remediationHint, raw JSON path and date — or "none">`
