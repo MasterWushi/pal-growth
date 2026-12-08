@@ -182,7 +182,7 @@ Complete all 5 steps in order before running verification gates:
 4. **Add 2–3 Contextual Internal Links:**
    - Update 2–3 existing related pages (per `STRATEGY.md -> Priority Existing Pages` / `Cannibalization & Internal Linking Fixes`) to link to the new `/<slug>` using descriptive anchor text.
 5. **Verify on PalBuilder Test Instance:**
-   - Run `seoLocal` / pal AST lint -> `pal_push` (test instance, NOT prod) -> `palsync preview` + `npx impeccable detect` -> `palsync seo-verify` -> `palsync lighthouse` -> `palsync screenshot` (`1440px`, `768px`, `390px`) -> `palsync regression` / `completionGate`.
+   - Run `seoLocal` / pal AST lint -> `pal_push` (test instance, NOT prod) -> `palsync preview` + `npx impeccable detect` -> `/seo-verify` -> `pal-growth seo audit` (Lighthouse) -> `palsync screenshot` (`1440px`, `768px`, `390px`) -> `palsync regression` / `completionGate`.
 
 ---
 

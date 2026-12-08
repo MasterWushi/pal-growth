@@ -1,0 +1,47 @@
+#!/usr/bin/env node
+"use strict";
+// pal-growth — the CLI face of the pal-growth MCP server tools. Three subcommands:
+//   pal-growth seo <lint|schema|drift|agentic|audit>   offline source checks + rendered audit
+//   pal-growth seo-audit                                rendered audit of the last push
+//   pal-growth audithelm <subcommand>                   AuditHelm API bridge
+// The installer registers pal-growth-mcp with the agent; these commands are the headless
+// fallback when no MCP session exists.
+const pkg = require("../package.json");
+
+const argv = process.argv.slice(2);
+const SUBCOMMANDS = ["seo", "seo-audit", "audithelm"];
+
+if (argv.includes("--version") || argv.includes("-v")) {
+    process.stdout.write("pal-growth " + pkg.version + "\n");
+    process.exit(0);
+}
+
+const subcmd = argv[0] && !argv[0].startsWith("-") ? argv[0].replace(/_/g, "-") : undefined;
+
+if (argv[0] === "help" || argv.includes("--help") || argv.includes("-h")) {
+    process.stdout.write(
+        "pal-growth — growth and SEO tools for PalBuilder pals\n\n" +
+        "  pal-growth seo <lint|schema|drift|agentic|audit> [--json] [--dir <ws>]   Offline SEO checks on local source; audit = rendered page\n" +
+        "  pal-growth seo-audit [--keep-lock] [--no-lighthouse] [--json] [--dir <ws>]  Rendered-page audit + advisory Lighthouse\n" +
+        "  pal-growth audithelm <subcommand> [--json]    AuditHelm API bridge (pal-growth audithelm --help)\n" +
+        "  pal-growth --version                          Print the build\n"
+    );
+    process.exit(0);
+}
+
+if (!subcmd || !SUBCOMMANDS.includes(subcmd)) {
+    process.stderr.write("pal-growth: unknown subcommand '" + (argv[0] || "") + "'. Valid: " + SUBCOMMANDS.join(", ") + ", help.\n");
+    process.exit(1);
+}
+
+let pending;
+if (subcmd === "seo") pending = require("../src/cli/seoCommand").run(argv.slice(1));
+else if (subcmd === "seo-audit") pending = require("../src/cli/seoAuditCommand").run(argv.slice(1));
+else pending = require("../src/cli/audithelmCommand").run(argv.slice(1));
+
+Promise.resolve(pending)
+    .then(code => process.exit(code))
+    .catch(err => {
+        process.stderr.write("pal-growth " + subcmd + " failed: " + (err && err.message ? err.message : err) + "\n");
+        process.exit(1);
+    });

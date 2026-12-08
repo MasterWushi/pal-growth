@@ -61,7 +61,7 @@ Before the `new-page` pre-pass and Pass A:
 
 ### Lighthouse Baseline (Before Pass A)
 
-Run `palsync lighthouse` against the test instance for the proposal's target URL(s) and save the category scores to `.palsync/growth-runs/NNN-lighthouse-before.json`. For `new-page`, use one existing page on the same template/blueprint family as the baseline and name it in the receipt. Step 2 gate 5 compares every later score with this file.
+Run `pal-growth seo audit --json` against the test instance for the proposal's target URL(s) and save the `envelope.lighthouse` category scores to `.palsync/growth-runs/NNN-lighthouse-before.json`. For `new-page`, use one existing page on the same template/blueprint family as the baseline and name it in the receipt. Step 2 gate 5 compares every later score with this file.
 
 ### Revert Proposals (`Reverts:`)
 
@@ -77,7 +77,7 @@ For `new-page`, `tier1-page-optimize`, and `tier2-page-refresh` with copy change
 
 ### Pass A — SEO / GEO Lane
 
-Skip Pass A if the proposal marks Pass A `N/A` (e.g., `cro-update`). Otherwise run `palsync` `seo-fix` / `seo-autofix` to implement the proposal's Pass A scope:
+Skip Pass A if the proposal marks Pass A `N/A` (e.g., `cro-update`). Otherwise run `pal-growth` `seo-fix` / `seo-autofix` to implement the proposal's Pass A scope:
 - `<title>` tag and meta description
 - Canonical URL tag
 - Exactly **one `<h1>`** and clean `H1 -> H2 -> H3` heading outline
@@ -115,8 +115,8 @@ Run all verification gates in exact order (never skip a gate; never push to publ
    - After Pass C, compare the rendered page against `.palsync/growth-runs/NNN-protected.json`. Any difference in protected values is a **FAIL** — return to **Pass C**, restore the protected values, re-push via `pal_push`, and re-check.
    - Whenever CSS or markup changed (even if Pass C was skipped), run `npx impeccable detect` on the **rendered HTML** plus modified CSS files.
    - **Hard Gate:** If `npx impeccable detect` exits with code **`2`**, execution is blocked — return to **Pass C**, resolve the flagged patterns while obeying the NO-CLOBBER rule, re-push via `pal_push`, and re-run `npx impeccable detect`.
-4. **SEO & Copy Verification:** Run `palsync seo-verify`. If it fails, return to **Pass A** to fix, re-push, and re-verify. When the proposal has `Brief: required`, also check the rendered test-instance page against `BLUEPRINTS.md -> ### Copy Gate Checks`. A Copy gate failure returns to **Pass B** (to **Pass A** for title or `H1`), then re-push and re-check. It counts toward the Retry Cap.
-5. **Lighthouse Regression:** Run `palsync lighthouse` and compare each category score (Performance, Accessibility, Best Practices, SEO) with `.palsync/growth-runs/NNN-lighthouse-before.json`. Gate 5 fails when any category drops more than **5 points** below baseline (5 = owner-adjustable assumption; state it in the receipt). Return to **Pass A** or **Pass C** to remediate, re-push, and re-verify.
+4. **SEO & Copy Verification:** Run `/seo-verify`. If it fails, return to **Pass A** to fix, re-push, and re-verify. When the proposal has `Brief: required`, also check the rendered test-instance page against `BLUEPRINTS.md -> ### Copy Gate Checks`. A Copy gate failure returns to **Pass B** (to **Pass A** for title or `H1`), then re-push and re-check. It counts toward the Retry Cap.
+5. **Lighthouse Regression:** Run `pal-growth seo audit --json` (advisory Lighthouse) and compare each category score (Performance, Accessibility, Best Practices, SEO) with `.palsync/growth-runs/NNN-lighthouse-before.json`. Gate 5 fails when any category drops more than **5 points** below baseline (5 = owner-adjustable assumption; state it in the receipt). Return to **Pass A** or **Pass C** to remediate, re-push, and re-verify.
 6. **Multi-Viewport Visual Check:** Run `palsync screenshot` at **`1440px`**, **`768px`**, and **`390px`**. Use the `growth-propose` **WEB page routing** and **Widths** method (`../<page>` plus `expect`; Playwright for exact widths). A capture without `STATE: VERIFIED` does not pass this step. For `template-update`, capture **2–3 representative URLs** sharing the template. Inspect for overflow, clipping, contrast, or layout regressions.
 7. **Regression & Completion:** Run `palsync regression` and `completionGate`.
 

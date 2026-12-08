@@ -85,8 +85,8 @@ Plain-Language Rules:
   - `seoLocal` / Pal AST: `<PASS/FAIL>`
   - `pal_push` (test instance): `<PASS/FAIL + instance ID>`
   - `npx impeccable detect`: `<PASS (exit 0)>`
-  - `palsync seo-verify`: `<PASS/FAIL>`
-  - `palsync lighthouse`: `<before -> after scores; a drop >5 points fails>`
+  - `/seo-verify`: `<PASS/FAIL>`
+  - `pal-growth seo audit` (advisory Lighthouse): `<before -> after scores; a drop >5 points fails>`
   - `palsync regression` / `completionGate`: `<PASS/FAIL>`
 - **Screenshot Paths (`1440px`, `768px`, `390px`):** `<paths>`
 - **Baseline Snapshot:** `<date, target URL GSC rows or "no data", AuditHelm GSC period dates>`
@@ -115,7 +115,7 @@ Plain-Language Rules:
   - SERP / Dossier: `<web-research-mcp URLs, Weak-SERP format, .agents/competitors/<slug>.md + Dossier Date>`
   - Baseline screenshots (`1440px`, `768px`, `390px`): `<paths, N/A: <reason>, or "Baseline not captured: <exact error>">`
   - `palsync impact context`: `<affected routes/pages or N/A>`
-- **Test-Instance Verification Gates:** `seoLocal`/Pal AST -> `pal_push` (test) -> `palsync preview` + `npx impeccable detect` -> `palsync seo-verify` -> `palsync lighthouse` -> `palsync screenshot` (`1440px`, `768px`, `390px`) -> `palsync regression` / `completionGate`.
+- **Test-Instance Verification Gates:** `seoLocal`/Pal AST -> `pal_push` (test) -> `palsync preview` + `npx impeccable detect` -> `/seo-verify` -> `pal-growth seo audit` (Lighthouse) -> `palsync screenshot` (`1440px`, `768px`, `390px`) -> `palsync regression` / `completionGate`.
 
 ---
 
@@ -158,7 +158,7 @@ Fill `## Verification Receipt` with:
 - `Backup`: `.palsync/growth-runs/NNN-before/`, the git HEAD sha (or `no git`), and the new files
 - `Modified Files` list
 - `Lighthouse Baseline`: baseline URL and before scores; after scores go under `Gate Results`
-- `Gate Results` (`seoLocal`/Pal AST, `pal_push` test instance ID, Pass C status — `Pass C: skipped (<reason>)` if skipped — and `npx impeccable detect`, `palsync seo-verify`, `palsync lighthouse` before -> after scores, `palsync regression` / `completionGate`)
+- `Gate Results` (`seoLocal`/Pal AST, `pal_push` test instance ID, Pass C status — `Pass C: skipped (<reason>)` if skipped — and `npx impeccable detect`, `/seo-verify`, `pal-growth seo audit` before -> after Lighthouse scores, `palsync regression` / `completionGate`)
 - `Screenshot Paths` (`1440px`, `768px`, `390px`)
 - `Baseline Snapshot`: date, target URL's GSC rows from the current AuditHelm period (or `no data: not in the top 25 pages / 100 pairs`), and the AuditHelm GSC period dates
 - `Result: PASS`

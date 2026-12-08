@@ -180,6 +180,108 @@ for skill in seo-direction growth-propose growth-execute growth-init growth-meas
   ln -s "../../.agents/skills/$skill" ".claude/skills/$skill"
 done
 
+# 4b. Install the SEO/AuditHelm skills shipped with pal-growth (moved out of palsync)
+echo "==> Installing pal-growth SEO/AuditHelm skills..."
+for skill in audithelm-init palbuilder-seo seo-autofix seo-fix seo-geo seo-striking seo-triage seo-verify; do
+  if [ ! -f "$GROWTH_REPO/skills/$skill/SKILL.md" ]; then
+    echo "Error: missing '$GROWTH_REPO/skills/$skill/SKILL.md'." >&2
+    exit 1
+  fi
+  rm -rf ".agents/skills/$skill"
+  cp -R "$GROWTH_REPO/skills/$skill" ".agents/skills/$skill"
+  rm -rf ".claude/skills/$skill"
+  ln -s "../../.agents/skills/$skill" ".claude/skills/$skill"
+done
+
+# 4c. Register the pal-growth MCP server, merging into each provider config so other
+# servers (palsync, playwright, the user's own) always survive.
+echo "==> Registering the pal-growth MCP server..."
+MCP_SCRIPT="$GROWTH_REPO/bin/pal-growth-mcp.js"
+WORKSPACE="$(pwd)"
+if [ ! -f "$MCP_SCRIPT" ]; then
+  echo "Error: missing '$MCP_SCRIPT'." >&2
+  exit 1
+fi
+
+register_json_mcp() {
+  local file="$1"
+  PAL_GROWTH_MCP_FILE="$file" \
+  PAL_GROWTH_MCP_SCRIPT="$MCP_SCRIPT" \
+  PAL_GROWTH_MCP_WORKSPACE="$WORKSPACE" \
+  node -e '
+    const fs = require("fs");
+    const path = require("path");
+    const file = process.env.PAL_GROWTH_MCP_FILE;
+    const workspace = process.env.PAL_GROWTH_MCP_WORKSPACE;
+    let existing = {};
+    try { existing = JSON.parse(fs.readFileSync(file, "utf8")); } catch (e) { /* missing or unreadable */ }
+    if (!existing || typeof existing !== "object" || Array.isArray(existing)) existing = {};
+    const servers = existing.mcpServers && typeof existing.mcpServers === "object" && !Array.isArray(existing.mcpServers) ? existing.mcpServers : {};
+    const merged = Object.assign({}, existing, {
+      mcpServers: Object.assign({}, servers, {
+        "pal-growth": {
+          command: process.execPath,
+          args: [process.env.PAL_GROWTH_MCP_SCRIPT],
+          env: { PAL_GROWTH_WORKSPACE: workspace, PALSYNC_WORKSPACE: workspace }
+        }
+      })
+    });
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(merged, null, 2) + "\n");
+  '
+}
+
+# Text-level TOML merge: replace only the [mcp_servers.pal-growth] table (and its
+# subtables), leave every other line byte-for-byte intact. @iarna/toml is not a pal-growth
+# dependency, and the installer must not require `npm install` first.
+register_toml_mcp() {
+  local file="$1"
+  PAL_GROWTH_MCP_FILE="$file" \
+  PAL_GROWTH_MCP_SCRIPT="$MCP_SCRIPT" \
+  PAL_GROWTH_MCP_WORKSPACE="$WORKSPACE" \
+  node -e '
+    const fs = require("fs");
+    const path = require("path");
+    const file = process.env.PAL_GROWTH_MCP_FILE;
+    const workspace = process.env.PAL_GROWTH_MCP_WORKSPACE;
+    const tq = s => "\"" + String(s).replace(/\\/g, "\\\\").replace(/"/g, "\\\"") + "\"";
+    let text = "";
+    try { text = fs.readFileSync(file, "utf8"); } catch (e) { /* missing */ }
+    const isPalGrowthHeader = line => /^\s*\[mcp_servers\.pal-growth(?:\.[^\]]*)?\]\s*(?:#.*)?$/.test(line);
+    const lines = text.split(/\r?\n/);
+    const kept = [];
+    for (let i = 0; i < lines.length; i++) {
+      if (!isPalGrowthHeader(lines[i])) { kept.push(lines[i]); continue; }
+      // Drop this table and its body; the next [table] header stays for normal handling.
+      i++;
+      while (i < lines.length && !/^\s*\[/.test(lines[i])) i++;
+      i--;
+    }
+    while (kept.length && kept[kept.length - 1].trim() === "") kept.pop();
+    const table = [
+      "",
+      "[mcp_servers.pal-growth]",
+      "command = " + tq(process.execPath),
+      "args = [" + tq(process.env.PAL_GROWTH_MCP_SCRIPT) + "]",
+      "env = { PAL_GROWTH_WORKSPACE = " + tq(workspace) + ", PALSYNC_WORKSPACE = " + tq(workspace) + " }"
+    ];
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, kept.join("\n").replace(/\s*$/, "") + "\n" + table.join("\n") + "\n");
+  '
+}
+
+for p in "${RAW_PROVIDERS[@]}"; do
+  p="${p#"${p%%[![:space:]]*}"}"
+  p="${p%"${p##*[![:space:]]}"}"
+  case "$p" in
+    "") ;;
+    claude) register_json_mcp ".mcp.json"; echo "    claude: .mcp.json" ;;
+    codex) register_toml_mcp ".codex/config.toml"; echo "    codex: .codex/config.toml" ;;
+    pi) register_json_mcp ".pi/mcp.json"; echo "    pi: .pi/mcp.json" ;;
+    *) echo "    $p: no pal-growth MCP config path; skipped (the pal-growth CLI stays available)." ;;
+  esac
+done
+
 # 5. Copy templates into .agents/growth-templates/
 echo "==> Copying templates to .agents/growth-templates/..."
 mkdir -p .agents/growth-templates

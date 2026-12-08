@@ -1,6 +1,6 @@
 # pal-growth
 
-Standalone, zero-touch SEO, CRO, competitor research, and web design workflow overlay for [`contractpal/palsync`](https://github.com/contractpal/palsync) (`v0.30.0` baseline). It installs into any `palsync` (CloudPiston PalBuilder) workspace without modifying or forking `palsync`.
+Standalone, zero-touch SEO, CRO, competitor research, and web design workflow overlay for [`contractpal/palsync`](https://github.com/contractpal/palsync) (`v0.30.0` baseline). It installs into any `palsync` (CloudPiston PalBuilder) workspace without modifying or forking `palsync`. It also ships the SEO/AuditHelm runtime moved out of palsync: the `pal-growth-mcp` MCP server (`pal_seo_audit`, `pal_seo_check`, and the lazily added `audithelm_*` tools) and the `pal-growth` CLI (`seo`, `seo-audit`, `audithelm`).
 
 ## Goal
 
@@ -54,14 +54,70 @@ Each skill writes only in its own lane. Only `growth-execute` edits site code, a
    - `growth-execute` — Stage 2 runner for on-site `APPROVED` proposals (skips `off-site`/`tracker-task` and stops on `Stale:`): dependencies must be done, `Scoped Files` are backed up to `.palsync/growth-runs/NNN-before/`, Lighthouse baseline recorded, Copy lane creates/checks a `.palsync/growth-briefs/` content brief and Copy gate for keyword pages, test-instance push with `pal_push`, 3 attempts per gate, receipt recorded (`SHIPPED_TEST`).
    - `growth-measure` — measures `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` proposals after `Measure After` (default `28 days`), verifies the live production title, meta description, canonical, and `H1` against `NNN-protected.json`, computes the verdict on the proposal `Goal Metric`, assigns a verdict, writes `## Tested Learnings` only from confirmed wins or losses, and writes a DRAFT revert proposal (`Reverts:`) on a `loss`.
    - `growth-export` — read-only `/growth-export` that writes `DRAFT` proposals without a `Project Tracker ID` to an `.xlsx` in the tracker import format (`Issues` sheet). Asks for `Phase` and `Module` on every run, builds `Story` from `## Summary` (or plain `## Problem & Evidence` when `no Summary`), builds `Implementation` from `## Proposed Change` + `## Builder Notes` (or `Owner steps` for `off-site`/`tracker-task`), maps `Type` (Bug, Feature, Improvement, Suggestion, or `Tracker Type` for `tracker-task`) and `Estimate` (Effort 1-5 = 10-60 min), and needs `python3` with `openpyxl` in a temporary venv.
-4. **5 workspace templates** in `.agents/growth-templates/`:
+4. **8 SEO/AuditHelm skills moved from palsync**, copied the same way: `audithelm-init`, `palbuilder-seo` (with `references/`), `seo-autofix`, `seo-fix`, `seo-geo`, `seo-striking`, `seo-triage`, `seo-verify`.
+5. **5 workspace templates** in `.agents/growth-templates/`:
    - `CLAUDE.growth.md` — managed `<!-- pal-growth:start -->` ... `<!-- pal-growth:end -->` rules block.
    - `STRATEGY.template.md` — tiers, `Keyword Universe`, `Keyword Map`, `Do-Not-Chase`, competitor gaps, `Hubs`, backlog, `Decision Log`, `Off-Site & AI Visibility`.
    - `PROPOSAL.template.md` — plain-language atomic proposal (`## Summary`, `## Problem & Evidence`, `## Proposed Change`, `## Builder Notes`) with `Goal Metric`, `Primary Keyword`, `Secondary Keyword`, `Score`, `Success Metric`, `Forecast`, `Baseline`, `Measure After`, `Published`, `Source` (for `import`), `Verification Receipt`, `Measurement`.
    - `BLUEPRINTS.md` — 7 `new-page` blueprints (`landing-service`, `comparison`, `guide-aeo`, `alternatives`, `integration`, `use-case`, `pricing`), 5-step Mechanical Wiring Checklist, and `Content Brief` reference for `growth-execute` Copy lane.
    - `PLAYBOOKS.md` — cited playbooks for `b2b-saas`, `local-service`, `ecommerce`, `professional-services`, `publisher`, and `generic` (`other`).
-5. **`CLAUDE.md` managed block** — idempotently injects the rules without disturbing existing instructions.
-6. **`proposals/` directory** — created if missing.
+6. **`pal-growth-mcp` MCP registration** — merges the server into each provider config selected by `PAL_GROWTH_PROVIDERS`: `.mcp.json` (Claude), `.codex/config.toml` (Codex, `[mcp_servers.pal-growth]`), and `.pi/mcp.json` (Pi). Never drops another server, so palsync's entry survives.
+7. **`CLAUDE.md` managed block** — idempotently injects the rules without disturbing existing instructions.
+8. **`proposals/` directory** — created if missing.
+
+---
+
+## MCP Server
+
+`bin/pal-growth-mcp.js` serves the pal-growth tools over stdio (installed as `pal-growth-mcp`):
+
+- `pal_seo_check` — offline checks on local source files (`lint`, `schema`, `drift`, `agentic`). No login, no lock, no push.
+- `pal_seo_audit` — rendered-page SEO audit of the **last pushed** pal, plus advisory Lighthouse (`lighthouse:false` skips it). It needs the workspace login in `.palsync.json`.
+- `audithelm_*` — the 12 AuditHelm bridge tools. They register only when AuditHelm is configured (env vars, keychain login, or a workspace link). If the config appears mid-session, the server adds them after the next tool call and announces `tools/list_changed`.
+
+The installer registers this server in `.mcp.json`, `.codex/config.toml`, and `.pi/mcp.json` (per `PAL_GROWTH_PROVIDERS`) by merging a `pal-growth` entry and keeping every other server. The workspace is `PAL_GROWTH_WORKSPACE` (written by the installer), else `PALSYNC_WORKSPACE`, else the process cwd.
+
+**Shared pal lock:** `pal_seo_audit` needs the pal's server-side lock for the rendered preview, and palsync's own MCP server may hold the same per-user lock. The pal-growth server acquires no lock at startup and never releases the lock — no idle release, no release on exit signals, no release on client disconnect. The audit takes the lock when it needs it, and the server re-grants it to the same user next time. This stops pal-growth from dropping a lock that palsync still caches as held.
+
+**`pal_testing` is per process:** `pal_testing(false)` in palsync's server only stops palsync's own runtime tools in that process; palsync does not persist the flag in the workspace. It does not stop `pal-growth`'s `pal_seo_audit`. pal-growth has no testing toggle; pass `lighthouse:false`, or do not call the audit.
+
+## CLI
+
+The `pal-growth` CLI runs the same code headlessly, when no MCP session exists:
+
+```bash
+pal-growth seo <lint|schema|drift|agentic|audit> [--json] [--dir <ws>]
+pal-growth seo-audit [--keep-lock] [--no-lighthouse] [--json] [--dir <ws>]
+pal-growth audithelm <subcommand> [--json]    # pal-growth audithelm --help
+```
+
+`pal-growth seo audit` and `pal-growth seo-audit` run the same audit as `pal_seo_audit`. Lighthouse is advisory and never changes the exit code (0 = audit ran with no SEO errors, 1 = SEO errors or the audit could not run, 2 = bad usage). `--keep-lock` leaves the pal lock held; by default the one-shot command releases the lock it took (the same contract as the `palsync` CLI).
+
+## AuditHelm Credentials
+
+The `audithelm_*` tools and the `pal-growth audithelm` subcommands call the AuditHelm console web service at CloudPiston. Save the login once, then link each site's workspace:
+
+```bash
+pal-growth audithelm login --api-key-file ~/ahk.txt   # or no flag: hidden prompt for the ahk_ key
+pal-growth audithelm login --api-key-file ~/ahk.txt --user-file ~/u.txt --pass-file ~/p.txt [--endpoint <url>]
+pal-growth audithelm logout                           # remove the saved values
+pal-growth audithelm link --domain www.example.com    # match a client by host (ignores www. and case)
+pal-growth audithelm link 42                          # or link a clientId directly
+pal-growth audithelm status [--json]                  # configured?, source of each value, endpoint, linked clientId
+```
+
+Secrets come only from files or the hidden prompt, never from command-line values, and are never printed. `link` writes `.palsync/audithelm.json` (`{clientId, host}`) in the workspace (`--dir` or the current directory; for MCP, `PAL_GROWTH_WORKSPACE` or `PALSYNC_WORKSPACE`). With `--domain`, zero or several matches exit non-zero and list the candidates. `clientId` is optional in every subcommand and tool that takes one; with no clientId and no link, the result is `invalid_input` naming `pal-growth audithelm link`. `status` reports where each value comes from (`env`, `keychain`, `palsync-login`, `default`, or `missing`), never the value.
+
+Each value resolves in this order: environment variable, then the saved keychain login (service `audithelm`, accounts `apiKey`, `user`, `pass`, `endpoint`), then (for user/pass only, when neither is saved) the workspace's palsync CloudPiston login (`.palsync.json` username and its stored password). A keychain with no backend (headless Linux) counts as nothing saved. The environment variables are:
+
+| Variable | Meaning |
+|---|---|
+| `AUDITHELM_ENDPOINT` | Optional. Web service URL; defaults to the AuditHelm production endpoint. |
+| `AUDITHELM_CP_USER` | CloudPiston web service HTTP Basic Auth username. |
+| `AUDITHELM_CP_PASS` | CloudPiston web service HTTP Basic Auth password. |
+| `AUDITHELM_API_KEY` | AuditHelm workspace API key (`ahk_...`, Settings › Integrations), sent in the JSON body. |
+
+Errors come back as structured codes in the same vocabulary as palsync (`invalid_api_key`, `unknown_action`, `not_found`, `check_already_running`, `keyword_cap`, `bad_keyword`, `bad_mode`, `bad_domain`, `seed_cap`, `bad_location`, `spend_cap_client`, `spend_cap_workspace`, `provider_error`, plus local `not_configured`, `auth_failed`, `invalid_input`, `network_error`, `bad_response`). The full contract, limits, and response shapes are in [`specs/AUDITHELM_CONTRACT.md`](specs/AUDITHELM_CONTRACT.md).
 
 ---
 
@@ -72,11 +128,12 @@ flowchart LR
   C{{"Commit the target workspace"}} --> I["bin/install.sh<br/>from the workspace root"]
   I --> P["impeccable, pruned"]
   I --> M["10 marketing skills"]
-  I --> S["6 pal-growth skills<br/>+ .claude/skills symlinks"]
+  I --> S["14 pal-growth skills<br/>+ .claude/skills symlinks"]
   I --> T[".agents/growth-templates/"]
+  I --> MCP["MCP configs<br/>.mcp.json / .codex / .pi"]
   I --> B["CLAUDE.md managed block"]
   I --> D["proposals/"]
-  P & M & S & T & B & D --> R{{"Restart the agent session"}}
+  P & M & S & T & MCP & B & D --> R{{"Restart the agent session"}}
   R --> G(["/growth-init"])
 ```
 
@@ -91,9 +148,9 @@ git clone --depth 1 https://github.com/MasterWushi/pal-growth.git /tmp/pal-growt
 
 Or run `/path/to/pal-growth/bin/install.sh` from a kept local clone.
 
-**After install, restart the agent session** so that `/` lists the new skills (`/growth-init`, `/seo-direction`, `/growth-propose`, `/growth-execute`, `/growth-measure`, `/growth-export`, and the marketing skills). `/impeccable` is one menu entry; `init`, `document`, `polish`, and the rest are arguments to it (for example `/impeccable init`).
+**After install, restart the agent session** so that `/` lists the new skills (`/growth-init`, `/seo-direction`, `/growth-propose`, `/growth-execute`, `/growth-measure`, `/growth-export`, `/audithelm-init`, the `seo-*` skills, and the marketing skills). `/impeccable` is one menu entry; `init`, `document`, `polish`, and the rest are arguments to it (for example `/impeccable init`).
 
-> **Updates:** Re-running `bin/install.sh` is the **only supported update path**; do not run standalone `impeccable update` or `skills update`. It re-applies pruning, keeps the 10 allowed `marketingskills`, and refreshes the skills, templates, and managed block.
+> **Updates:** Re-running `bin/install.sh` is the **only supported update path**; do not run standalone `impeccable update` or `skills update`. It re-applies pruning, keeps the 10 allowed `marketingskills`, and refreshes the skills, templates, MCP registration, and managed block.
 
 ---
 
@@ -101,8 +158,9 @@ Or run `/path/to/pal-growth/bin/install.sh` from a kept local clone.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `PAL_GROWTH_PROVIDERS` | `claude,codex,pi` | Comma-separated provider harnesses passed to `impeccable install --providers` and mapped to `skills add -a` (`claude` -> `claude-code`, `gemini` -> `gemini-cli`, `copilot` -> `github-copilot`). |
-| `PAL_GROWTH_DIR` | Auto-detected from `bin/install.sh` path | Override the source `pal-growth` directory containing `skills/` and `templates/`. |
+| `PAL_GROWTH_PROVIDERS` | `claude,codex,pi` | Comma-separated provider harnesses passed to `impeccable install --providers` and mapped to `skills add -a` (`claude` -> `claude-code`, `gemini` -> `gemini-cli`, `copilot` -> `github-copilot`). Also selects which MCP configs get the `pal-growth` server: `claude` -> `.mcp.json`, `codex` -> `.codex/config.toml`, `pi` -> `.pi/mcp.json`. |
+| `PAL_GROWTH_DIR` | Auto-detected from `bin/install.sh` path | Override the source `pal-growth` directory containing `skills/`, `templates/`, and `bin/pal-growth-mcp.js`. |
+| `PAL_GROWTH_WORKSPACE` | Set by the installer in the MCP config | Workspace the `pal-growth-mcp` server audits. Falls back to `PALSYNC_WORKSPACE`, then the process cwd. |
 
 ```bash
 PAL_GROWTH_PROVIDERS="claude,codex" /path/to/pal-growth/bin/install.sh
@@ -211,7 +269,7 @@ stateDiagram-v2
 1. **Refresh telemetry, keywords & stale context (`seo-direction`):** Refresh any dossier older than 90 days and re-run `seo-direction` against latest AuditHelm telemetry, AI visibility, and SERP checks to update `STRATEGY.md`. It pays only for new seeds, competitors, owner terms, or results older than 90 days, re-scores all clusters free if the profile stamp is newer or missing, and flags touched open `DRAFT`/`APPROVED` proposals with `- **Stale:**` when strategy changes. Commit the keyword store.
 2. **Discover & propose (`growth-propose`):** Run scoped read-only audits (`site-wide`, `template:<name>`, `url:<path>`, `new-pages`, `audithelm`, `audit`, `import`, `snippets`, `decay`, `cannibalization`, or `links`) guided by `PLAYBOOKS.md` and filtered by `STRATEGY.md -> Do-Not-Chase` and `.palsync/growth-ignored-findings.json`. For sites with little data (`<100` clicks/28d), rank commercial pages with briefs before `links`, then `snippets` and `decay` (`decay` writes `skipped: not enough history` until 2+ saved snapshots exist). It applies the latest `Calibration` row and `## Tested Learnings`, writes scored `DRAFT` proposals with `Strategy Date`, reports any `Stale:` proposals, and ends with the due reminder.
 3. **Human triage & approval:** Review `DRAFT` proposals, answer `Owner decision needed:` questions, confirm or reject any `Stale:` proposals, add guidance under `## Approval Notes`, and set selected proposals to `- **Status:** APPROVED` (or `- **Status:** REJECTED` with `Rejected Reason`). For `off-site` and `tracker-task`, do the `Owner steps:`, then set `OWNER_DONE` and `- **Published:**`.
-4. **Execute & verify on the test instance (`growth-execute`):** Run each eligible `APPROVED` on-site proposal (with no `Stale:` line) through `SEO -> Copy -> Design` lanes (Copy lane creates/reads a `.palsync/growth-briefs/NNN-<slug>.md` brief from live top-10 results for `new-page`, `tier1-page-optimize`, and `tier2-page-refresh` with copy changes). Push to the **test instance** with `pal_push`, then pass `seoLocal`, `preview` + `impeccable detect`, `seo-verify`, `lighthouse` (5-point regression check), `1440px`/`768px`/`390px` `screenshot`, and `regression`/`completionGate`. The 3rd failure restores the backup and keeps `APPROVED`.
+4. **Execute & verify on the test instance (`growth-execute`):** Run each eligible `APPROVED` on-site proposal (with no `Stale:` line) through `SEO -> Copy -> Design` lanes (Copy lane creates/reads a `.palsync/growth-briefs/NNN-<slug>.md` brief from live top-10 results for `new-page`, `tier1-page-optimize`, and `tier2-page-refresh` with copy changes). Push to the **test instance** with `pal_push`, then pass `seoLocal`, `preview` + `impeccable detect`, `seo-verify`, `pal-growth seo audit` Lighthouse scores (5-point regression check), `1440px`/`768px`/`390px` `screenshot`, and `regression`/`completionGate`. The 3rd failure restores the backup and keeps `APPROVED`.
 5. **Publish & measure (`growth-measure`):** Publish verified test changes in PalBuilder. `growth-measure` asks for publish dates, runs the production check, then after `Measure After` (default **28 days**) compares telemetry and confounders against `Forecast`. It sets `MEASURED` with `win` / `neutral` / `loss` / `inconclusive`, logs to `STRATEGY.md -> Decision Log`, writes `## Tested Learnings` **only** from confirmed wins or losses, appends one `Calibration` row per `Type`, and writes a DRAFT revert proposal (`Reverts:`) on a `loss`.
 
 ---
@@ -226,7 +284,7 @@ Never store companion files under `.palsync/cache/` (`palsync` ignores and may d
 | `.palsync/growth-keywords.json` | Paid keyword results, reused for 90 days. | **Commit** |
 | `.palsync/growth-ignored-findings.json` | Disproved AuditHelm findings (rechecked after 90 days). | **Commit** |
 | `.palsync/growth-init.md` | `growth-init` progress state. | Commit or keep in workspace |
-| `.palsync/seo-context.md` | Site context for the `palsync` `seo-*` skills. | Commit |
+| `.palsync/seo-context.md` | Site context for the `pal-growth` `seo-*` skills. | Commit |
 | `.palsync/growth-data/` | Raw AuditHelm JSON saved per date; `.palsync/growth-data/gsc-<period.end>.json` wide GSC history snapshots (filtered pulls like `gsc-<period.end>-pos1-7.json` are never history). | **Can be git-ignored** |
 | `.palsync/growth-briefs/` | Content briefs (`NNN-<slug>.md`) from live top-10 results. | Commit or keep in workspace |
 | `.palsync/growth-runs/` | `NNN-protected.json`, `NNN-before/` backups, Lighthouse baselines. | Commit or git-ignore |

@@ -1,0 +1,28 @@
+{
+  "name": "pal-growth",
+  "version": "0.1.0",
+  "description": "Growth and SEO tooling for PalBuilder pals: skills, templates, an MCP server, and a CLI.",
+  "license": "UNLICENSED",
+  "bin": {
+    "pal-growth": "bin/pal-growth.js",
+    "pal-growth-mcp": "bin/pal-growth-mcp.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "skills/",
+    "templates/",
+    "README.md"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "palsync": "git+https://github.com/contractpal/palsync.git#7804a612097bbf6375bff0c7acb468f50bd1fb8a",
+    "zod": "^4.4.3"
+  }
+}
