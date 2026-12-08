@@ -69,7 +69,22 @@ for imp_dir in .claude/skills/impeccable .agents/skills/impeccable .pi/skills/im
   prune_impeccable "$imp_dir"
 done
 
-# 3. Cherry-pick the 6 allowed coreyhaines31/marketingskills skills
+# 3. Cherry-pick the 10 allowed coreyhaines31/marketingskills skills
+# Excluded intentionally: ab-testing, conversion-tracking (analytics rule),
+# and ai-seo, seo-audit, schema, programmatic-seo (overlap palsync).
+MARKETINGSKILLS=(
+  product-marketing
+  cro
+  copywriting
+  copy-editing
+  competitor-profiling
+  competitors
+  content-strategy
+  link-building
+  directory-submissions
+  free-tools
+)
+
 SKILL_AGENTS=()
 IFS=',' read -r -a RAW_PROVIDERS <<< "$PROVIDERS"
 for p in "${RAW_PROVIDERS[@]}"; do
@@ -84,17 +99,59 @@ for p in "${RAW_PROVIDERS[@]}"; do
   esac
 done
 
-echo "==> Installing 6 cherry-picked coreyhaines31/marketingskills skills..."
+echo "==> Installing 10 cherry-picked coreyhaines31/marketingskills skills..."
 if [ "${#SKILL_AGENTS[@]}" -gt 0 ]; then
   npx --yes skills add coreyhaines31/marketingskills \
-    --skill product-marketing cro copywriting copy-editing competitor-profiling competitors \
+    --skill "${MARKETINGSKILLS[@]}" \
     -a "${SKILL_AGENTS[@]}" \
     -y </dev/null
 else
   npx --yes skills add coreyhaines31/marketingskills \
-    --skill product-marketing cro copywriting copy-editing competitor-profiling competitors \
+    --skill "${MARKETINGSKILLS[@]}" \
     -y </dev/null
 fi
+
+# 3b. Prune GA4, analytics/tracking setup, ab-testing, and conversion-tracking references
+prune_marketingskill() {
+  local skill_dir="$1"
+  [ -d "$skill_dir" ] || return 0
+
+  find "$skill_dir" -type f \
+    \( -iname '*analytics*' -o -iname '*ga4*' -o -iname '*ab-testing*' -o -iname '*conversion-tracking*' -o -iname '*tracking-setup*' \) \
+    -exec rm -f {} +
+
+  local f tmp_file
+  while IFS= read -r -d '' f; do
+    tmp_file="${f}.tmp.$$"
+    perl -0777 -pe '
+      s/ For running the test, see ab-testing\.//gi;
+      s/;\s*use \*\*ab-testing\*\*[^|\n]*//gi;
+      s/\s*\(see \*\*(?:ab-testing|conversion-tracking|analytics-tracking|analytics)\*\*\)//gi;
+      s/^[^\n]*(?:ab-testing|conversion-tracking|analytics-tracking|\*\*analytics\*\*|\bGA4\b|Google Analytics|Google Tag Manager|Analytics, by referring domain)[^\n]*\n?//gmi;
+    ' "$f" > "$tmp_file"
+    mv "$tmp_file" "$f"
+  done < <(find "$skill_dir" -type f -name '*.md' -print0)
+
+  while IFS= read -r -d '' f; do
+    tmp_file="${f}.tmp.$$"
+    perl -0777 -pe '
+      s/\s*Should cross-reference (?:ab-testing|conversion-tracking|analytics-tracking)[^"\n]*//gi;
+      s/,\s*\n\s*"[^"]*\b(?:ab-testing|conversion-tracking|analytics-tracking|GA4|Google Analytics)\b[^"]*"//gi;
+      s/"[^"]*\b(?:ab-testing|conversion-tracking|analytics-tracking|GA4|Google Analytics)\b[^"]*",?\s*\n//gi;
+    ' "$f" > "$tmp_file"
+    mv "$tmp_file" "$f"
+  done < <(find "$skill_dir" -type f -name '*.json' -print0)
+}
+
+echo "==> Pruning analytics, GA4, ab-testing, and conversion-tracking references from marketingskills..."
+for skill_root in .agents/skills .claude/skills .pi/skills .opencode/skills .gemini/skills .cursor/skills .github/skills; do
+  [ -d "$skill_root" ] || continue
+  for skill in "${MARKETINGSKILLS[@]}"; do
+    if [ -d "$skill_root/$skill" ] && [ ! -L "$skill_root/$skill" ]; then
+      prune_marketingskill "$skill_root/$skill"
+    fi
+  done
+done
 
 # 4. Install custom pal-growth skills (.agents/skills + .claude/skills symlinks) and proposals/
 echo "==> Installing custom pal-growth skills and proposals/..."

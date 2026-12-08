@@ -218,6 +218,28 @@ grep -q "gsc-<period.end>-pos1-7.json" templates/STRATEGY.template.md || { echo 
 grep -q "skipped: no comparable page total" templates/STRATEGY.template.md || { echo "decay lacks page-total rule"; exit 1; }
 grep -q "Skip Pass B when the proposal marks" skills/growth-execute/SKILL.md || { echo "growth-execute does not skip Pass B"; exit 1; }
 
+# 15. Extra skills, git setup, landscape location (spec 42)
+for s in content-strategy link-building directory-submissions free-tools; do
+  grep -qF "$s" bin/install.sh || { echo "install.sh lacks $s"; exit 1; }
+  grep -qF "$s" README.md || { echo "README lacks $s"; exit 1; }
+  grep -qF "$s" skills/growth-propose/SKILL.md || { echo "growth-propose lacks $s"; exit 1; }
+  test -f "$SANDBOX/.agents/skills/$s/SKILL.md" || { echo "sandbox missing $s"; exit 1; }
+  test -L "$SANDBOX/.claude/skills/$s" || { echo "sandbox missing .claude symlink for $s"; exit 1; }
+done
+for ms in product-marketing cro copywriting copy-editing competitor-profiling competitors content-strategy link-building directory-submissions free-tools; do
+  if grep -riqE 'ab-testing|conversion-tracking|analytics-tracking|\*\*analytics\*\*|google analytics|google tag manager|\bGA4\b|Analytics, by referring domain' "$SANDBOX/.agents/skills/$ms"; then
+    echo "sandbox marketingskill $ms retains analytics or ab-testing text"
+    exit 1
+  fi
+done
+grep -q "git init" skills/growth-init/SKILL.md || { echo "growth-init lacks git init"; exit 1; }
+grep -q "\.gitignore" skills/growth-init/SKILL.md || { echo "growth-init lacks .gitignore check"; exit 1; }
+grep -q "landscape-YYYY-MM-DD" templates/CLAUDE.growth.md || { echo "managed block lacks landscape-YYYY-MM-DD"; exit 1; }
+grep -q "landscape-YYYY-MM-DD" MASTER_PLAN.md || { echo "MASTER_PLAN lacks landscape-YYYY-MM-DD"; exit 1; }
+grep -q "landscape-YYYY-MM-DD" AGENTS.md || { echo "AGENTS.md lacks landscape-YYYY-MM-DD"; exit 1; }
+grep -q "landscape-YYYY-MM-DD" README.md || { echo "README lacks landscape-YYYY-MM-DD"; exit 1; }
+[ "$(wc -w < templates/CLAUDE.growth.md)" -le 450 ] || { echo "managed block over 450 words"; exit 1; }
+
 echo "SPEC 26 PASSED"
 ```
 

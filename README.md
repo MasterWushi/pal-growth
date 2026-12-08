@@ -46,11 +46,11 @@ Each skill writes only in its own lane. Only `growth-execute` edits site code, a
 `bin/install.sh` runs from the root of a target `palsync` workspace and installs:
 
 1. **Pruned `impeccable` skills** (`npx impeccable install --scope=project --providers="$PAL_GROWTH_PROVIDERS"`). Unsupported `live*`, `generate*`, `craft*`, and `*native*` references and their `routing.md` lines are pruned.
-2. **6 cherry-picked `coreyhaines31/marketingskills` skills** (via `npx skills add`): `product-marketing`, `cro`, `copywriting`, `copy-editing`, `competitor-profiling`, `competitors`. `ab-testing` and `conversion-tracking` are intentionally excluded.
+2. **10 cherry-picked `coreyhaines31/marketingskills` skills** (via `npx skills add`): `product-marketing`, `cro`, `copywriting`, `copy-editing`, `competitor-profiling`, `competitors`, `content-strategy`, `link-building`, `directory-submissions`, `free-tools`. `ab-testing`, `conversion-tracking`, `ai-seo`, `seo-audit`, `schema`, and `programmatic-seo` are intentionally excluded, and GA4, analytics/tracking setup, `ab-testing`, and `conversion-tracking` references are pruned after install.
 3. **6 custom `pal-growth` skills**, copied to `.agents/skills/<name>` with `.claude/skills/<name>` symlinks:
    - `growth-init` — first-run onboarding (`/growth-init`) that resumes after a stop and ends at the proposal index. Never runs `growth-execute`.
    - `seo-direction` — writes `STRATEGY.md` from the matching `PLAYBOOKS.md` section, AuditHelm telemetry, keyword research, live-SERP intent (3 C's), winnability (`1-5`), 1-2 keyword mapping (`Keyword Map`, `Hubs`), cannibalization confirmation/fixes, and 80/20 tiers, scoring Business Relevance (`<60/100` -> `Do-Not-Chase`), and flags touched open `DRAFT`/`APPROVED` proposals with `- **Stale:**` when strategy changes.
-   - `growth-propose` — read-only Stage 1 discovery that writes atomic, scored, forecast-backed `DRAFT` proposals (with `Strategy Date`, `Primary Keyword`, `Secondary Keyword`, and `Winnability`-based `Confidence`; refuses keyword overlaps with `Keyword Map`); `site-wide` and `audithelm` scopes check `.palsync/growth-ignored-findings.json` (90-day recheck) and live pages before keeping `audithelm_triage` findings, never call `audithelm_update_finding`, support `audit` (cross-proposal check including keyword conflicts), `import` (turn an external file/list into checked `DRAFT` proposals with `Source`), `snippets` (positions 1–7 title/meta rewrites), `decay` (click-loss comparison across saved GSC snapshots), `cannibalization` (competing URL fixes), `links` (off-site prospect lists without paid links/swaps/networks), and safe `delete NNN`, rank work for low-click sites (`<100` clicks/28d: commercial pages with briefs -> `links` -> `snippets`/`decay`), and report `Stale:` proposals.
+   - `growth-propose` — read-only Stage 1 discovery that writes atomic, scored, forecast-backed `DRAFT` proposals (with `Strategy Date`, `Primary Keyword`, `Secondary Keyword`, and `Winnability`-based `Confidence`; refuses keyword overlaps with `Keyword Map`); loads `link-building` and `directory-submissions` only for `links`, `content-strategy` only for hub/new-page planning, and `free-tools` only for a free-tool `new-page` (`palsync` and `pal-growth` rules win when they conflict); `site-wide` and `audithelm` scopes check `.palsync/growth-ignored-findings.json` (90-day recheck) and live pages before keeping `audithelm_triage` findings, never call `audithelm_update_finding`, support `audit` (cross-proposal check including keyword conflicts), `import` (turn an external file/list into checked `DRAFT` proposals with `Source`), `snippets` (positions 1–7 title/meta rewrites), `decay` (click-loss comparison across saved GSC snapshots), `cannibalization` (competing URL fixes), `links` (off-site prospect lists without paid links/swaps/networks), and safe `delete NNN`, rank work for low-click sites (`<100` clicks/28d: commercial pages with briefs -> `links` -> `snippets`/`decay`), and report `Stale:` proposals.
    - `growth-execute` — Stage 2 runner for on-site `APPROVED` proposals (skips `off-site`/`tracker-task` and stops on `Stale:`): dependencies must be done, `Scoped Files` are backed up to `.palsync/growth-runs/NNN-before/`, Lighthouse baseline recorded, Copy lane creates/checks a `.palsync/growth-briefs/` content brief and Copy gate for keyword pages, test-instance push with `pal_push`, 3 attempts per gate, receipt recorded (`SHIPPED_TEST`).
    - `growth-measure` — measures `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` proposals after `Measure After` (default `28 days`), verifies the live production title, meta description, canonical, and `H1` against `NNN-protected.json`, computes the verdict on the proposal `Goal Metric`, assigns a verdict, writes `## Tested Learnings` only from confirmed wins or losses, and writes a DRAFT revert proposal (`Reverts:`) on a `loss`.
    - `growth-export` — read-only `/growth-export` that writes `DRAFT` proposals without a `Project Tracker ID` to an `.xlsx` in the tracker import format (`Issues` sheet). Asks for `Phase` and `Module` on every run, builds `Story` from `## Summary` (or plain `## Problem & Evidence` when `no Summary`), builds `Implementation` from `## Proposed Change` + `## Builder Notes` (or `Owner steps` for `off-site`/`tracker-task`), maps `Type` (Bug, Feature, Improvement, Suggestion, or `Tracker Type` for `tracker-task`) and `Estimate` (Effort 1-5 = 10-60 min), and needs `python3` with `openpyxl` in a temporary venv.
@@ -71,8 +71,8 @@ Each skill writes only in its own lane. Only `growth-execute` edits site code, a
 flowchart LR
   C{{"Commit the target workspace"}} --> I["bin/install.sh<br/>from the workspace root"]
   I --> P["impeccable, pruned"]
-  I --> M["6 marketing skills"]
-  I --> S["5 pal-growth skills<br/>+ .claude/skills symlinks"]
+  I --> M["10 marketing skills"]
+  I --> S["6 pal-growth skills<br/>+ .claude/skills symlinks"]
   I --> T[".agents/growth-templates/"]
   I --> B["CLAUDE.md managed block"]
   I --> D["proposals/"]
@@ -93,7 +93,7 @@ Or run `/path/to/pal-growth/bin/install.sh` from a kept local clone.
 
 **After install, restart the agent session** so that `/` lists the new skills (`/growth-init`, `/seo-direction`, `/growth-propose`, `/growth-execute`, `/growth-measure`, `/growth-export`, and the marketing skills). `/impeccable` is one menu entry; `init`, `document`, `polish`, and the rest are arguments to it (for example `/impeccable init`).
 
-> **Updates:** Re-running `bin/install.sh` is the **only supported update path**; do not run standalone `impeccable update` or `skills update`. It re-applies pruning, keeps the 6 allowed `marketingskills`, and refreshes the skills, templates, and managed block.
+> **Updates:** Re-running `bin/install.sh` is the **only supported update path**; do not run standalone `impeccable update` or `skills update`. It re-applies pruning, keeps the 10 allowed `marketingskills`, and refreshes the skills, templates, and managed block.
 
 ---
 
@@ -130,11 +130,11 @@ flowchart TD
   S5 --> S6(["Step 6: Hand back<br/>index first, then owner questions"])
 ```
 
-1. **Step 0 — Preflight:** Confirms the `pal_*` and `audithelm_*` tools (runs `audithelm-init` if unlinked), gets the client id, and checks Search Console with `audithelm_striking_distance` `{"minImpressions":0,"minPos":0,"maxPos":100}`. It checks the keyword tools, states the monthly spend cap, and warns without `.git`. No rows: connect Search Console in AuditHelm and rerun.
+1. **Step 0 — Preflight:** Confirms the `pal_*` and `audithelm_*` tools (runs `audithelm-init` if unlinked), gets the client id, and checks Search Console with `audithelm_striking_distance` `{"minImpressions":0,"minPos":0,"maxPos":100}`. It checks the keyword tools, states the monthly spend cap, and checks git: asks once for `git init` + first commit if no `.git`, or verifies `.gitignore` (`.palsync/growth-data/`, `.palsync/growth-runs/`) and tracked `proposals/` / `STRATEGY.md` when `.git` exists. No rows: connect Search Console in AuditHelm and rerun.
 2. **Step 0b — Business profile (`.palsync/growth-profile.json`):** Asks one grouped question for `businessType` (`b2b-saas`, `local-service`, `ecommerce`, `professional-services`, `publisher`, `other`), `salesMotion`, `primaryConversion`, `market` (`level` + `value`), and optional `dealSize`, writes the file, and says to commit it.
 3. **Step 1 — Product-marketing context (`product-marketing`):** Writes `.agents/product-marketing.md` with ICP, offers, pricing, verified proof, Voice-of-Customer objections, and competitors. **Checkpoint 1:** confirm pricing, proof, and market.
 4. **Step 2 — Brand & design context (`/impeccable init` or `/impeccable document`):** Writes `PRODUCT.md` and `DESIGN.md` with brand tone, visual tokens, and component patterns only.
-5. **Step 3 — Dated competitor dossiers (`competitor-profiling` + `web-research-mcp`):** Writes `.agents/competitors/<slug>.md` with sourced facts, dated `<90` days old.
+5. **Step 3 — Dated competitor dossiers (`competitor-profiling` + `web-research-mcp`):** Writes `.agents/competitors/<slug>.md` with sourced facts, dated `<90` days old (and `.agents/competitors/landscape-YYYY-MM-DD.md` for the cross-competitor landscape report).
 6. **Step 4 — SEO direction & keyword research (`seo-direction`):** Reads only the matching `PLAYBOOKS.md` section, pulls telemetry, runs [keyword research](#keyword-research), scores Business Relevance, validates SERPs and AI visibility, maps tiers, writes `STRATEGY.md`, and fills `.palsync/seo-context.md` placeholders. **Checkpoint 2:** confirm tiers, top clusters, and `Do-Not-Chase`.
 7. **Step 5 — First Stage 1 proposals (`growth-propose`, scope `site-wide`):** Writes atomic, scored, forecast-backed `DRAFT` files.
 8. **Step 6 — Hand back:** Shows the score-sorted proposal index, then open `Owner decision needed:` questions. Set approved on-site proposals to `- **Status:** APPROVED` and run `growth-execute` one at a time.
@@ -227,6 +227,7 @@ Never store companion files under `.palsync/cache/` (`palsync` ignores and may d
 | `.palsync/growth-ignored-findings.json` | Disproved AuditHelm findings (rechecked after 90 days). | **Commit** |
 | `.palsync/growth-init.md` | `growth-init` progress state. | Commit or keep in workspace |
 | `.palsync/seo-context.md` | Site context for the `palsync` `seo-*` skills. | Commit |
-| `.palsync/growth-data/` | Raw AuditHelm JSON saved per date. | **Can be git-ignored** |
+| `.palsync/growth-data/` | Raw AuditHelm JSON saved per date; `.palsync/growth-data/gsc-<period.end>.json` wide GSC history snapshots (filtered pulls like `gsc-<period.end>-pos1-7.json` are never history). | **Can be git-ignored** |
 | `.palsync/growth-briefs/` | Content briefs (`NNN-<slug>.md`) from live top-10 results. | Commit or keep in workspace |
 | `.palsync/growth-runs/` | `NNN-protected.json`, `NNN-before/` backups, Lighthouse baselines. | Commit or git-ignore |
+| `.agents/competitors/landscape-YYYY-MM-DD.md` | Cross-competitor landscape report (per-competitor dossiers stay at `.agents/competitors/<slug>.md`). | **Commit** |

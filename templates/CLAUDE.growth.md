@@ -19,10 +19,10 @@ Keep each file within its scope:
 
 - `PRODUCT.md`, `DESIGN.md`: brand tone, tokens, typography, component patterns only. No pricing, offers, or competitor claims.
 - `.agents/product-marketing.md`: ICP, offers, pricing, verified proof, VoC objections, competitors, `## Tested Learnings` (measured outcomes only).
-- `.agents/competitors/<slug>.md`: dated dossiers with source URLs. Must be under 90 days old before any comparison work.
+- `.agents/competitors/<slug>.md`: dated dossiers with source URLs (`<90d` before comparisons). `.agents/competitors/landscape-YYYY-MM-DD.md`: cross-competitor landscape report.
 - `STRATEGY.md`: tiers, `Do-Not-Chase`, gaps, cannibalization, backlog, `Decision Log`, `Profile confirmedAt`.
-- `.palsync/growth-profile.json`: business profile. Read it before any recommendation. If it is missing, run `growth-init`. Load only the matching section of `.agents/growth-templates/PLAYBOOKS.md` (`other` -> `generic`).
-- `.palsync/growth-data/`: raw tool output. `.palsync/growth-runs/`: backups, baselines, snapshots.
+- `.palsync/growth-profile.json`: business profile. Read before any recommendation; run `growth-init` if missing. Load only the matching `.agents/growth-templates/PLAYBOOKS.md` section (`other` -> `generic`).
+- `.palsync/growth-data/`: raw payloads (`gsc-<period.end>.json` wide history snapshots; filtered pulls are not history). `.palsync/growth-briefs/`: content briefs. `.palsync/growth-ignored-findings.json`: disproved findings (90d). `.palsync/growth-runs/`: backups, baselines, snapshots.
 
 ## Workflow
 

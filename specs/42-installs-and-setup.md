@@ -2,7 +2,7 @@
 
 ```yaml
 id: "42-installs-and-setup"
-status: "pending"
+status: "passed"
 depends_on:
   - "41-seo-scopes"
 estimated_steps: 6
