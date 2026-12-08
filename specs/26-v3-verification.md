@@ -194,6 +194,8 @@ grep -q "\.palsync/growth-briefs/" templates/BLUEPRINTS.md || { echo "BLUEPRINTS
 [ "$(grep -c '^> \*\*Content Brief:\*\*' templates/BLUEPRINTS.md)" -eq 7 ] || { echo "not all 7 blueprints point to Content Brief"; exit 1; }
 grep -q "\.palsync/growth-briefs/" skills/growth-execute/SKILL.md || { echo "growth-execute lacks growth-briefs path"; exit 1; }
 grep -q "Brief: required" skills/growth-propose/SKILL.md || { echo "growth-propose lacks Brief: required"; exit 1; }
+grep -q "^### Content Brief (Before Pass A)" skills/growth-execute/SKILL.md || { echo "growth-execute lacks brief step before Pass A"; exit 1; }
+grep -q "SEO & Copy Verification" skills/growth-execute/SKILL.md || { echo "growth-execute lacks Copy gate in Step 2"; exit 1; }
 grep -q "\.palsync/growth-briefs/" README.md || { echo "README lacks growth-briefs path"; exit 1; }
 grep -q "## Content Brief" MASTER_PLAN.md || { echo "MASTER_PLAN lacks Content Brief"; exit 1; }
 
