@@ -223,9 +223,9 @@ Note: **citations drift; compare over time** over a fixed prompt set.
 
 **Cost rule (read the keyword store before any paid call):**
 - Skip an `audithelm_keyword_ideas` call when the same `mode` + `input` + `location` is in `calls` and is younger than 90 days.
-- Skip an `audithelm_keyword_metrics` lookup for a keyword whose stored row is younger than 90 days (or `status: "blocked"` from the same run).
+- Skip an `audithelm_keyword_metrics` lookup for a keyword whose stored row has a successful metrics result (volume or `null` volume, and KD fields) younger than 90 days. A row saved only from `audithelm_keyword_ideas` (no KD) or a row with `status: "blocked"` from an earlier run does not count as fresh. Skip a `blocked` row only inside the same run.
 - Only the owner can force a refresh (`refresh: true`).
-- At most 12 `audithelm_keyword_ideas` calls on a first run, and 4 on a sprint refresh, unless the owner approves more. Estimate cost **per call** (not per keyword) from the cost that the last calls showed in the store's `calls[]` array, add a **50% buffer**, and show the expected cost before the calls. Write the real cost in `## 7. Decision Log`.
+- At most 12 `audithelm_keyword_ideas` calls on a first run, and 4 on a sprint refresh, unless the owner approves more. Estimate cost **per call** (not per keyword) from the last comparable **paid** calls in the store's `calls[]` array (ignore $0 cache hits). If there are none (first setup), use the per-call rate that AuditHelm documents or returns, and state that source. Then add a **50% buffer**, and show the expected cost before the calls. Write the real cost in `## 7. Decision Log`.
 - Call `audithelm_keyword_metrics` only for the short list (at most 200 keywords), sending **3-5 keywords per call**. When a call fails, try each keyword of that call alone once. A keyword that fails alone gets `status: blocked` and the error text in the store; do not try it again in the same run. Skip rows fetched inside the AuditHelm cache TTL (30 days; cache hits cost $0).
 - **Spend cap:** If a call returns `spend_cap_client` or `spend_cap_workspace`, stop the paid calls, mark the remaining keywords `unvalidated`, and log it in `Decision Log`.
 
@@ -276,11 +276,11 @@ Never make paid calls for `do-not-chase` rows. Report the calls skipped and the 
    - **Detection:**
      1. Map conflicts: two URLs with the same primary or secondary keyword.
      2. GSC data: `audithelm_striking_distance` gives only the latest 28-day period (no date options; at most 100 query/page pairs; state this limit). Call with `{"minImpressions":0,"minPos":0,"maxPos":100}` and save each pull to `.palsync/growth-data/gsc-<period.end>.json`. Flag a non-brand query where **2 or more URLs** each have more than **10% of the query impressions (default)** in that period.
-     3. Flip: a top URL for the query that differs between two saved `gsc-<period.end>.json` snapshots. With fewer than 2 snapshots, write `flip: not enough history`.
+     3. Flip: a top URL for the query that differs between two saved `gsc-<period.end>.json` snapshots. Use it only when both snapshots have query/page rows for that same query. With fewer than 2 snapshots, or when the query is missing from one snapshot (capped rows), write `flip: not enough history` and do not use a flip as evidence.
    - **Confirm harmful before acting:**
      - **Harmful:** pages serve the same intent, and the top URL flips or the wrong page ranks.
      - **Not harmful:** different intent (e.g. "learn" vs "buy"), brand queries, or two of our pages in the top 10 with stable positions. Record `not cannibalization: <reason>` and do nothing.
-     - Check the canonical of each page (`audithelm_page_facts`; Google may already treat one as a copy). Low clicks alone is not proof.
+     - Check the declared canonical of each page (from `audithelm_crawl_pages`, or a live fetch of the page `<link rel="canonical">`; Google may already treat one as a copy). Low clicks alone is not proof.
    - **Fixes (choose in this order, one per conflict):**
 
    | Fix | Use when |
@@ -291,7 +291,7 @@ Never make paid calls for `do-not-chase` rows. Report the calls skipped and the 
    | `noindex` | Last option, for a page that must stay and the other fixes do not work. |
 
    - With every fix, change internal links that use the target keyword as link text to point to the winner page. Do not remove all mentions of the keyword from the losing page (it can lose other rankings).
-   - Each fix is one proposal (`tech-seo` for redirect/canonical/noindex, `tier2-page-refresh` for differentiate) with `Goal Metric: clicks`. Measure the clicks of the winner page plus the combined clicks of both pages for the query.
+   - Each fix is one proposal (`tech-seo` for redirect/canonical/noindex, `tier2-page-refresh` for differentiate) with `Goal Metric: clicks`. Put both URLs and the shared query in `Target URL / Slug` and `Success Metric`, and save the baseline clicks of both URLs for that query. Judge the verdict on the **combined** clicks of both URLs for the query. Report the winner page clicks separately.
 
 5. **Hub & Cluster Rules:**
    - `## Hubs` lists each hub page, its spoke pages, and the links between them.
