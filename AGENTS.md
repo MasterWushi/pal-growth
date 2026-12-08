@@ -6,7 +6,7 @@
 
 `pal-growth` is a standalone, zero-touch SEO, CRO, competitor research, and web design overlay for [`contractpal/palsync`](https://github.com/contractpal/palsync) (`v0.30.0` baseline). It extends any `palsync` (CloudPiston PalBuilder) workspace without modifying or forking `palsync`. Since the SEO move it also ships the SEO/AuditHelm runtime: the `pal-growth-mcp` MCP server and the `pal-growth` CLI, as an npm package pinned to a palsync git ref. Full build spec: [`MASTER_PLAN.md`](MASTER_PLAN.md).
 
-No build step: plain CommonJS (Node >= 18, `node --test`). It ships Markdown skills/templates, the runtime under `src/`, and one Bash installer that runs inside a *target* `palsync` workspace.
+No build step: plain CommonJS (Node >= 20, `node --test`). It ships Markdown skills/templates, the runtime under `src/`, and one Bash installer that runs inside a *target* `palsync` workspace.
 
 ---
 

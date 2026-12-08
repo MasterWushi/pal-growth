@@ -29,11 +29,30 @@ REPO_ROOT="$(pwd)"
 SKILLS="seo-direction growth-propose growth-execute growth-init growth-measure growth-export"
 TMPLS="CLAUDE.growth.md STRATEGY.template.md PROPOSAL.template.md BLUEPRINTS.md PLAYBOOKS.md"
 
-# 1. 13 shipped files
+# 1. Shipped deliverables
 test -s README.md && test -x bin/install.sh && bash -n bin/install.sh
+test -s package.json && test -s bin/pal-growth.js && test -s bin/pal-growth-mcp.js
 for s in $SKILLS; do test -s "skills/$s/SKILL.md" || { echo "missing skill $s"; exit 1; }; done
 for t in $TMPLS; do test -s "templates/$t" || { echo "missing template $t"; exit 1; }; done
-[ "$(ls templates | wc -l)" -eq 5 ] && [ "$(ls skills | wc -l)" -eq 6 ] || { echo "unexpected shipped files"; exit 1; }
+[ "$(ls templates | wc -l)" -eq 5 ] && [ "$(ls skills | wc -l)" -eq 14 ] || { echo "unexpected shipped files"; exit 1; }
+npm test
+
+# The MCP server answers initialize + tools/list
+PAL_GROWTH_WORKSPACE="$REPO_ROOT" node - <<'JS'
+const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
+const { StdioClientTransport } = require("@modelcontextprotocol/sdk/client/stdio.js");
+(async () => {
+  const transport = new StdioClientTransport({ command: process.execPath, args: ["bin/pal-growth-mcp.js"] });
+  const client = new Client({ name: "pal-growth-verify", version: "1" });
+  await client.connect(transport);
+  const names = (await client.listTools()).tools.map(t => t.name);
+  if (!names.includes("pal_seo_check") || !names.includes("pal_seo_audit")) {
+    console.error("tools/list missing SEO tools: " + names.join(", "));
+    process.exit(1);
+  }
+  await client.close();
+})().catch(err => { console.error(err); process.exit(1); });
+JS
 
 # 2. Frontmatter and size
 for s in $SKILLS; do

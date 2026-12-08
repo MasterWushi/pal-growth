@@ -75,32 +75,45 @@ v3 (`specs/archive/CHAIN_V3.md`, specs 16–26) realigns `pal-growth` on the evi
 
 ## 2. Target Repository Structure
 
-Create the following exact directory tree (exactly 13 files):
+The shipped deliverable set:
 
 ```text
 pal-growth/
 ├── README.md
+├── AGENTS.md                       # symlink to CLAUDE.md when checked out in the palsync repo
+├── package.json
+├── package-lock.json
 ├── bin/
-│   └── install.sh                  # chmod +x (0755)
+│   ├── install.sh                  # chmod +x (0755)
+│   ├── pal-growth.js               # CLI entry point
+│   └── pal-growth-mcp.js           # MCP stdio server entry point
+├── src/
+│   ├── cli/                        # seo, seo-audit, audithelm commands
+│   ├── core/                       # SEO, AuditHelm, and shared workspace logic
+│   └── mcp/                        # MCP server and tool definitions
 ├── skills/
-│   ├── seo-direction/
-│   │   └── SKILL.md
-│   ├── growth-propose/
-│   │   └── SKILL.md
-│   ├── growth-execute/
-│   │   └── SKILL.md
 │   ├── growth-init/
-│   │   └── SKILL.md
+│   ├── seo-direction/
+│   ├── growth-propose/
+│   ├── growth-execute/
 │   ├── growth-measure/
-│   │   └── SKILL.md
-│   └── growth-export/
-│       └── SKILL.md
-└── templates/
-    ├── CLAUDE.growth.md
-    ├── STRATEGY.template.md
-    ├── PROPOSAL.template.md
-    ├── BLUEPRINTS.md
-    └── PLAYBOOKS.md
+│   ├── growth-export/
+│   ├── audithelm-init/
+│   ├── palbuilder-seo/
+│   ├── seo-autofix/
+│   ├── seo-fix/
+│   ├── seo-geo/
+│   ├── seo-striking/
+│   ├── seo-triage/
+│   └── seo-verify/
+│       └── SKILL.md                # one SKILL.md per skill directory
+├── templates/
+│   ├── CLAUDE.growth.md
+│   ├── STRATEGY.template.md
+│   ├── PROPOSAL.template.md
+│   ├── BLUEPRINTS.md
+│   └── PLAYBOOKS.md
+└── test/                           # node --test suites
 ```
 
 ---
@@ -322,9 +335,9 @@ Post-publish measurement and learning loop (`/growth-measure`):
 
 Run all of the following checks before reporting done:
 
-1. **Structure Check:** Confirm all 13 files exist in the exact paths listed in Section 2 and `bin/install.sh` has executable permissions (`test -x bin/install.sh`).
+1. **Structure Check:** Confirm the Section 2 deliverables exist: `package.json`, the three `bin/` entry points (`bin/install.sh` executable), 14 `skills/*/SKILL.md` files, and 5 `templates/` files. Run `npm test` and confirm every test passes.
 2. **Shell Syntax Check:** Run `bash -n bin/install.sh` (must exit 0).
-3. **YAML Frontmatter Check:** Confirm all 5 `skills/*/SKILL.md` files start with valid `---` frontmatter containing `name:` and `description:`.
+3. **YAML Frontmatter Check:** Confirm all 14 `skills/*/SKILL.md` files start with valid `---` frontmatter containing `name:` and `description:`.
 4. **CLI Flag Verification:** Check `npx --yes impeccable --help` and `npx --yes skills add --help` locally and update `bin/install.sh` if any flag names differ.
 5. **Idempotency & Sandbox Smoke Test:**
    - Create a temporary directory (`mktemp -d`), run `bash /path/to/pal-growth/bin/install.sh` inside it twice.
@@ -334,4 +347,5 @@ Run all of the following checks before reporting done:
      - `proposals/` directory was created.
      - `CLAUDE.md` contains `<!-- pal-growth:start -->` exactly once (not duplicated on the second run).
      - No `live*.md`, `generate*.md`, `craft*.md`, or `*native*.md` remain inside `.claude/skills/impeccable/references/` or `.agents/skills/impeccable/references/`.
+     - The registered MCP command starts and answers `initialize` + `tools/list` (both `pal_seo_check` and `pal_seo_audit` are listed).
    - Clean up the temporary directory after verification.

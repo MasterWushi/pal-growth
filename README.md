@@ -71,13 +71,13 @@ Each skill writes only in its own lane. Only `growth-execute` edits site code, a
 
 `bin/pal-growth-mcp.js` serves the pal-growth tools over stdio (installed as `pal-growth-mcp`):
 
-- `pal_seo_check` — offline checks on local source files (`lint`, `schema`, `drift`, `agentic`). No login, no lock, no push.
+- `pal_seo_check` — offline checks on local source files (`lint`, `schema`, `drift`, `agentic`). No login, no lock, no push. A `drift` baseline must stay under the workspace's `.palsync/` directory (default `.palsync/seo-baseline.json`); any other path is rejected as an error.
 - `pal_seo_audit` — rendered-page SEO audit of the **last pushed** pal, plus advisory Lighthouse (`lighthouse:false` skips it). It needs the workspace login in `.palsync.json`.
 - `audithelm_*` — the 12 AuditHelm bridge tools. They register only when AuditHelm is configured (env vars, keychain login, or a workspace link). If the config appears mid-session, the server adds them after the next tool call and announces `tools/list_changed`.
 
 The installer registers this server in `.mcp.json`, `.codex/config.toml`, and `.pi/mcp.json` (per `PAL_GROWTH_PROVIDERS`) by merging a `pal-growth` entry and keeping every other server. The workspace is `PAL_GROWTH_WORKSPACE` (written by the installer), else `PALSYNC_WORKSPACE`, else the process cwd.
 
-**Shared pal lock:** `pal_seo_audit` needs the pal's server-side lock for the rendered preview, and palsync's own MCP server may hold the same per-user lock. The pal-growth server acquires no lock at startup and never releases the lock — no idle release, no release on exit signals, no release on client disconnect. The audit takes the lock when it needs it, and the server re-grants it to the same user next time. This stops pal-growth from dropping a lock that palsync still caches as held.
+**Shared pal lock:** `pal_seo_audit` needs the pal's server-side lock for the rendered preview, and palsync's own MCP server may hold the same per-user lock. The pal-growth server acquires no lock at startup and never releases the lock — no idle release, no release on exit signals, no release on client disconnect. Before every audit it also drops its own cached lock grant, so the audit asks the server again instead of skipping the lock call on a grant palsync may have released; the server re-grants the lock to the same user. This stops pal-growth from dropping a lock that palsync still caches as held, and from trusting a stale one.
 
 **`pal_testing` is per process:** `pal_testing(false)` in palsync's server only stops palsync's own runtime tools in that process; palsync does not persist the flag in the workspace. It does not stop `pal-growth`'s `pal_seo_audit`. pal-growth has no testing toggle; pass `lighthouse:false`, or do not call the audit.
 
@@ -87,11 +87,11 @@ The `pal-growth` CLI runs the same code headlessly, when no MCP session exists:
 
 ```bash
 pal-growth seo <lint|schema|drift|agentic|audit> [--json] [--dir <ws>]
-pal-growth seo-audit [--keep-lock] [--no-lighthouse] [--json] [--dir <ws>]
+pal-growth seo-audit [--release-lock] [--no-lighthouse] [--json] [--dir <ws>]
 pal-growth audithelm <subcommand> [--json]    # pal-growth audithelm --help
 ```
 
-`pal-growth seo audit` and `pal-growth seo-audit` run the same audit as `pal_seo_audit`. Lighthouse is advisory and never changes the exit code (0 = audit ran with no SEO errors, 1 = SEO errors or the audit could not run, 2 = bad usage). `--keep-lock` leaves the pal lock held; by default the one-shot command releases the lock it took (the same contract as the `palsync` CLI).
+`pal-growth seo audit` and `pal-growth seo-audit` run the same audit as `pal_seo_audit`. Lighthouse is advisory and never changes the exit code (0 = audit ran with no SEO errors, 1 = SEO errors or the audit could not run, 2 = bad usage). The shared pal lock stays held by default: palsync's MCP server for the same user may hold it, and releasing it would leave palsync's cached grant stale. `--release-lock` releases it explicitly; do that only when no palsync MCP session is running.
 
 ## AuditHelm Credentials
 
@@ -139,14 +139,25 @@ flowchart LR
 
 > **Commit first.** Commit the target workspace before you install. The installer changes `CLAUDE.md`, `.agents/`, `.claude/`, and `.pi/`, so a commit lets you roll back.
 
-One-shot install from the root of your target `palsync` workspace:
+Keep the pal-growth checkout in a persistent place. The installer registers the MCP server by absolute path (`node <checkout>/bin/pal-growth-mcp.js`), and a fresh clone has no `node_modules`, so a checkout in `/tmp` that is deleted afterwards leaves a dead MCP entry. Clone once, then run its installer from the root of your target `palsync` workspace:
 
 ```bash
+git clone https://github.com/MasterWushi/pal-growth.git ~/pal-growth
 cd /path/to/your-palsync-site
-git clone --depth 1 https://github.com/MasterWushi/pal-growth.git /tmp/pal-growth && /tmp/pal-growth/bin/install.sh && rm -rf /tmp/pal-growth
+~/pal-growth/bin/install.sh
 ```
 
-Or run `/path/to/pal-growth/bin/install.sh` from a kept local clone.
+The installer runs `npm install --omit=dev` inside the checkout when it has no `node_modules`, then registers the server by absolute path. Re-run the same command to update. Do not delete the checkout while it is configured.
+
+As an alternative, install the package globally and run the installer from the global copy:
+
+```bash
+npm install -g /path/to/pal-growth        # or the git URL
+cd /path/to/your-palsync-site
+"$(npm root -g)/pal-growth/bin/install.sh"
+```
+
+> **palsync must not ship the SEO skills.** pal-growth owns `seo-*`, `palbuilder-seo`, and `audithelm-init`. A palsync build that still bundles them (0.30.0 and older) rewrites and prunes its own copies on every relaunch, so the two installs would overwrite each other. `install.sh` stops with an error when it finds `<palsync>/bundled-context/skills/seo-fix` — resolved from `palsync` on `PATH`, else from `npm root -g`. Update palsync to a build without those skills first. To install anyway, set `PAL_GROWTH_SKIP_PALSYNC_CHECK=1`.
 
 **After install, restart the agent session** so that `/` lists the new skills (`/growth-init`, `/seo-direction`, `/growth-propose`, `/growth-execute`, `/growth-measure`, `/growth-export`, `/audithelm-init`, the `seo-*` skills, and the marketing skills). `/impeccable` is one menu entry; `init`, `document`, `polish`, and the rest are arguments to it (for example `/impeccable init`).
 
@@ -161,6 +172,7 @@ Or run `/path/to/pal-growth/bin/install.sh` from a kept local clone.
 | `PAL_GROWTH_PROVIDERS` | `claude,codex,pi` | Comma-separated provider harnesses passed to `impeccable install --providers` and mapped to `skills add -a` (`claude` -> `claude-code`, `gemini` -> `gemini-cli`, `copilot` -> `github-copilot`). Also selects which MCP configs get the `pal-growth` server: `claude` -> `.mcp.json`, `codex` -> `.codex/config.toml`, `pi` -> `.pi/mcp.json`. |
 | `PAL_GROWTH_DIR` | Auto-detected from `bin/install.sh` path | Override the source `pal-growth` directory containing `skills/`, `templates/`, and `bin/pal-growth-mcp.js`. |
 | `PAL_GROWTH_WORKSPACE` | Set by the installer in the MCP config | Workspace the `pal-growth-mcp` server audits. Falls back to `PALSYNC_WORKSPACE`, then the process cwd. |
+| `PAL_GROWTH_SKIP_PALSYNC_CHECK` | unset | Set to `1` to install beside a palsync that still ships the same-named SEO skills. The skills will collide on palsync's next relaunch. |
 
 ```bash
 PAL_GROWTH_PROVIDERS="claude,codex" /path/to/pal-growth/bin/install.sh
