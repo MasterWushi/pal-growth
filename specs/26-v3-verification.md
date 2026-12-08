@@ -214,6 +214,10 @@ grep -qi "prospect list" templates/STRATEGY.template.md || { echo "STRATEGY temp
 grep -q "\*\*Link targets" templates/PLAYBOOKS.md || { echo "PLAYBOOKS lacks Link targets"; exit 1; }
 [ "$(grep -c '\*\*Link targets' templates/PLAYBOOKS.md)" -eq 6 ] || { echo "PLAYBOOKS does not have Link targets in all 6 sections"; exit 1; }
 
+grep -q "gsc-<period.end>-pos1-7.json" templates/STRATEGY.template.md || { echo "snippets pull can overwrite GSC history"; exit 1; }
+grep -q "skipped: no comparable page total" templates/STRATEGY.template.md || { echo "decay lacks page-total rule"; exit 1; }
+grep -q "Skip Pass B when the proposal marks" skills/growth-execute/SKILL.md || { echo "growth-execute does not skip Pass B"; exit 1; }
+
 echo "SPEC 26 PASSED"
 ```
 
