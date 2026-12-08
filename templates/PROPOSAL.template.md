@@ -129,6 +129,41 @@ Use this only when the proposal header has `- **Reverts:** <id>`. `growth-measur
 
 ---
 
+## Execution Reference (for `growth-execute`; not part of a proposal)
+
+### Pass C Steps
+
+- **Scoped check:** If the proposal states `Pass C: none (<reason>)`, **skip Pass C** and record `Pass C: skipped (<reason>)` in `## Verification Receipt`.
+- Otherwise apply `impeccable` design refinements matching the proposal `Type`:
+  - **`tier1-page-optimize` or `template-update`:** `/impeccable layout` -> targeted steering (`/impeccable bolder`, `/impeccable distill`, or `/impeccable typeset`) -> `/impeccable polish`.
+  - **`tier2-page-refresh`, `new-page`, or visual `cro-update`:** `/impeccable normalize` + `/impeccable polish` only.
+- **NO-CLOBBER RULE (Strict):**
+  - Preserve Pass A's `<h1>`, heading hierarchy, and JSON-LD untouched.
+  - Preserve Pass B's approved headline, subhead, and CTA copy verbatim.
+  - Output only valid PalBuilder `c-tags`, `cpresource` asset references, `browser-js`, and `DESIGN.md` CSS tokens/conventions.
+
+### Restore Steps
+
+1. Restore every `Scoped Files` entry from `.palsync/growth-runs/NNN-before/`.
+2. Delete the files recorded as new.
+3. Undo the `new-page` wiring (`workflows/` route, `pal.json`, `sitemap.xml`, internal links).
+4. Re-push with `pal_push` so the test instance is clean. If the restore push fails, report the test instance as **dirty** with the exact error.
+5. Keep `- **Status:** APPROVED`.
+6. Write `## Verification Receipt` with `Result: FAILED at gate <N>` and the exact error. Then stop.
+
+### Receipt Fields
+
+Fill `## Verification Receipt` with:
+- `Executed At` date (`YYYY-MM-DD`)
+- `Backup`: `.palsync/growth-runs/NNN-before/`, the git HEAD sha (or `no git`), and the new files
+- `Modified Files` list
+- `Lighthouse Baseline`: baseline URL and before scores; after scores go under `Gate Results`
+- `Gate Results` (`seoLocal`/Pal AST, `pal_push` test instance ID, Pass C status — `Pass C: skipped (<reason>)` if skipped — and `npx impeccable detect`, `palsync seo-verify`, `palsync lighthouse` before -> after scores, `palsync regression` / `completionGate`)
+- `Screenshot Paths` (`1440px`, `768px`, `390px`)
+- `Baseline Snapshot`: date, target URL's GSC rows from the current AuditHelm period (or `no data: not in the top 25 pages / 100 pairs`), and the AuditHelm GSC period dates
+- `Result: PASS`
+- `Writeback` confirmation
+
 ## Revert Proposal Writing (reference for `growth-measure`; not part of a proposal)
 
 Use this only on a measured `loss`. Stamp every revert with `- **Strategy Date:**`. For an `off-site` or `tracker-task` loss there is no site backup: write an owner-executed reversal with the same `Type` (and `Tracker Type`), `Scoped Files: N/A`, and `Owner steps:` that undo the owner actions. Skip steps 1-3 below for these types.

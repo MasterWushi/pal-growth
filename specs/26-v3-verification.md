@@ -242,6 +242,10 @@ grep -q "landscape-YYYY-MM-DD" AGENTS.md || { echo "AGENTS.md lacks landscape-YY
 grep -q "landscape-YYYY-MM-DD" README.md || { echo "README lacks landscape-YYYY-MM-DD"; exit 1; }
 [ "$(wc -w < templates/CLAUDE.growth.md)" -le 450 ] || { echo "managed block over 450 words"; exit 1; }
 
+# 16. growth-execute reference split
+grep -q "^## Execution Reference (for \`growth-execute\`" templates/PROPOSAL.template.md || { echo "proposal template lacks Execution Reference"; exit 1; }
+[ "$(wc -l < skills/growth-execute/SKILL.md)" -le 150 ] || { echo "growth-execute SKILL.md over 150 lines"; exit 1; }
+
 echo "SPEC 26 PASSED"
 ```
 
