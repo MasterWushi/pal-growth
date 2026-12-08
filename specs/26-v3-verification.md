@@ -139,6 +139,17 @@ grep -qiF "north star" MASTER_PLAN.md || { echo "MASTER_PLAN lacks North Star"; 
 grep -qiF "search leads" skills/growth-measure/SKILL.md || { echo "growth-measure lacks search leads"; exit 1; }
 grep -qiF "clicks" templates/CLAUDE.growth.md || { echo "managed block lacks clicks goal"; exit 1; }
 [ "$(wc -w < templates/CLAUDE.growth.md)" -le 450 ] || { echo "managed block over 450 words"; exit 1; }
+
+# 9. Plain-language proposals and index (spec 36)
+grep -q "^## Summary" templates/PROPOSAL.template.md || { echo "proposal template lacks Summary"; exit 1; }
+grep -q "^## Builder Notes" templates/PROPOSAL.template.md || { echo "proposal template lacks Builder Notes"; exit 1; }
+grep -q "## Summary" skills/growth-export/SKILL.md || { echo "growth-export lacks Summary"; exit 1; }
+grep -q "proposals/README.md" skills/growth-propose/SKILL.md || { echo "growth-propose lacks proposals/README.md"; exit 1; }
+grep -q "proposals/README.md" skills/growth-measure/SKILL.md || { echo "growth-measure lacks proposals/README.md"; exit 1; }
+grep -q "proposals/README.md" skills/growth-execute/SKILL.md || { echo "growth-execute lacks proposals/README.md"; exit 1; }
+for f in Status "Depends on" "Scoped Files" "AuditHelm Finding" Supersedes Reverts; do
+  grep -qF "**$f:**" templates/PROPOSAL.template.md || { echo "proposal template lacks $f"; exit 1; }
+done
 echo "SPEC 26 PASSED"
 ```
 

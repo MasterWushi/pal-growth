@@ -717,8 +717,8 @@
         "35-north-star-goal"
       ],
       "estimated_steps": 6,
-      "status": "pending",
-      "attempts": 0,
+      "status": "passed",
+      "attempts": 1,
       "deliverables": [
         "specs/36-plain-language-proposals.md",
         "35-north-star-goal",

@@ -2,7 +2,7 @@
 
 ```yaml
 id: "36-plain-language-proposals"
-status: "pending"
+status: "passed"
 depends_on:
   - "35-north-star-goal"
 estimated_steps: 6

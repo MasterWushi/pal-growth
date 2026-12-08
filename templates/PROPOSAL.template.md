@@ -1,3 +1,11 @@
+<!--
+Plain-Language Rules:
+1. Short sentences. One idea in each sentence.
+2. Explain each technical term the first time (for example: "canonical tag (a tag that tells Google which copy of a page is the main one)"). Prefer the plain word when one exists.
+3. Put a unit on each number (clicks per month, searches per month, days, %).
+4. No internal IDs, file paths, tool names, or field codes in ## Summary, ## Problem & Evidence, or the tracker Story. Put them in ## Builder Notes.
+5. Say what changes, why, the expected result in clicks or conversions, and what the owner must do.
+-->
 # Proposal NNN: `<Concise Title>`
 
 <!-- Status field: write only the value. Lifecycle: DRAFT -> APPROVED -> SHIPPED_TEST -> PUBLISHED -> MEASURED (off-site: DRAFT -> APPROVED -> OWNER_DONE -> MEASURED); DRAFT or APPROVED -> REJECTED (terminal, set by the owner with Rejected Reason). For off-site, Published holds the date the owner finished the Owner steps (YYYY-MM-DD). growth-propose sets Supersedes; growth-measure sets Reverts. -->
@@ -25,46 +33,32 @@
 
 ---
 
-## Problem & Evidence (Copy to Project Tracker)
+## Summary
 
-- **AuditHelm Data:**
-  - GSC (`audithelm_striking_distance`) / Crawl (`audithelm_crawl_pages`) / Monthly DataForSEO Snapshot (`audithelm_dataforseo`): `<exact observed metrics, dates, and URLs — never fabricate KD or volume>`
-  - Keyword volume/KD (`audithelm_keyword_metrics`, via `STRATEGY.md -> Keyword Universe`): `<volume / KD, fetch date, location — or "no data">`
-- **CRO / Visual Finding:**
-  - Baseline `palsync screenshot` (`1440px`, `768px`, `390px`) & read-only `/impeccable critique` + `/impeccable audit` + `cro` findings: `<specific friction, layout, or hierarchy issues>`
-  - Required for `tier1-page-optimize`, `tier2-page-refresh`, `new-page`, and visual `cro-update` / `template-update`. For `tech-seo`, `off-site`, or non-visual updates, write `N/A: <reason>`. Never write "Not assessed" with no reason.
-  - Context alignment with `.agents/product-marketing.md` (ICP, proof points, VoC objections) and `DESIGN.md` tokens.
-- **SERP / Competitor Evidence:**
-  - Live `web-research-mcp` SERP inspection & Weak-SERP signal: `<source URLs and observed SERP format>`
-  - Competitor dossier reference (required `<90` days old for `comparison` and `alternatives` pages): `<.agents/competitors/<slug>.md, Dossier Date: YYYY-MM-DD>`
-- **Learning applied:** `<optional: the measured Tested Learnings loss this proposal cites or avoids, with its proposal id; omit when none applies>`
+`<Write 3-5 short plain sentences: what changes, why it matters, expected result on the Goal Metric (with units), what the owner must do, and the main risk. Explain any technical term the first time. No file paths, internal IDs, tool names, or field codes.>`
 
 ---
 
-## Proposed Change (Copy to Project Tracker)
+## Problem & Evidence
 
-> **Execution Lane Contract:** `growth-execute` applies on-site changes strictly sequentially (**Pass A -> Pass B -> Pass C**) with the **No-Clobber Rule** (never overwrite Pass A `<h1>`/JSON-LD or Pass B approved headline/CTA copy). `growth-execute` never runs `off-site` proposals.
+- **What is wrong:** `<1-3 short plain sentences on what is missing or broken on the page, and how visitors or search engines see it. Explain any technical term the first time.>`
+- **Evidence (numbers with units):** `<Current clicks per month, searches per month, or lead counts, plus what search results or customer feedback show. Put raw tool output, IDs, and file paths in ## Builder Notes.>`
+- **Page review (visual & conversion):** `<Plain summary of layout, clarity, or form issues on desktop and mobile; or "Not needed: <plain reason>". Required for tier1-page-optimize, tier2-page-refresh, new-page, and visual cro-update / template-update. Never write "Not assessed" with no reason.>`
+- **Learning applied:** `<Optional: plain note on a past measured loss this proposal avoids, with its proposal id; omit when none applies.>`
 
-- **Pass A (SEO/GEO — `seo-fix` / `seo-autofix`):**
-  - `<Title tag, meta description, canonical, single <h1>, H2/H3 outline, JSON-LD (FAQPage / Article), 40–60 word GEO answer block, 2–3 contextual internal links, or AI crawler robots.txt fix; N/A for cro-update/off-site>`
-- **Pass B (Copy/CRO — `copywriting` / `copy-editing` / `competitors`):**
-  - `<Headline, subhead, value props, VoC objection handling, proof points, form/attribution field, and CTA updates strictly grounded in .agents/product-marketing.md and <90d competitor dossiers>`
-- **Pass C (Design — `impeccable`):**
-  - `<Mode: layout + steering + polish (Tier 1 / template) OR normalize + polish (Tier 2 / new-page / visual cro-update) OR none (<reason>) when no visual or CRO root cause exists; token/spacing/component alignment with DESIGN.md and PalBuilder c-tags / cpresource; NO /impeccable live or generate>`
+---
+
+## Proposed Change
+
+- **What will change:** `<Plain bullets on what changes on the page or site. For off-site proposals, list numbered owner actions. No file paths, tool names, or Pass A/B/C jargon.>`
+- **What stays the same / risk:** `<Any page parts kept untouched and any risk to watch after publish.>`
 
 ---
 
 ## Impact & Verification Plan
 
-- **Affected Pages (`palsync impact context`):** `<List all routes/pages impacted if modifying a shared fragment, template, or global CSS; single URL; or N/A (off-site)>`
-- **Test-Instance Verification Gates (No Local Rendering):**
-  1. Local lint (`seoLocal`, pal AST checks).
-  2. `pal_push` to PalBuilder **test instance** (never prod).
-  3. `palsync preview` + `npx impeccable detect` on rendered HTML and modified CSS (exit code `2` blocks).
-  4. `palsync seo-verify`.
-  5. `palsync lighthouse`.
-  6. `palsync screenshot` at `1440px`, `768px`, and `390px` (2–3 sample URLs for `template-update`).
-  7. `palsync regression` / `completionGate`.
+- **Pages affected:** `<Plain list of pages or page groups affected, or "Not applicable (off-site)".>`
+- **Before going live:** `<All changes are tested on the test site for broken links, SEO rules, speed, and desktop/tablet/mobile layout before any live publish.>`
 
 ---
 
@@ -103,6 +97,23 @@
 
 ---
 
+## Builder Notes
+
+> **Execution Lane Contract:** `growth-execute` applies on-site changes strictly sequentially (**Pass A -> Pass B -> Pass C**) with the **No-Clobber Rule** (never overwrite Pass A `<h1>`/JSON-LD or Pass B approved headline/CTA copy). `growth-execute` never runs `off-site` proposals.
+
+- **Pass A (SEO/GEO — `seo-fix` / `seo-autofix`):** `<Title tag, meta description, canonical, single <h1>, H2/H3 outline, JSON-LD (FAQPage / Article), 40–60 word GEO answer block, 2–3 contextual internal links, or AI crawler robots.txt fix; N/A for cro-update/off-site>`
+- **Pass B (Copy/CRO — `copywriting` / `copy-editing` / `competitors`):** `<Headline, subhead, value props, VoC objections, proof points, form/attribution field, CTA grounded in .agents/product-marketing.md and <90d competitor dossiers>`
+- **Pass C (Design — `impeccable`):** `<layout + steering + polish | normalize + polish | Pass C: none (<reason>); DESIGN.md tokens and PalBuilder c-tags / cpresource; NO /impeccable live or generate>`
+- **Tool Data, IDs & Paths:**
+  - AuditHelm: `<reqId, checkId, evaluationReason, affectedUrls, remediationHint, raw JSON path and date — or "none">`
+  - Keyword volume/KD (`STRATEGY.md -> Keyword Universe`): `<volume / KD, fetch date, location — or "no data">`
+  - SERP / Dossier: `<web-research-mcp URLs, Weak-SERP format, .agents/competitors/<slug>.md + Dossier Date>`
+  - Baseline screenshots (`1440px`, `768px`, `390px`): `<paths, N/A: <reason>, or "Baseline not captured: <exact error>">`
+  - `palsync impact context`: `<affected routes/pages or N/A>`
+- **Test-Instance Verification Gates:** `seoLocal`/Pal AST -> `pal_push` (test) -> `palsync preview` + `npx impeccable detect` -> `palsync seo-verify` -> `palsync lighthouse` -> `palsync screenshot` (`1440px`, `768px`, `390px`) -> `palsync regression` / `completionGate`.
+
+---
+
 ## Revert Execution (reference for `growth-execute`; not part of a proposal)
 
 Use this only when the proposal header has `- **Reverts:** <id>`. `growth-measure` writes such a proposal as `DRAFT` after a `loss`.
@@ -117,6 +128,6 @@ Use this only when the proposal header has `- **Reverts:** <id>`. `growth-measur
 
 Use this only on a measured `loss`.
 
-1. Write `proposals/NNN-revert-<slug>.md` with the next sequential number and `- **Status:** DRAFT`. Set `- **Reverts:** <id>`, copy the original `- **Goal Metric:**`, keep the same `Type` and `Scoped Files`, set `Baseline` to the current post-change value and `Forecast` to the expected recovery (the return toward the pre-change baseline), and write `## Proposed Change` as: restore every `Scoped Files` entry from `.palsync/growth-runs/<id>-before/`.
-2. Before you write it, run `git log --since=<Verification Receipt Executed At> -- <each Scoped File>`. List any later commits in `## Problem & Evidence` (ignore the commit that shipped `<id>` itself).
+1. Write `proposals/NNN-revert-<slug>.md` with the next sequential number and `- **Status:** DRAFT`. Set `- **Reverts:** <id>`, copy the original `- **Goal Metric:**`, keep the same `Type` and `Scoped Files`, set `Baseline` to the current post-change value and `Forecast` to the expected recovery (the return toward the pre-change baseline). Write `## Summary`, `## Problem & Evidence`, and `## Proposed Change` in plain language (restore the earlier version of the page after the measured drop), and put `.palsync/growth-runs/<id>-before/` in `## Builder Notes`.
+2. Before you write it, run `git log --since=<Verification Receipt Executed At> -- <each Scoped File>`. Note in `## Problem & Evidence` if any later change exists (without commit hashes), and list the exact commits in `## Builder Notes` (ignore the commit that shipped `<id>` itself).
 3. If any later commit exists, add `Owner decision needed: confirm the restore will not overwrite later work`. A blind restore would overwrite that work.

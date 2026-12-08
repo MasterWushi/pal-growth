@@ -34,9 +34,9 @@ Each skill writes only in its own lane. Only `growth-execute` edits site code, a
 | --- | --- |
 | `growth-init` | `.palsync/growth-init.md`, `.palsync/growth-profile.json`, `.palsync/seo-context.md` |
 | `seo-direction` | `STRATEGY.md`, `.palsync/growth-keywords.json`, `.palsync/growth-data/` |
-| `growth-propose` | `proposals/NNN-<slug>.md` |
-| `growth-execute` | `Scoped Files`; `.palsync/growth-runs/`; proposal status and receipt |
-| `growth-measure` | `## Measurement`, `## Tested Learnings`, `Calibration` rows, revert proposal |
+| `growth-propose` | `proposals/NNN-<slug>.md`, `proposals/README.md` |
+| `growth-execute` | `Scoped Files`; `.palsync/growth-runs/`; proposal status, receipt, `proposals/README.md` |
+| `growth-measure` | `## Measurement`, `## Tested Learnings`, `Calibration` rows, revert proposal, `proposals/README.md` |
 | `growth-export` | `.palsync/growth-data/exports/issues-<date>.xlsx` (tracker import sheet) |
 
 ---
@@ -53,11 +53,11 @@ Each skill writes only in its own lane. Only `growth-execute` edits site code, a
    - `growth-propose` — read-only Stage 1 discovery that writes atomic, scored, forecast-backed `DRAFT` proposals; `site-wide` and `audithelm` scopes seed proposals from `audithelm_triage` findings and never call `audithelm_update_finding`.
    - `growth-execute` — Stage 2 runner for on-site `APPROVED` proposals: dependencies must be done, `Scoped Files` are backed up to `.palsync/growth-runs/NNN-before/`, Lighthouse baseline recorded, test-instance push with `pal_push`, 3 attempts per gate, receipt recorded (`SHIPPED_TEST`).
    - `growth-measure` — measures `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` proposals after `Measure After` (default `28 days`), verifies the live production title, meta description, canonical, and `H1` against `NNN-protected.json`, computes the verdict on the proposal `Goal Metric`, assigns a verdict, writes `## Tested Learnings` only from confirmed wins or losses, and writes a DRAFT revert proposal (`Reverts:`) on a `loss`.
-   - `growth-export` — read-only `/growth-export` that writes `DRAFT` proposals without a `Project Tracker ID` to an `.xlsx` in the tracker import format (`Issues` sheet). Asks for `Phase` and `Module` on every run. Maps `Type` (Bug, Feature, Improvement, Suggestion) and `Estimate` (Effort 1-5 = 10-60 min) and needs `python3` with `openpyxl` in a temporary venv.
+   - `growth-export` — read-only `/growth-export` that writes `DRAFT` proposals without a `Project Tracker ID` to an `.xlsx` in the tracker import format (`Issues` sheet). Asks for `Phase` and `Module` on every run, builds `Story` from `## Summary` (or plain `## Problem & Evidence` when `no Summary`), builds `Implementation` from `## Proposed Change` + `## Builder Notes`, maps `Type` (Bug, Feature, Improvement, Suggestion) and `Estimate` (Effort 1-5 = 10-60 min), and needs `python3` with `openpyxl` in a temporary venv.
 4. **5 workspace templates** in `.agents/growth-templates/`:
    - `CLAUDE.growth.md` — managed `<!-- pal-growth:start -->` ... `<!-- pal-growth:end -->` rules block.
    - `STRATEGY.template.md` — tiers, `Keyword Universe`, `Do-Not-Chase`, competitor gaps, backlog, `Decision Log`, `Off-Site & AI Visibility`.
-   - `PROPOSAL.template.md` — atomic proposal with `Goal Metric`, `Score`, `Success Metric`, `Forecast`, `Baseline`, `Measure After`, `Published`, `Verification Receipt`, `Measurement`.
+   - `PROPOSAL.template.md` — plain-language atomic proposal (`## Summary`, `## Problem & Evidence`, `## Proposed Change`, `## Builder Notes`) with `Goal Metric`, `Score`, `Success Metric`, `Forecast`, `Baseline`, `Measure After`, `Published`, `Verification Receipt`, `Measurement`.
    - `BLUEPRINTS.md` — 7 `new-page` blueprints (`landing-service`, `comparison`, `guide-aeo`, `alternatives`, `integration`, `use-case`, `pricing`) + 5-step Mechanical Wiring Checklist.
    - `PLAYBOOKS.md` — cited playbooks for `b2b-saas`, `local-service`, `ecommerce`, `professional-services`, `publisher`, and `generic` (`other`).
 5. **`CLAUDE.md` managed block** — idempotently injects the rules without disturbing existing instructions.
@@ -165,6 +165,7 @@ flowchart TD
 ## Proposals, Blueprints & Lifecycle
 
 - **One problem, one decision:** each `proposals/NNN-<slug>.md` holds one root cause and one change you can approve or reject alone. One proposal can touch many pages when one root cause causes the problem on all of them.
+- **Plain-language proposals & `proposals/README.md`:** `## Summary`, `## Problem & Evidence`, and `## Proposed Change` use short plain sentences with explained terms and units; tool names, file paths, IDs, and Pass A/B/C details live in `## Builder Notes`. `growth-propose`, `growth-execute`, and `growth-measure` regenerate `proposals/README.md` (`ID`, `Title`, `Status`, `Type`, `Goal Metric`, `Score`, `Depends on`, `Link`) after each status change.
 - **Proposal types (`Type:`):** `template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page`, `tech-seo`, `cro-update` (one conversion change), and `off-site` (owner actions outside the site; `growth-execute` never runs it).
 - **AuditHelm findings (`site-wide` and `audithelm` scopes):** reads `audithelm_triage` and `audithelm_requirements`, saves raw JSON to `.palsync/growth-data/<YYYY-MM-DD>/`, and writes one proposal per current, non-`information`, not-`Do-Not-Chase` finding with no duplicate `- **AuditHelm Finding:** <id>`. It maps category to `Type`, sets Impact `5`/`4`/`3` by priority and Confidence `5`, and turns `gsc-*` / `search-traffic-drop` findings into "investigate in seo-direction". It never calls `audithelm_update_finding`.
 - **`new-page` blueprints (`BLUEPRINTS.md`):** `landing-service`, `comparison`, `guide-aeo`, `alternatives`, `integration`, `use-case`, `pricing`, plus the 5-step Mechanical Wiring Checklist; `comparison` and `alternatives` need a `<90`-day competitor dossier.
