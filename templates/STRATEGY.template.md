@@ -1,6 +1,7 @@
 # SEO & Growth Strategy (`STRATEGY.md`)
 
 - **Last Updated:** YYYY-MM-DD
+- **Marketing Revision:** `<git hash of .agents/product-marketing.md at this run, or "no git">`
 - **Profile confirmedAt:** YYYY-MM-DD (from `.palsync/growth-profile.json`)
 - **Business Type:** `<from .palsync/growth-profile.json: businessType / salesMotion>`
 - **Primary Conversion Goal:** `<from .palsync/growth-profile.json: primaryConversion>`

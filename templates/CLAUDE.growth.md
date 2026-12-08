@@ -28,5 +28,5 @@ Keep each file within its scope:
 
 Make no growth edit to site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`) without an `APPROVED` proposal in `proposals/NNN-<slug>.md`, and never delete proposals by hand (use `REJECTED` or `growth-propose delete NNN`). Route work through the skills:
 
-`growth-init` (setup) -> `seo-direction` (strategy) -> `growth-propose` (`DRAFT` proposals, read-only on site code) -> owner approves -> `growth-execute` (`SHIPPED_TEST`) -> owner publishes (`PUBLISHED`) -> `growth-measure` (`MEASURED`). `growth-export` writes a Project Tracker import sheet for `DRAFT` proposals. `off-site` and `tracker-task` work ends at `OWNER_DONE`. `REJECTED` is terminal.
+`growth-init` (setup) -> `seo-direction` (strategy) -> `growth-propose` (`DRAFT` proposals, read-only on site code) -> owner approves -> `growth-execute` (`SHIPPED_TEST`) -> owner publishes (`PUBLISHED`) -> `growth-measure` (`MEASURED`). `growth-export` writes a Project Tracker import sheet for `DRAFT` proposals. `off-site` and `tracker-task` work goes `OWNER_DONE` -> `MEASURED`. `REJECTED` is terminal.
 <!-- pal-growth:end -->

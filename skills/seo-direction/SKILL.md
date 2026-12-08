@@ -122,8 +122,8 @@ Apply the **Weak-SERP Proxy** (forums/Q&A, thin directories, outdated `>2y` post
 
 ## Step 8: Output Contract (`STRATEGY.md`)
 
-1. Finalize `STRATEGY.draft.md` (add header metadata and `## 7. Decision Log`, verify all 8 sections/tables against `.agents/growth-templates/STRATEGY.template.md`), then rename `STRATEGY.draft.md` to `STRATEGY.md`:
-   - Header (`Last Updated`, `Profile confirmedAt` from `.palsync/growth-profile.json`, `Business Type`, `Primary Conversion Goal`, `Telemetry Sources`, `GSC Row Counts`)
+1. Do item 2 (flag stale proposals) before the rename, so an interrupted run never leaves an outdated approval that can run. Then finalize `STRATEGY.draft.md` (add header metadata and `## 7. Decision Log`, verify all 8 sections/tables against `.agents/growth-templates/STRATEGY.template.md`), then rename `STRATEGY.draft.md` to `STRATEGY.md`:
+   - Header (`Last Updated`, `Marketing Revision` (the git hash from item 2, or `no git`), `Profile confirmedAt` from `.palsync/growth-profile.json`, `Business Type`, `Primary Conversion Goal`, `Telemetry Sources`, `GSC Row Counts`)
    - `## North Star` (baseline table and target line, filled in Step 2)
    - `1. Site Template Map & 80/20 Tiers` + `Keyword Universe` (with `Stage` and 4-part `Relevance`) + `Cluster Summary` (with winnability notes and BOFU low/`no data` `Action` notes)
    - `2. Do-Not-Chase`
@@ -133,6 +133,6 @@ Apply the **Weak-SERP Proxy** (forums/Q&A, thin directories, outdated `>2y` post
    - `6. New Page Backlog` + `### Unvalidated Candidates`
    - `7. Decision Log`
    - `8. Off-Site & AI Visibility` (referring domains, AI mentions/citations with snapshot date + `"citations drift; compare over time"`, AI crawler access, playbook owner-action levers)
-2. **Flag stale proposals:** Following `PROPOSAL.template.md -> Proposal Hygiene Reference`, if this run changed a cluster tier, moved a cluster to `Do-Not-Chase`, changed a keyword target URL, or saw `.agents/product-marketing.md` has a newer git date (`git log -1 --format=%cs -- .agents/product-marketing.md`) than the prior `STRATEGY.md -> Last Updated`, scan open `DRAFT` and `APPROVED` proposals in `proposals/*.md` touched by the change and add `- **Stale:** <YYYY-MM-DD> <plain reason>` (plain language) to each affected proposal.
+2. **Flag stale proposals:** Following `PROPOSAL.template.md -> Proposal Hygiene Reference`, if this run changed a cluster tier, moved a cluster to `Do-Not-Chase`, changed a keyword target URL, or saw that the `.agents/product-marketing.md` revision (`git log -1 --format=%H -- .agents/product-marketing.md`) differs from the prior `STRATEGY.md -> Marketing Revision`, scan open `DRAFT` and `APPROVED` proposals in `proposals/*.md` touched by the change and add `- **Stale:** <YYYY-MM-DD> <plain reason>` (plain language) to each affected proposal.
 3. Summarize tiers, top clusters (paid calls, skipped calls, cost), `Do-Not-Chase` traps, stale/missing dossiers, any proposals flagged `Stale:`, off-site/AI gaps, and top targets so the user can proceed to `growth-propose`.
 4. **Due reminder (read-only):** List proposals due for measurement. A proposal is due when it is `PUBLISHED` or `OWNER_DONE` and `today >= Published: + Measure After`, or when its `## Measurement` has `Next Check:` on or before today. Reply `N proposals due for measurement: <ids>. Run /growth-measure.` (or `0 proposals due for measurement.`). Never measure or change a proposal.
