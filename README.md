@@ -4,7 +4,7 @@ Standalone, zero-touch SEO, CRO, competitor research, and web design workflow ov
 
 ## Goal
 
-All work must raise search **clicks** or **conversions** from those clicks. Until a first-party analytics source is configured, read clicks from AuditHelm GSC and conversions from the search leads the owner reports (self-reported "How did you hear about us?"), then compute conversion rate as search leads ÷ GSC clicks.
+All work must raise search **clicks** or **conversions** from those clicks. Until a first-party analytics source is configured, read clicks from the AuditHelm GSC site total (never a sum of the capped rows) and conversions from the search leads the owner reports for the same period (self-reported "How did you hear about us?"), then compute conversion rate as search leads ÷ GSC clicks.
 
 ---
 

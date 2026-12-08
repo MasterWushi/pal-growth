@@ -21,7 +21,7 @@ All work must raise search clicks or conversions from those clicks.
 | --- | --- | --- | --- | --- | --- |
 | `<YYYY-MM-DD to YYYY-MM-DD>` | `<clicks>` / `no data` | `<owner-reported search leads>` / `no data: conversions (owner did not report search leads)` | `<search leads ÷ GSC clicks>` / `no data` | `audithelm_striking_distance` + owner | YYYY-MM-DD |
 
-> **Fill rule:** `seo-direction` fills this table on each run and asks the owner once for the search-lead count of the last 28 days. `growth-measure` adds one row per measured run. Search leads are owner-reported leads whose "How did you hear about us?" answer is a search source (Google, search, AI assistant). Never estimate conversions. When the first-party analytics source is configured, it replaces the owner count.
+> **Fill rule:** `seo-direction` fills this table on each run from `audithelm_triage` -> `searchConsole.clicks` and its `periodStart`..`periodEnd`, and asks the owner once for search-lead counts for those exact dates (and for the pre-publish baseline period when it is missing). Never sum the capped `audithelm_striking_distance` rows into a site total. Write `no data` for clicks when there is no total, and for the rate when clicks are 0 (undefined). `growth-measure` adds one row per measured run. Search leads are owner-reported leads whose "How did you hear about us?" answer is a search source (Google, search, AI assistant). Never estimate conversions. When the first-party analytics source is configured, it replaces the owner count.
 
 ---
 

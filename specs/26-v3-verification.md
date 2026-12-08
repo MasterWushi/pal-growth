@@ -99,7 +99,7 @@ for t in $TMPLS; do test -f "$SANDBOX/.agents/growth-templates/$t" || { echo "sa
 
 # 7. Manifest
 python3 - <<'PY'
-import json
+import json, os, re
 m = json.load(open("specs/manifest.json"))
 ids = [s["id"] for s in m["specs"]]
 for i in [f"{n}-" for n in range(16, 28)]:
@@ -115,6 +115,19 @@ for sid in m["execution_order"]:
     else:
         assert status[sid] == "pending", f"spec {sid} is {status[sid]}"
         seen_pending = True
+
+# Each spec's YAML header status must match its manifest status.
+for s in m["specs"]:
+    path = f"specs/{s['id']}.md"
+    if not os.path.exists(path):
+        path = f"specs/archive/{s['id']}.md"
+    assert os.path.exists(path), f"spec file missing: {s['id']}"
+    t = open(path, encoding="utf-8").read()
+    hm = re.match(r"^# .*\n\n```yaml\n(.*?)\n```", t, re.S)
+    assert hm, f"{path}: no YAML header"
+    st = re.search(r"^status:\s*\"?([^\"\n]+)\"?\s*$", hm.group(1), re.M)
+    assert st, f"{path}: no status"
+    assert st.group(1) == s["status"], f"{path}: YAML status {st.group(1)} != manifest {s['status']}"
 PY
 
 # 8. North Star goal (spec 35)

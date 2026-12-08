@@ -117,6 +117,6 @@ Use this only when the proposal header has `- **Reverts:** <id>`. `growth-measur
 
 Use this only on a measured `loss`.
 
-1. Write `proposals/NNN-revert-<slug>.md` with the next sequential number and `- **Status:** DRAFT`. Set `- **Reverts:** <id>`, keep the same `Type` and `Scoped Files`, and write `## Proposed Change` as: restore every `Scoped Files` entry from `.palsync/growth-runs/<id>-before/`.
+1. Write `proposals/NNN-revert-<slug>.md` with the next sequential number and `- **Status:** DRAFT`. Set `- **Reverts:** <id>`, copy the original `- **Goal Metric:**`, keep the same `Type` and `Scoped Files`, set `Baseline` to the current post-change value and `Forecast` to the expected recovery (the return toward the pre-change baseline), and write `## Proposed Change` as: restore every `Scoped Files` entry from `.palsync/growth-runs/<id>-before/`.
 2. Before you write it, run `git log --since=<Verification Receipt Executed At> -- <each Scoped File>`. List any later commits in `## Problem & Evidence` (ignore the commit that shipped `<id>` itself).
 3. If any later commit exists, add `Owner decision needed: confirm the restore will not overwrite later work`. A blind restore would overwrite that work.
