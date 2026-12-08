@@ -166,6 +166,9 @@ const SEO_TOOLS = [
         title: "Audit web page SEO",
         description: "Audit last-pushed WEB pages: SEO, crawler files, advisory Lighthouse (lighthouse:false skips). Lists each problem, fix, passing check. Use palbuilder-seo first. No console pals.",
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
+        // The audit's runTest re-requests the shared Webstart lock; a cached grant may be stale
+        // after palsync's server released the server-side lock (see src/mcp/server.js).
+        freshLock: true,
         inputShape: Object.assign({}, diagnosticInputShape, { lighthouse: z.boolean().optional() }),
         async run(ctx, args = {}) {
             const disabled = testingDisabledResult(ctx, "pal_seo_audit");
@@ -202,7 +205,7 @@ const SEO_TOOLS = [
     {
         name: "pal_seo_check",
         title: "Check local SEO source",
-        description: "Offline SEO checks on LOCAL source files (no push): lint (head tags, headings, alt, canonicals, internal links), schema (JSON-LD fields), drift (mode snapshot|diff against a baseline), agentic (robots.txt AI crawlers, llms.txt, 404). For the rendered page use pal_seo_audit.",
+        description: "Offline SEO checks on LOCAL source files (no push): lint (head tags, headings, alt, canonicals, internal links), schema (JSON-LD fields), drift (mode snapshot|diff against a baseline; the baseline must stay under the workspace's .palsync/ directory), agentic (robots.txt AI crawlers, llms.txt, 404). For the rendered page use pal_seo_audit.",
         // drift mode snapshot writes the baseline file; every other check only reads.
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
         needsCtx: false,
@@ -214,7 +217,9 @@ const SEO_TOOLS = [
             maxFindings: z.number().int().positive().optional()
         },
         async run(ctx, args = {}) {
-            const res = runLocalSeo(args.check, ctx.workspaceDir, { mode: args.mode, domain: args.domain, baseline: args.baseline });
+            // restrictBaseline: an agent's baseline argument must not write outside the workspace.
+            const res = runLocalSeo(args.check, ctx.workspaceDir,
+                { mode: args.mode, domain: args.domain, baseline: args.baseline, restrictBaseline: true });
             const cap = args.maxFindings || 100;
             const findings = res.findings || [];
             const out = Object.assign({}, res, { ok: (res.errors || 0) === 0, findings: findings.slice(0, cap) });

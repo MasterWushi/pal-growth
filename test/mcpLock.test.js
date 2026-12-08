@@ -4,7 +4,8 @@
 // session.lockInfo. If pal-growth released the lock (idle timer, exit signal, or client
 // disconnect), palsync's process would keep its cached grant and skip LockPal.do on its next
 // acquire, believing it still holds a lock that is gone. These tests pin the contract:
-// pal-growth acquires no lock up front and never releases the shared one.
+// pal-growth acquires no lock up front and never releases the shared one; before every audit it
+// drops its own cached grant so runTest requests a fresh lock.
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
@@ -15,9 +16,12 @@ const { tmpWorkspace } = require("./helpers");
 // No network: the audit path runs through the real tool and server; the stub only reports a run.
 const seoAudit = require("../src/core/seoAudit");
 let auditRuns = 0;
+let lockStates = [];
 seoAudit.runSeoAudit = async (session) => {
     auditRuns++;
-    assert.equal(session.lockInfo && session.lockInfo.lockGranted, true, "test must start with a held lock");
+    // Record what the audit path saw, then simulate runTest acquiring (or re-using) the lock.
+    lockStates.push(session.lockInfo);
+    session.lockInfo = { lockGranted: true };
     return { audited: true, errors: 0, warnings: 0, findings: [], passed: [], pages: [], dirty: false, dirtyFiles: [] };
 };
 const { createContextGetter, createSharedLockLifecycle } = require("../src/mcp/server");
@@ -54,7 +58,7 @@ test("context getter: acquires no lock and installs a lifecycle that cannot rele
     assert.strictEqual(ctx.session.lockInfo, held, "a held lock must survive every release attempt");
 });
 
-test("pal_seo_audit with a held lock runs and never releases it", async () => {
+test("pal_seo_audit drops a cached grant before each run and never releases the lock", async () => {
     const ws = tmpWorkspace();
     const session = { lockInfo: { lockGranted: true } };
     const lifecycle = createSharedLockLifecycle();
@@ -72,6 +76,7 @@ test("pal_seo_audit with a held lock runs and never releases it", async () => {
         testingEnabled: true
     };
     auditRuns = 0;
+    lockStates = [];
     const server = createTestServer(async () => ctx, ws);
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     const client = new Client({ name: "pal-growth-lock-test", version: "1" });
@@ -80,8 +85,16 @@ test("pal_seo_audit with a held lock runs and never releases it", async () => {
         const out = await client.callTool({ name: "pal_seo_audit", arguments: {} });
         assert.ok(!out.isError, "the audit path must return a normal result");
         assert.equal(auditRuns, 1, "the audit path must actually run");
+        assert.deepEqual(lockStates, [undefined], "a cached grant must be dropped so runTest requests the lock");
+
+        // A second audit must not reuse the grant the first run cached.
+        const again = await client.callTool({ name: "pal_seo_audit", arguments: {} });
+        assert.ok(!again.isError, "the second audit must return a normal result");
+        assert.equal(auditRuns, 2);
+        assert.deepEqual(lockStates, [undefined, undefined], "every audit must start without a cached grant");
+
         assert.equal(releaseCalls, 0, "the audit path must never release the shared lock");
-        assert.equal(session.lockInfo.lockGranted, true, "the held lock must still be held afterwards");
+        assert.equal(session.lockInfo.lockGranted, true, "the audit's own grant must survive");
     } finally {
         await client.close();
     }

@@ -93,6 +93,12 @@ function createServer(getCtx, workspaceDir, { env = process.env, audithelmOption
                     // needsCtx:false — a fully-offline, read-only tool skips the login+lock
                     // lifecycle and runs against a bare { workspaceDir }. DEFAULT IS CTX-REQUIRED.
                     const ctx = t.needsCtx === false ? { workspaceDir } : await getCtx();
+                    // freshLock: the memoized context keeps the grant it cached at login, but
+                    // palsync's MCP server may have released the server-side shared lock since.
+                    // runTest skips LockPal.do when session.lockInfo.lockGranted is true, so drop
+                    // the cached grant and let the audit request a fresh one (the server re-grants
+                    // to the same user).
+                    if (t.freshLock && ctx && ctx.session) ctx.session.lockInfo = undefined;
                     const res = await t.run(ctx, args || {});
                     if (ctx && ctx.lifecycle) ctx.lifecycle.onActivity();
                     // A tool may return its own MCP content blocks. Otherwise fall back to text.

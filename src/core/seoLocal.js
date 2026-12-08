@@ -514,9 +514,61 @@ function diffSnapshots(before, after) {
     return { added, removed, changed, robotsChanged, drift: added.length + removed.length + changed.length + (robotsChanged ? 1 : 0) };
 }
 
-function driftSite(dir, { mode = "diff", baseline } = {}) {
+// ---------------------------------------------------------------- baseline path guard
+
+// Resolve the real path of the nearest existing ancestor and re-append the missing tail, so a
+// path that does not exist yet can still be checked for symlink escapes.
+function realPathNearest(abs) {
+    let probe = abs;
+    const tail = [];
+    while (true) {
+        try {
+            const real = fs.realpathSync(probe);
+            return tail.length ? path.join(real, ...tail) : real;
+        } catch (e) {
+            if (e.code !== "ENOENT" && e.code !== "ENOTDIR") return null;
+            const parent = path.dirname(probe);
+            if (parent === probe) return null;
+            tail.unshift(path.basename(probe));
+            probe = parent;
+        }
+    }
+}
+
+// An agent-supplied baseline (MCP pal_seo_check) must stay under the workspace's .palsync/
+// directory. path.resolve alone lets `..`, an absolute outside path, or a symlinked .palsync/
+// write outside the workspace; realpath comparison of the existing part closes all three.
+function checkBaselinePath(root, baseline) {
+    const target = path.resolve(root, baseline || DEFAULT_BASELINE);
+    const realRoot = realPathNearest(path.resolve(root));
+    if (!realRoot) return { ok: false, target, message: "The workspace directory cannot be resolved." };
+    const realTarget = realPathNearest(target);
+    if (!realTarget) return { ok: false, target, message: "The baseline path cannot be resolved." };
+    const fail = message => ({ ok: false, target, message });
+    const relRoot = path.relative(realRoot, realTarget);
+    if (relRoot.startsWith("..") || path.isAbsolute(relRoot)) {
+        return fail("The baseline must stay inside the workspace.");
+    }
+    const relBaseline = path.relative(path.join(realRoot, path.dirname(DEFAULT_BASELINE)), realTarget);
+    if (relBaseline.startsWith("..") || path.isAbsolute(relBaseline)) {
+        return fail("The baseline must stay inside the .palsync/ directory (default " + DEFAULT_BASELINE + ").");
+    }
+    return { ok: true, target: realTarget };
+}
+
+function driftSite(dir, { mode = "diff", baseline, restrictBaseline = false } = {}) {
     const root = path.resolve(dir);
-    const file = path.resolve(root, baseline || DEFAULT_BASELINE);
+    let file = path.resolve(root, baseline || DEFAULT_BASELINE);
+    if (restrictBaseline) {
+        const allowed = checkBaselinePath(root, baseline);
+        if (!allowed.ok) {
+            return {
+                check: "drift", mode, baseline: allowed.target, errors: 1, warnings: 0, pathRejected: true,
+                findings: [{ severity: "error", rule: "baselinePath", file: allowed.target, message: allowed.message }]
+            };
+        }
+        file = allowed.target;
+    }
     const current = snapshotSite(root);
     if (mode === "snapshot") {
         fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -686,5 +738,6 @@ function formatLocalSeo(r) {
 module.exports = {
     CHECKS, DEFAULT_BASELINE, AI_SEARCH_BOTS, AI_TRAINING_BOTS,
     runLocalSeo, formatLocalSeo, lintSite, schemaSite, driftSite, agenticSite,
-    snapshotSite, diffSnapshots, parseRobots, botAccess, checkLlms, scanSite
+    snapshotSite, diffSnapshots, parseRobots, botAccess, checkLlms, scanSite,
+    checkBaselinePath
 };

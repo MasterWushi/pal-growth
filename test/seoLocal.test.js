@@ -7,6 +7,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { tmpWorkspace } = require("./helpers");
 const { runLocalSeo, formatLocalSeo } = require("../src/core/seoLocal");
@@ -403,6 +404,45 @@ test("drift: a diff with no readable baseline is baselineMissing", () => {
     }, dir => runLocalSeo("drift", dir, { baseline: path.join(dir, "no-baseline.json") }));
     assert.equal(result.errors, 1);
     assert.ok(result.findings.some(f => f.rule === "baselineMissing" && f.severity === "error"));
+});
+
+test("drift: restricted baselines must stay inside .palsync/", () => {
+    const dir = tmpWorkspace({ "pages/index.html": homePage("Acme home") });
+    try {
+        const escape = runLocalSeo("drift", dir, { mode: "snapshot", baseline: "../escape.json", restrictBaseline: true });
+        const absolute = runLocalSeo("drift", dir, { mode: "snapshot", baseline: path.join(dir, "..", "escape-abs.json"), restrictBaseline: true });
+        for (const rejected of [escape, absolute]) {
+            assert.equal(rejected.errors, 1);
+            assert.ok(rejected.findings.some(f => f.rule === "baselinePath" && f.severity === "error"), JSON.stringify(rejected.findings));
+        }
+        assert.equal(fs.existsSync(path.join(dir, "..", "escape.json")), false);
+        assert.equal(fs.existsSync(path.join(dir, "..", "escape-abs.json")), false);
+        const allowed = runLocalSeo("drift", dir, { mode: "snapshot", baseline: ".palsync/custom.json", restrictBaseline: true });
+        assert.equal(allowed.errors, 0);
+        assert.ok(fs.existsSync(path.join(dir, ".palsync", "custom.json")));
+        const byDefault = runLocalSeo("drift", dir, { mode: "snapshot", restrictBaseline: true });
+        assert.equal(byDefault.errors, 0);
+        assert.ok(fs.existsSync(path.join(dir, ".palsync", "seo-baseline.json")));
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+        fs.rmSync(path.join(os.tmpdir(), "escape.json"), { force: true });
+        fs.rmSync(path.join(os.tmpdir(), "escape-abs.json"), { force: true });
+    }
+});
+
+test("drift: a symlinked .palsync directory that escapes the workspace is rejected", () => {
+    const dir = tmpWorkspace({ "pages/index.html": homePage("Acme home") });
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), "pal-growth-baseline-"));
+    try {
+        fs.symlinkSync(outside, path.join(dir, ".palsync"));
+        const result = runLocalSeo("drift", dir, { mode: "snapshot", restrictBaseline: true });
+        assert.equal(result.errors, 1);
+        assert.ok(result.findings.some(f => f.rule === "baselinePath" && f.severity === "error"), JSON.stringify(result.findings));
+        assert.equal(fs.existsSync(path.join(outside, "seo-baseline.json")), false);
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+        fs.rmSync(outside, { recursive: true, force: true });
+    }
 });
 
 // ---------------------------------------------------------------- agentic
