@@ -71,6 +71,12 @@ Every proposed SEO change states all four fields. A recommendation without them 
   visibly rendered on that page. If they are not, omit the properties.
 - `audithelm_dataforseo`: trust `labScore` only when `labState === "complete"`. While `labState` is
   `"pending"`, `labScore` is `0` or empty and means nothing; say "lab pending".
+- Core Web Vitals pass/fail uses **field data only** (`audithelm_dataforseo` -> `pageSpeed[]`): trust
+  `lcpMs`, `inpMs`, `cls` and their ratings only when `fieldState === "complete"`. Pass = LCP <= 2500 ms,
+  INP <= 200 ms, CLS <= 0.1 (p75). `fieldScope: "origin"` is whole-site data, not that URL; say so.
+  `nodata` means too few Chrome visitors; say "no field data". Field rows cover the root plus up to 5 top
+  pages. Lab scores (`labScore`, `pal-growth seo-audit` Lighthouse) are diagnostics and regression checks,
+  never a CWV pass.
 - `audithelm_update_finding` errors: pal-growth rejects an invalid `status`, or `Dismissed` without
   `dismissReason`, locally as `invalid_input` (nothing is sent). AuditHelm itself answers
   `unknown_action` for an invalid assignee, a value it rejects, or an internal failure. Valid statuses:

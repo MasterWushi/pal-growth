@@ -468,6 +468,30 @@ test("keywordMetrics: an older AuditHelm without the action says to update it", 
     });
 });
 
+test("CLI dataforseo: prints CrUX field data with scope next to the lab score", async () => {
+    const ws = tmpWorkspace();
+    credentials.writeLink(ws, { clientId: 7, host: "acme.test" });
+    const body = { ok: true, clientId: 7, dataForSeo: {
+        period: "2026-11", checkId: 3, completedAt: "2026-11-30 10:00",
+        backlinks: { backlinks: 10, referringDomains: 4, newReferringDomains: 1, lostReferringDomains: 0, rank: 12 },
+        pageSpeed: [
+            { url: "https://acme.test/", rank: 1, labState: "complete", labScore: 91, fieldState: "complete", fieldScope: "page",
+                lcpMs: 2300, inpMs: 180, cls: "0.05", lcpRating: "good", inpRating: "good", clsRating: "good" },
+            { url: "https://acme.test/a", rank: 2, labState: "complete", labScore: 70, fieldState: "complete", fieldScope: "origin",
+                lcpMs: 3100, inpMs: 250, cls: "0.2", lcpRating: "needs_improvement", inpRating: "needs_improvement", clsRating: "poor" },
+            { url: "https://acme.test/b", rank: 3, labState: "failed", labScore: 0, fieldState: "nodata", fieldScope: "none" }
+        ] } };
+    try {
+        const r = await cli(["dataforseo", "--dir", ws], { env: ENV, fetchImpl: fakeFetch({ getDataForSeo: { body } }), ...ENV_ONLY });
+        assert.equal(r.code, 0, r.stderr);
+        assert.match(r.stdout, /field LCP 2300 ms good, INP 180 ms good, CLS 0\.05 good \| lab 91 {2}https:\/\/acme\.test\/\n/);
+        assert.match(r.stdout, /field \(whole site\) LCP 3100 ms needs_improvement, INP 250 ms needs_improvement, CLS 0\.2 poor \| lab 70/);
+        assert.match(r.stdout, /field nodata \| lab failed {2}https:\/\/acme\.test\/b/);
+    } finally {
+        fs.rmSync(ws, { recursive: true, force: true });
+    }
+});
+
 test("CLI keyword-metrics: one positional per keyword keeps commas, linked client, flags reach the action", async () => {
     const ws = tmpWorkspace();
     credentials.writeLink(ws, { clientId: 7, host: "acme.test" });

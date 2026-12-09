@@ -48,6 +48,13 @@ const VALUE_FLAGS = {
 const CLIENT_ID_SUBS = ["triage", "striking-distance", "crawl-pages", "dataforseo", "keyword-metrics", "keyword-ideas", "recheck", "link-checks", "page-facts"];
 const LOCAL_SUBS = ["login", "logout", "link", "status"];
 
+// Field data is CrUX (real Chrome visitors, p75). "origin" scope means whole-site data, not this URL.
+function fieldText(p) {
+    if (p.fieldState !== "complete") return "field " + (p.fieldState || "none");
+    const v = (name, value, unit, rating) => name + " " + (value == null || value === "" ? "-" : value + unit) + " " + (rating || "-");
+    return "field" + (p.fieldScope === "origin" ? " (whole site)" : "") + " " + [v("LCP", p.lcpMs, " ms", p.lcpRating), v("INP", p.inpMs, " ms", p.inpRating), v("CLS", p.cls, "", p.clsRating)].join(", ");
+}
+
 function parse(argv) {
     const out = { positional: [], json: false, all: false, help: false };
     for (let i = 0; i < argv.length; i++) {
@@ -126,7 +133,7 @@ const HUMAN = {
         const b = d.backlinks || {};
         line("DataForSEO " + d.period + " (check " + d.checkId + ", " + d.completedAt + ")");
         line("  Backlinks " + (b.backlinks || 0) + ", referring domains " + (b.referringDomains || 0) + " (+" + (b.newReferringDomains || 0) + "/-" + (b.lostReferringDomains || 0) + "), rank " + (b.rank || 0));
-        for (const p of d.pageSpeed || []) line("  lab " + (p.labState === "complete" ? p.labScore : p.labState) + "  " + p.url);
+        for (const p of d.pageSpeed || []) line("  " + fieldText(p) + " | lab " + (p.labState === "complete" ? p.labScore : p.labState) + "  " + p.url);
     },
     "keyword-metrics"(r) {
         line(r.rows.length + " keyword(s), volume location " + (r.location || "-") + ", difficulty location " + (r.difficultyLocation || "-") + ", cost " + (r.cost == null ? 0 : r.cost));

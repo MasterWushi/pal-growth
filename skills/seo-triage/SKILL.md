@@ -14,6 +14,7 @@ not update findings, edit site files, recheck, or push.
    (CLI fallback per the rules file).
 3. Note `groupedByPage`. If `true`, list every query under 2+ URLs as **keyword cannibalization**.
    Use `labScore` only when `labState === "complete"`; otherwise say "lab pending".
+   Report Core Web Vitals from field data only (`fieldState`, `fieldScope`; rules file).
 4. **Technical pass:**
    - `audithelm_crawl_pages`: non-200 URLs, redirect chains (`finalUrl` ≠ `url`), canonicals that point
      off-host or to a redirect, missing or duplicate titles, meta descriptions, and H1s.

@@ -36,7 +36,8 @@ Gather available ground-truth telemetry from AuditHelm MCP tools (the Bulk data 
 
 1. **Search performance:** `audithelm_striking_distance` with wide bounds `{"minImpressions":0,"minPos":0,"maxPos":100}` (defaults hide low-traffic data). Save each pull to `.palsync/growth-data/gsc-<period.end>.json` for flip history. Note: it stores **at most 25 top queries, 25 top pages, and 100 query/page pairs per period; not a full list**. Record the exact row counts in `STRATEGY.md`. Never compare GSC across late 2025 (`&num=100` drop). `audithelm_triage` gives totals + top 10.
 2. **Site inventory & internal links:** `audithelm_crawl_pages` (all crawl rows) and `audithelm_page_facts` (max 200 rows; use link data to detect internal-link gaps and orphan Tier 1/2 pages -> `STRATEGY.md` section 5).
-3. **Monthly DataForSEO (`audithelm_dataforseo`):**
+3. **Monthly DataForSEO (`audithelm_dataforseo`):** today the API returns only `backlinks` totals and `pageSpeed[]`; the competitor, AI citation, LLM mention, and maps fields below are not exposed yet (pending AuditHelm API work). Record `no data` for any field the response lacks; never estimate it.
+   - Core Web Vitals baseline: `pageSpeed[]` field data (`fieldState === "complete"`; LCP/INP/CLS with ratings and `fieldScope`) -> `STRATEGY.md` technical baseline. Lab scores are not a CWV result.
    - `competitors_domain` overlap -> Step 3 / section 3.
    - Backlinks & referring domains (client vs top competitors) -> `Off-Site & AI Visibility` + per-cluster winnability note in `Cluster Summary`.
    - Tracked AI Overview citations & LLM mentions -> `Off-Site & AI Visibility` with snapshot date and `"citations drift; compare over time"`.

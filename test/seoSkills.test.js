@@ -90,7 +90,7 @@ test("the shared rules hold diff gating, the rubric, and the data rules once", (
     const rules = read(RULES_FILE);
     for (const needle of ["FILE: ", "ISSUE: ", "PROPOSED DIFF: ", "WHY: ", "explicit approval", "One site",
         "**Observation:**", "**Dependency:**", "**Failure check:**", "**Leading indicator:**",
-        "seo agentic", "dynamic", "aggregateRating", "labState === \"complete\"", "groupedByPage: true",
+        "seo agentic", "dynamic", "aggregateRating", "labState === \"complete\"", "fieldState === \"complete\"", "groupedByPage: true",
         "groupedByPage: false", "invalid_input", "unknown_action", "Awaiting platform", "already_running",
         ".palsync/seo-baseline.json", ".palsync/seo-context.md", ".palsync/seo-reports/"]) {
         assert.ok(rules.includes(needle), "seo-rules.md must include " + needle);
