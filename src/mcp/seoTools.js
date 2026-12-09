@@ -11,6 +11,7 @@
 const { z } = require("zod");
 const { runSeoAudit } = require("../core/seoAudit");
 const { runLocalSeo } = require("../core/seoLocal");
+const { runReach, clickDepth } = require("../core/seoReach");
 const { serializeEnvelope } = require("palsync/src/mcp/envelope");
 
 const diagnosticInputShape = {
@@ -227,8 +228,46 @@ const SEO_TOOLS = [
             delete out.blockList;
             return Object.assign(out, { message: JSON.stringify(out) });
         }
+    },
+    {
+        name: "pal_seo_reach",
+        title: "Check bot access, redirects, and certificate",
+        description: "Read-only network check of one origin: per-bot robots.txt verdict and HTTP status (Googlebot, Bingbot, OAI-SearchBot, ChatGPT-User, GPTBot, PerplexityBot, ClaudeBot; Google-Extended as a robots.txt token only), http/https and www/bare redirect variants (pass = one 301/308 hop to one final URL), and certificate days left (warn < 30, error < 7). Requests go only to the origin host and its www/bare pair, at most 1 per second and 60 per run, with no cookies. A user-agent test does not prove a firewall rule.",
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+        needsCtx: false,
+        inputShape: {
+            origin: z.string(),
+            paths: z.array(z.string().regex(/^\//)).max(5).optional(),
+            maxFindings: z.number().int().positive().optional()
+        },
+        async run(ctx, args = {}) {
+            const res = await runReach(args.origin, { paths: args.paths });
+            return capped(res, args.maxFindings);
+        }
+    },
+    {
+        name: "pal_seo_depth",
+        title: "Check click depth and orphan pages",
+        description: "Offline click-depth check on LOCAL pages: builds the link graph from static <a href> links in pages/ and their static fragments, reports depth from the home page, pages deeper than 3 clicks, and orphans (no inlink). Links that workflows build from data are not seen.",
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
+        needsCtx: false,
+        inputShape: {
+            domain: z.string().optional(),
+            maxFindings: z.number().int().positive().optional()
+        },
+        async run(ctx, args = {}) {
+            return capped(clickDepth(ctx.workspaceDir, { domain: args.domain }), args.maxFindings);
+        }
     }
 ];
+
+function capped(res, maxFindings) {
+    const cap = maxFindings || 100;
+    const findings = res.findings || [];
+    const out = Object.assign({}, res, { ok: (res.errors || 0) === 0, findings: findings.slice(0, cap) });
+    if (findings.length > cap) out.findingsOmitted = findings.length - cap;
+    return Object.assign(out, { message: JSON.stringify(out) });
+}
 
 module.exports = {
     SEO_TOOLS,

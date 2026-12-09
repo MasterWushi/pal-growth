@@ -91,7 +91,7 @@ pal-growth/
 │   └── pal-growth-mcp.js           # MCP stdio server entry point
 ├── src/
 │   ├── cli/                        # seo, seo-audit, audithelm commands
-│   ├── core/                       # SEO, AuditHelm, and shared workspace logic
+│   ├── core/                       # SEO, AuditHelm, and shared workspace logic (seoReach: seo reach / seo depth)
 │   └── mcp/                        # MCP server and tool definitions
 ├── skills/
 │   ├── growth-init/
@@ -236,6 +236,7 @@ Must instruct the agent to:
    - Run `pal_push` to save to the PalBuilder test instance (not prod). Fix server validation errors if any.
    - Run `palsync preview` -> run `npx impeccable detect` on the rendered HTML + modified CSS (exit code 2 blocks -> Pass C).
    - Run `palsync seo-verify` (fail -> Pass A).
+     - `seo-verify` also runs reach and depth (`src/core/seoReach.js`): `pal-growth seo reach --origin <url>` / `pal_seo_reach` (per-bot access G1.3, redirect variants G1.4, certificate expiry G1.14; origin host and its www/bare pair only, 1 request/s, 60 per run, no cookies) and `pal-growth seo depth` / `pal_seo_depth` (click depth and orphans G3.5-G3.7 from local pages; dynamic links not seen). Run reach against the test instance and the production origin; run depth after edits.
    - Run `palsync lighthouse`: any category score more than 5 points below `.palsync/growth-runs/NNN-lighthouse-before.json` fails (5 = owner-adjustable assumption; fail -> Pass A/C).
    - Run `palsync screenshot` at 1440px, 768px, and 390px (2–3 URLs for `template-update`).
    - Run `palsync regression` / `completionGate`.
@@ -359,5 +360,5 @@ Run all of the following checks before reporting done:
      - `proposals/` directory was created.
      - `CLAUDE.md` contains `<!-- pal-growth:start -->` exactly once (not duplicated on the second run).
      - No `live*.md`, `generate*.md`, `craft*.md`, or `*native*.md` remain inside `.claude/skills/impeccable/references/` or `.agents/skills/impeccable/references/`.
-     - The registered MCP command starts and answers `initialize` + `tools/list` (both `pal_seo_check` and `pal_seo_audit` are listed).
+     - The registered MCP command starts and answers `initialize` + `tools/list` (`pal_seo_check`, `pal_seo_audit`, `pal_seo_reach`, and `pal_seo_depth` are listed).
    - Clean up the temporary directory after verification.

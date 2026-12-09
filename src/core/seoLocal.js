@@ -739,5 +739,7 @@ module.exports = {
     CHECKS, DEFAULT_BASELINE, AI_SEARCH_BOTS, AI_TRAINING_BOTS,
     runLocalSeo, formatLocalSeo, lintSite, schemaSite, driftSite, agenticSite,
     snapshotSite, diffSnapshots, parseRobots, botAccess, checkLlms, scanSite,
-    checkBaselinePath
+    checkBaselinePath,
+    // Shared with src/core/seoReach.js (clickDepth).
+    assemble, routeFor, attr, isDynamic
 };

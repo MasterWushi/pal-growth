@@ -18,7 +18,11 @@ only after the user approved and completed a push for this site. If that is not 
    `audithelm_update_finding {findingId, note: "<change summary: files, what changed, push date, recheck state>"}`.
    Keep the status unchanged. Set `Resolved` only after the recheck shows the rule passing and the
    user agrees.
-5. Append the change summary to `.palsync/seo-reports/YYYY-MM-DD-seo-verify.md`.
-6. Checklist: in `.palsync/growth-checklist.md`, set a Stage 1 item to `done` only when a check in this run
+5. Reach and depth: run `pal-growth seo reach --origin <test instance URL> --json` and
+   `pal-growth seo reach --origin <production URL> --json` (read-only; at most 60 requests each), and
+   `pal-growth seo depth --json --dir .` after edits. Report blocked bots, redirect chains, certificate
+   days left, orphans, and pages deeper than 3 clicks.
+6. Append the change summary to `.palsync/seo-reports/YYYY-MM-DD-seo-verify.md`.
+7. Checklist: in `.palsync/growth-checklist.md`, set a Stage 1 item to `done` only when a check in this run
    proves its playbook "Done when" test. Write the command or tool result and the date. Never tick an item
    from inspection alone.

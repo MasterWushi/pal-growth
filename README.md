@@ -74,6 +74,8 @@ Each skill writes only in its own lane. Only `growth-execute` edits site code, a
 `bin/pal-growth-mcp.js` serves the pal-growth tools over stdio (installed as `pal-growth-mcp`):
 
 - `pal_seo_check` — offline checks on local source files (`lint`, `schema`, `drift`, `agentic`). No login, no lock, no push. A `drift` baseline must stay under the workspace's `.palsync/` directory (default `.palsync/seo-baseline.json`); any other path is rejected as an error.
+- `pal_seo_reach` — read-only network check of one origin: per-bot `robots.txt` verdict and HTTP status (a 401/403/429/503 is `blocked`; a user-agent test does not prove a firewall rule), http/https and www/bare redirect variants (pass = one 301/308 hop to one final URL), and certificate days left (warn under 30, error under 7). Only the origin host and its www/bare pair, at most 1 request per second and 60 per run, no cookies.
+- `pal_seo_depth` — offline click depth from local `pages/` links: depth from the home page, pages deeper than 3 clicks, and orphans (no inlink). Links that workflows build from data are not seen.
 - `pal_seo_audit` — rendered-page SEO audit of the **last pushed** pal, plus advisory Lighthouse (`lighthouse:false` skips it). It needs the workspace login in `.palsync.json`.
 - `audithelm_*` — the 12 AuditHelm bridge tools. They register only when AuditHelm is configured (env vars, keychain login, or a workspace link). If the config appears mid-session, the server adds them after the next tool call and announces `tools/list_changed`.
 
@@ -89,6 +91,8 @@ The `pal-growth` CLI runs the same code headlessly, when no MCP session exists:
 
 ```bash
 pal-growth seo <lint|schema|drift|agentic|audit> [--json] [--dir <ws>]
+pal-growth seo reach --origin <url> [--path <p>]... [--json]   # bot access, redirects, certificate (network)
+pal-growth seo depth [--domain <host>] [--json] [--dir <ws>]   # click depth and orphans (no network)
 pal-growth seo-audit [--release-lock] [--no-lighthouse] [--json] [--dir <ws>]
 pal-growth audithelm <subcommand> [--json]    # pal-growth audithelm --help
 ```

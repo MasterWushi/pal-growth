@@ -2,7 +2,7 @@
 
 ```yaml
 id: "45-offline-seo-checks"
-status: "pending"
+status: "passed"
 depends_on:
   - "44-playbook-worksheets"
 estimated_steps: 6

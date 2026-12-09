@@ -1,9 +1,12 @@
 "use strict";
 // `pal-growth seo <check>`: one entry for pal-growth's SEO tools. lint, schema, drift, and agentic run
 // offline on local source (src/core/seoLocal.js, same as MCP pal_seo_check); `seo audit` is the
-// rendered-page audit (`pal-growth seo-audit`, MCP pal_seo_audit).
+// rendered-page audit (`pal-growth seo-audit`, MCP pal_seo_audit). `seo reach` is the only check that
+// uses the network (src/core/seoReach.js: bot access, redirect variants, certificate expiry);
+// `seo depth` builds the click-depth graph from local pages.
 const path = require("path");
 const { runLocalSeo, formatLocalSeo, CHECKS, DEFAULT_BASELINE } = require("../core/seoLocal");
+const { runReach, clickDepth, formatReach } = require("../core/seoReach");
 
 const USAGE = [
     "Usage:",
@@ -12,13 +15,15 @@ const USAGE = [
     "  pal-growth seo drift   --snapshot|--diff [--baseline <file>] [--json] [--dir <ws>]",
     "                      Write or compare the SEO baseline (default " + DEFAULT_BASELINE + ")",
     "  pal-growth seo agentic [--json] [--dir <ws>]                     robots.txt AI crawlers, llms.txt, 404 / catch-all routing",
+    "  pal-growth seo reach   --origin <url> [--path <p>]... [--json]  Bot access, redirect variants, certificate expiry (network; max 60 requests, 1/s)",
+    "  pal-growth seo depth   [--domain <host>] [--json] [--dir <ws>]   Click depth and orphan pages from local pages (no network)",
     "  pal-growth seo audit   [--release-lock] [--no-lighthouse] [--json] [--dir <ws>]  Rendered-page audit of the last push + advisory Lighthouse (same as seo-audit)",
     "",
     "Exit code: 1 when a check reports an error, or when drift --diff finds changes; 2 on bad usage."
 ].join("\n");
 
 function parse(argv) {
-    const out = { json: false, help: false, mode: undefined, dir: undefined, domain: undefined, baseline: undefined };
+    const out = { json: false, help: false, mode: undefined, dir: undefined, domain: undefined, baseline: undefined, origin: undefined, paths: [] };
     const take = (i, flag) => { const v = argv[i]; if (v === undefined || v.startsWith("--")) throw new Error(flag + " requires a value"); return v; };
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
@@ -29,7 +34,10 @@ function parse(argv) {
         else if (a === "--dir") out.dir = take(++i, a);
         else if (a === "--domain") out.domain = take(++i, a);
         else if (a === "--baseline") out.baseline = take(++i, a);
-        else if (/^--(dir|domain|baseline)=/.test(a)) out[a.slice(2, a.indexOf("="))] = a.slice(a.indexOf("=") + 1);
+        else if (a === "--origin") out.origin = take(++i, a);
+        else if (a === "--path") out.paths.push(take(++i, a));
+        else if (/^--path=/.test(a)) out.paths.push(a.slice(7));
+        else if (/^--(dir|domain|baseline|origin)=/.test(a)) out[a.slice(2, a.indexOf("="))] = a.slice(a.indexOf("=") + 1);
         else throw new Error("Unknown flag for pal-growth seo: " + a);
     }
     return out;
@@ -40,6 +48,7 @@ async function run(argv) {
     if (check === "audit") return require("./seoAuditCommand").run(argv.slice(1));
     let opts;
     try { opts = parse(argv.slice(check ? 1 : 0)); } catch (e) { process.stderr.write(e.message + "\n\n" + USAGE + "\n"); return 2; }
+    if (!opts.help && (check === "reach" || check === "depth")) return runNetworkish(check, opts);
     if (opts.help || !CHECKS.includes(check)) {
         if (check) process.stderr.write("Unknown seo check: " + check + "\n\n");
         process.stdout.write(USAGE + "\n");
@@ -51,6 +60,19 @@ async function run(argv) {
     process.stdout.write((opts.json ? JSON.stringify(result, null, 2) : formatLocalSeo(result)) + "\n");
     if ((result.errors || 0) > 0) return 1;
     return check === "drift" && result.mode === "diff" && result.drift > 0 ? 1 : 0;
+}
+
+async function runNetworkish(check, opts) {
+    let result;
+    if (check === "reach") {
+        if (!opts.origin) { process.stderr.write("seo reach needs --origin <url>.\n\n" + USAGE + "\n"); return 2; }
+        if (opts.paths.some(p => !p.startsWith("/"))) { process.stderr.write("--path must start with /.\n"); return 2; }
+        result = await runReach(opts.origin, { paths: opts.paths });
+    } else {
+        result = clickDepth(path.resolve(opts.dir || process.cwd()), { domain: opts.domain });
+    }
+    process.stdout.write((opts.json ? JSON.stringify(result, null, 2) : formatReach(result)) + "\n");
+    return (result.errors || 0) > 0 ? 1 : 0;
 }
 
 module.exports = { run, parse, USAGE };
