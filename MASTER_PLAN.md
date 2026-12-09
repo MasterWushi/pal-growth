@@ -59,6 +59,7 @@ All work must raise one of two numbers:
   - `.palsync/growth-data/`: raw AuditHelm / SERP tool JSON output (keep bulk payloads out of chat context; includes `gsc-<period.end>.json` wide GSC history snapshots, while filtered pulls like `gsc-<period.end>-pos1-7.json` are never history).
   - `.palsync/growth-briefs/`: live-SERP content briefs (`NNN-<slug>.md`) written before Pass B copy for keyword pages.
   - `.palsync/growth-runs/`: no-clobber snapshots of protected values (`NNN-protected.json`), pre-change backups (`NNN-before/`), and Lighthouse baselines (`NNN-lighthouse-before.json`) created by `growth-execute`.
+  - `.palsync/growth-checklist.md`: per-workspace copy of `CHECKLIST.template.md` (playbook Part 5 IDs; `growth-init` keeps only the Appendix A section for the business type, plus A.7 for multi-language or multi-region sites). `seo-direction` ticks Stage 0 and 3, `seo-verify` ticks Stage 1, `growth-measure` ticks and resets the `M*`/`Q*` cycles; `done` needs evidence and a date; owner-only items wait for the owner.
 
 ---
 
@@ -112,7 +113,8 @@ pal-growth/
 │   ├── STRATEGY.template.md
 │   ├── PROPOSAL.template.md
 │   ├── BLUEPRINTS.md
-│   └── PLAYBOOKS.md
+│   ├── PLAYBOOKS.md
+│   └── CHECKLIST.template.md
 └── test/                           # node --test suites
 ```
 
@@ -299,7 +301,7 @@ Also includes `## Content Brief (reference for growth-execute Copy lane)` (point
 
 ### 3.9 `README.md`
 
-Document what gets installed (6 custom skills, 5 templates), how to run `bin/install.sh` (noting it is the only supported update path), environment variables (`PAL_GROWTH_PROVIDERS`, `PAL_GROWTH_DIR`), the onboarding order (with business profile gate), and the v3 sprint + measurement loop.
+Document what gets installed (6 custom skills, 6 templates), how to run `bin/install.sh` (noting it is the only supported update path), environment variables (`PAL_GROWTH_PROVIDERS`, `PAL_GROWTH_DIR`), the onboarding order (with business profile gate), and the v3 sprint + measurement loop.
 
 1. **Install:** a one-shot `git clone --depth 1 <repo-url> /tmp/pal-growth && /tmp/pal-growth/bin/install.sh && rm -rf /tmp/pal-growth` block; commit or `git init` the target workspace before install; restart the agent session after install (`/impeccable` is one entry; `init`, `document`, `critique`, ... are arguments).
 2. **Onboarding:** lead with "Run `/growth-init`"; describe the business profile step (`.palsync/growth-profile.json` + `PLAYBOOKS.md`), the human checkpoints, and the Search Console human step.
@@ -312,13 +314,17 @@ First-run onboarding in one command (`/growth-init`). It runs the onboarding ste
 
 1. **Hard rules:** Load each sub-skill with the Skill tool (other agents read `.agents/skills/<name>/SKILL.md` in full). Never do a step from memory. Confirm `.palsync/growth-profile.json` before any recommendation (Business profile rule).
 2. **Resume:** Record progress in `.palsync/growth-init.md`. On a rerun, skip each step whose artifact check passes (`.palsync/growth-profile.json`, `.agents/product-marketing.md`, `PRODUCT.md`/`DESIGN.md`, dossiers `<90d`, `STRATEGY.md` + `.palsync/growth-keywords.json`, `proposals/`). A rerun never pays for keywords again.
-3. **Step 0 — Preflight:** Confirm `pal_*` and `audithelm_*` tools (run `audithelm-init` if not linked), get the client id, ask/write `.palsync/growth-profile.json` and load the matching `PLAYBOOKS.md` section, call `audithelm_striking_distance` with `{"minImpressions":0,"minPos":0,"maxPos":100}` (stop if no rows), check `audithelm_keyword_ideas`/`audithelm_keyword_metrics` and state the monthly keyword spend cap, and check git: warn and ask once for `git init` with a first commit if there is no `.git` (never run it unasked), or check `.gitignore` (`.palsync/growth-data/`, `.palsync/growth-runs/`) and tracked `proposals/` / `STRATEGY.md` when `.git` exists, and report the result.
+3. **Step 0 — Preflight:** Confirm `pal_*` and `audithelm_*` tools (run `audithelm-init` if not linked), get the client id, ask/write `.palsync/growth-profile.json` and load the matching `PLAYBOOKS.md` section, copy `CHECKLIST.template.md` to `.palsync/growth-checklist.md` when missing (never overwrite), call `audithelm_striking_distance` with `{"minImpressions":0,"minPos":0,"maxPos":100}` (stop if no rows), check `audithelm_keyword_ideas`/`audithelm_keyword_metrics` and state the monthly keyword spend cap, and check git: warn and ask once for `git init` with a first commit if there is no `.git` (never run it unasked), or check `.gitignore` (`.palsync/growth-data/`, `.palsync/growth-runs/`) and tracked `proposals/` / `STRATEGY.md` when `.git` exists, and report the result.
 4. **Steps 1–5:** `product-marketing` (owner confirms pricing, proof, market/service areas) -> `impeccable` (`PRODUCT.md`, `DESIGN.md`) -> `competitor-profiling` + `web-research-mcp` dossiers -> `seo-direction` (keyword research + `STRATEGY.md`, owner confirms) -> `growth-propose` (first `DRAFT` proposals).
 5. **Step 6 — Hand back:** Show the proposal index first, then the open owner decisions and how to approve a proposal (`- **Status:** APPROVED`), run `growth-execute`, and measure with `growth-measure`.
 
 ### 3.11 `templates/PLAYBOOKS.md`
 
 Evidence-backed playbooks per business type (`## b2b-saas`, `## local-service`, `## ecommerce`, `## professional-services`, `## publisher`, `## generic` for `other`) including per-business-type link targets (`links` scope), kept concise (<150 lines) with cited sources and evidence-quality caveats from `specs/EVIDENCE_V3.md`. Skills read only the section matching `.palsync/growth-profile.json`.
+
+### 3.11b `templates/CHECKLIST.template.md`
+
+One table per playbook Part 5 section (Phase A stages 0-6, Phase B, Phase C, Appendix A.1-A.8) with columns `ID | Item | Status | Evidence | Date`. `Status` is `open`, `done`, or `N/A` (`N/A` needs a reason). It is the shipped source of truth for the 140 IDs (`G0.1`-`G6.9`, `M1`-`M7`, `Q1`-`Q7`, `N-*`); `test/checklist.test.js` freezes them. G6.2 and G6.3 are marked "after month 3". Each Appendix A section has a `Profile:` line that `growth-init` uses to keep the matching section.
 
 ### 3.12 `skills/growth-measure/SKILL.md`
 

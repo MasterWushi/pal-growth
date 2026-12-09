@@ -2,7 +2,7 @@
 
 ```yaml
 id: "43-playbook-checklist"
-status: "pending"
+status: "passed"
 depends_on:
   - "42-installs-and-setup"
 estimated_steps: 7

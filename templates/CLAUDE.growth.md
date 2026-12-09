@@ -1,7 +1,7 @@
 <!-- pal-growth:start -->
 # pal-growth Workspace Rules
 
-These rules extend `palsync` for SEO, CRO, competitor research, and web design. Skill details live in the skills; this block holds only the rules that apply on every turn.
+These rules extend `palsync` for SEO, CRO, and design. Skill details live in the skills.
 
 ## Hard rules
 
@@ -22,7 +22,7 @@ Keep each file within its scope:
 - `.agents/competitors/<slug>.md`: dated dossiers with source URLs (`<90d` before comparisons). `.agents/competitors/landscape-YYYY-MM-DD.md`: cross-competitor landscape report.
 - `STRATEGY.md`: tiers, `Do-Not-Chase`, gaps, cannibalization, backlog, `Decision Log`, `Profile confirmedAt`.
 - `.palsync/growth-profile.json`: business profile. Read before any recommendation; run `growth-init` if missing. Load only the matching `.agents/growth-templates/PLAYBOOKS.md` section (`other` -> `generic`).
-- `.palsync/growth-data/`: raw payloads (`gsc-<period.end>.json` wide history snapshots; filtered pulls are not history). `.palsync/growth-briefs/`: content briefs. `.palsync/growth-ignored-findings.json`: disproved findings (90d). `.palsync/growth-runs/`: backups, baselines, snapshots.
+- `.palsync/growth-data/`: raw payloads (`gsc-<period.end>.json` wide history snapshots; filtered pulls are not history). `.palsync/growth-briefs/`: content briefs. `.palsync/growth-ignored-findings.json`: disproved findings (90d). `.palsync/growth-runs/`: backups, baselines, snapshots. `.palsync/growth-checklist.md`: playbook checklist state; tick an item only with evidence.
 
 ## Workflow
 

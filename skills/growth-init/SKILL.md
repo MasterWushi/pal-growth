@@ -12,7 +12,7 @@ Run the full `pal-growth` onboarding once, in order, and stop at the first propo
 - **Load each sub-skill; never paraphrase it.** In Claude Code, load the sub-skill with the Skill tool. In other agents (`codex`, `pi`, `opencode`, ...), read `.agents/skills/<name>/SKILL.md` in full before the step. Never do a step from memory.
 - **Never run `growth-execute`.** This skill ends at the proposal index. Execution needs an owner `APPROVED` status, one proposal at a time.
 - **Resume, do not redo.** An artifact that exists and is complete is not overwritten. To refresh it, ask the owner first.
-- **Write lanes:** `growth-init` itself writes only `.palsync/growth-init.md`, `.palsync/growth-profile.json`, and, in Step 4, `.palsync/seo-context.md` (only if it holds placeholders). Never put `.palsync/growth-profile.json` under `.palsync/cache/` or write it into `.agents/product-marketing.md`. The sub-skills write their own artifacts. `seo-direction` writes `.palsync/growth-keywords.json`.
+- **Write lanes:** `growth-init` itself writes only `.palsync/growth-init.md`, `.palsync/growth-profile.json`, `.palsync/growth-checklist.md` (Step 0b, only when missing), and, in Step 4, `.palsync/seo-context.md` (only if it holds placeholders). Never put `.palsync/growth-profile.json` under `.palsync/cache/` or write it into `.agents/product-marketing.md`. The sub-skills write their own artifacts. `seo-direction` writes `.palsync/growth-keywords.json`.
 - **No site code:** Never edit `pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, or `sitemap.xml`. Never run `palsync` sync/server CLI subcommands (`push`, `pull`, `status`, `validate`, `test`, or `pkill`/`kill` on `palsync`) from bash. Use `pal_*` MCP tools.
 - **Analytics rule:** Never add analytics or tracking tags or tools. Do not use third-party analytics data (for example GA4). Use the owner's first-party analytics source only after its contract is recorded and the owner has configured it. Until then, measure with AuditHelm GSC, AuditHelm AI visibility data, and self-reported attribution answers the owner supplies, and state the gap. Use `web-research-mcp` for live SERP and competitor research.
 - **Show, then ask:** At each human checkpoint, show the facts or results first, then ask. Ask one checkpoint at a time.
@@ -25,7 +25,7 @@ Before Step 0, read `.palsync/growth-init.md` (if present) and run each check be
 
 | Step | Artifact that proves it is done | Check |
 |---|---|---|
-| 0b Business profile | `.palsync/growth-profile.json` | Valid JSON with `businessType`, `salesMotion`, `primaryConversion`, `market`, and `confirmedAt`. |
+| 0b Business profile | `.palsync/growth-profile.json`, `.palsync/growth-checklist.md` | Valid JSON with `businessType`, `salesMotion`, `primaryConversion`, `market`, and `confirmedAt`; the checklist file exists. |
 | 1 Product marketing | `.agents/product-marketing.md` | File exists, has ICP, offers, pricing, proof (plus services/service areas for `local-service`, or products/ICP/market otherwise), and `.palsync/growth-init.md` records the owner confirmation. |
 | 2 Brand and design | `PRODUCT.md`, `DESIGN.md` | Both files exist and are not empty. |
 | 3 Competitor dossiers | `.agents/competitors/<slug>.md` | One dated dossier for each key competitor in `product-marketing.md`, each `<90` days old. |
@@ -61,7 +61,7 @@ State file format (`.palsync/growth-init.md`):
 
 ## Step 0b: Business Profile
 
-1. Read `.palsync/growth-profile.json`. If it exists and has valid JSON with `businessType`, `salesMotion`, `primaryConversion`, `market`, and `confirmedAt`, skip to Step 1.
+1. Read `.palsync/growth-profile.json`. If it exists and has valid JSON with `businessType`, `salesMotion`, `primaryConversion`, `market`, and `confirmedAt`, skip to item 5 (checklist).
 2. Otherwise, ask **one grouped question** (do not ask field by field) for all 4 fields (plus optional `dealSize`):
    - `businessType`: `b2b-saas` | `local-service` | `ecommerce` | `professional-services` | `publisher` | `other`
    - `salesMotion`: `sales-led` | `product-led` | `hybrid` | `call-or-visit` | `checkout`
@@ -72,7 +72,8 @@ State file format (`.palsync/growth-init.md`):
    {"version":1,"businessType":"b2b-saas","salesMotion":"sales-led","primaryConversion":"book-demo","market":{"level":"country","value":"United States"},"dealSize":"unknown","confirmedAt":"YYYY-MM-DD"}
    ```
 4. If `businessType` is `other`, tell the owner it maps to the `generic` playbook (no type-specific evidence yet). The other values map to their own `PLAYBOOKS.md` sections.
-5. Record the Step 0b row in `.palsync/growth-init.md`.
+5. **Checklist:** if `.palsync/growth-checklist.md` is missing, copy `.agents/growth-templates/CHECKLIST.template.md` there. Keep Phase A, B, and C, and only the Appendix A section whose `Profile:` line names the `businessType` (for `other` or `ecommerce`, the types the owner picks with the A.6 worksheet), plus A.7 for a multi-language or multi-region site. Never overwrite an existing file.
+6. Record the Step 0b row in `.palsync/growth-init.md`.
 
 ---
 
