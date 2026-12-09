@@ -93,6 +93,7 @@ The `pal-growth` CLI runs the same code headlessly, when no MCP session exists:
 pal-growth seo <lint|schema|drift|agentic|audit> [--json] [--dir <ws>]
 pal-growth seo reach --origin <url> [--path <p>]... [--json]   # bot access, redirects, certificate (network)
 pal-growth seo depth [--domain <host>] [--json] [--dir <ws>]   # click depth and orphans (no network)
+pal-growth seo indexnow --urls <file|list> [--dry-run] [--json]  # IndexNow submit after an approved production publish
 pal-growth seo-audit [--release-lock] [--no-lighthouse] [--json] [--dir <ws>]
 pal-growth audithelm <subcommand> [--json]    # pal-growth audithelm --help
 ```
@@ -307,5 +308,6 @@ Never store companion files under `.palsync/cache/` (`palsync` ignores and may d
 | `.palsync/growth-briefs/` | Content briefs (`NNN-<slug>.md`) from live top-10 results. | Commit or keep in workspace |
 | `.palsync/growth-runs/` | `NNN-protected.json`, `NNN-before/` backups, Lighthouse baselines. | Commit or git-ignore |
 | `.palsync/growth-checklist.md` | Playbook checklist state (`open` / `done` / `N/A`, with evidence and date). `seo-direction`, `seo-verify`, and `growth-measure` tick items only with evidence. | **Commit** |
+| `.palsync/indexnow.json` | IndexNow key (`{ key, keyLocation, createdAt }`; 32-character hex, a public value, not a secret). The site serves it at `/<key>.txt` through a workflow route that `growth-execute` adds as a scoped change. `pal-growth seo indexnow` reads it, checks the key route on production with one GET, and submits only changed production URLs after owner approval (never a test instance). Record the key owner in the Account register sheet. | Commit |
 | `.palsync/growth-worksheets/` | Filled playbook sheets (`<sheet-slug>.md`), one per sheet that a skill filled. Never passwords or keys. | **Commit** |
 | `.agents/competitors/landscape-YYYY-MM-DD.md` | Cross-competitor landscape report (per-competitor dossiers stay at `.agents/competitors/<slug>.md`). | **Commit** |

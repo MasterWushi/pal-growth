@@ -2,7 +2,7 @@
 
 ```yaml
 id: "46-indexnow"
-status: "pending"
+status: "passed"
 depends_on:
   - "45-offline-seo-checks"
 estimated_steps: 5

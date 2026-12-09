@@ -60,6 +60,7 @@ All work must raise one of two numbers:
   - `.palsync/growth-briefs/`: live-SERP content briefs (`NNN-<slug>.md`) written before Pass B copy for keyword pages.
   - `.palsync/growth-runs/`: no-clobber snapshots of protected values (`NNN-protected.json`), pre-change backups (`NNN-before/`), and Lighthouse baselines (`NNN-lighthouse-before.json`) created by `growth-execute`.
   - `.palsync/growth-checklist.md`: per-workspace copy of `CHECKLIST.template.md` (playbook Part 5 IDs; `growth-init` keeps only the Appendix A section for the business type, plus A.7 for multi-language or multi-region sites). `seo-direction` ticks Stage 0 and 3, `seo-verify` ticks Stage 1, `growth-measure` ticks and resets the `M*`/`Q*` cycles; `done` needs evidence and a date; owner-only items wait for the owner.
+  - `.palsync/indexnow.json`: IndexNow key `{ key, keyLocation, createdAt }` (32-character hex, public). The site serves `/<key>.txt` through a workflow route (`growth-execute` scoped change). `pal-growth seo indexnow --urls <file|list> [--dry-run]` (`src/core/indexNow.js`) checks the key route with one GET, then posts changed production URLs (max 10,000, same host) to `https://api.indexnow.org/indexnow`. Each submit is an owner-approved external write, never for a test instance; `growth-measure` offers it when `Published:` is 7 days old or less and logs `- **IndexNow:**` in the proposal.
   - `.palsync/growth-worksheets/<sheet-slug>.md`: filled playbook sheets. A skill copies only the `WORKSHEETS.template.md` section it fills. `seo-direction` loads the account register, crawler decision record, brand facts sheet, and schema matrix; `growth-propose` loads the link-vetting and disavow logs for `links`, and the citation audit and service area for `local-service`. Never record a password or a key.
 
 ---
@@ -91,7 +92,7 @@ pal-growth/
 │   └── pal-growth-mcp.js           # MCP stdio server entry point
 ├── src/
 │   ├── cli/                        # seo, seo-audit, audithelm commands
-│   ├── core/                       # SEO, AuditHelm, and shared workspace logic (seoReach: seo reach / seo depth)
+│   ├── core/                       # SEO, AuditHelm, and shared workspace logic (seoReach: seo reach / seo depth; indexNow: seo indexnow)
 │   └── mcp/                        # MCP server and tool definitions
 ├── skills/
 │   ├── growth-init/

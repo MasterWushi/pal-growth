@@ -106,6 +106,7 @@ Snapshot (`seo drift --snapshot`) only after an approved push is done, in `seo-v
 - Never invent customers, numbers, certifications, ratings, or quotes. Mark unknown facts `TODO_FACT`.
 - JSON-LD describes only what the page visibly shows: FAQPage text matches visible text,
   BreadcrumbList matches the real URL hierarchy, Organization `sameAs`/`logo`/`url` are real live values.
+- IndexNow (`pal-growth seo indexnow`) is an external write: submit only changed URLs after an owner-approved production publish, never a test instance.
 - Do not stuff keywords. Proposals stay in line with `.palsync/seo-context.md`.
 - SEO skills propose and check. Only an explicit user approval leads to a push, except AUTO-class
   fixes (Rule 1).
