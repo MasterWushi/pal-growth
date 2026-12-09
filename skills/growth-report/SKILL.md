@@ -9,7 +9,7 @@ Write one Markdown scorecard per month. The owner checks it, signs it off, and s
 
 ## Hard Rules
 
-- **Write boundary:** Write only `.palsync/growth-reports/YYYY-MM.md` and raw tool output under `.palsync/growth-data/<YYYY-MM-DD>/`. Read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`), `proposals/`, `STRATEGY.md`, and `.palsync/growth-checklist.md`.
+- **Write boundary:** Write only `.palsync/growth-reports/YYYY-MM.md`, `.palsync/growth-data/sc-totals-<periodEnd>.json`, and raw tool output under `.palsync/growth-data/<YYYY-MM-DD>/`. Read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`), `proposals/`, `STRATEGY.md`, and `.palsync/growth-checklist.md`.
 - **Profile:** Read `.palsync/growth-profile.json` first. If it is missing, stop and tell the owner to run `growth-init`.
 - **Every number names its source tool and period** (for example `audithelm_triage -> searchConsole, 2026-10-08..2026-11-04`). A missing source prints `no data: <reason>`. Never estimate, interpolate, or fill a gap.
 - **Analytics rule:** Never add analytics or tracking tags. Never use third-party analytics data (for example GA4). The goal metric comes from owner self-reported answers only.
@@ -23,7 +23,8 @@ Write one Markdown scorecard per month. The owner checks it, signs it off, and s
 1. **Period:** The report month is the last full calendar month unless the owner names one. If `.palsync/growth-reports/YYYY-MM.md` exists, ask once before you overwrite it.
 2. **Collect** (save raw JSON under `.palsync/growth-data/<YYYY-MM-DD>/`):
    - Ask the owner **one grouped question** for search leads in the period (calls, forms, demos, or orders from their records, plus "how did you hear" answers). If there is no answer, print `no data: owner did not supply lead counts`.
-   - `audithelm_triage` -> `searchConsole` (site totals: `clicks`, `impressions`, `ctr`, `position`, `periodStart`..`periodEnd`). For the prior period, read the newest `.palsync/growth-data/gsc-<period.end>.json` snapshot whose period ends before the current period starts (at least 28 days apart). If none exists, print `no data: no prior GSC snapshot`. Never sum the capped rows of `audithelm_striking_distance` into a site total.
+   - `audithelm_triage` -> `searchConsole` (site totals: `clicks`, `impressions`, `ctr`, `position`, `periodStart`..`periodEnd`). Save this object as `.palsync/growth-data/sc-totals-<periodEnd>.json`. For the prior period, read the newest `sc-totals-*.json` whose `periodEnd` is before the current `periodStart`. If none exists, print `no data: no prior site-total snapshot`. The `gsc-<period.end>.json` snapshots hold capped rows, not site totals: never sum them or the rows of `audithelm_striking_distance` into a site total.
+   - GSC numbers cover the stored 28-day `periodStart`..`periodEnd`, not the report month. State both in the report. Never relabel the window as the month.
    - `audithelm_dataforseo` -> `pageSpeed[]` (Core Web Vitals, field data only, per `skills/palbuilder-seo/references/seo-rules.md`) and `backlinks` totals. Lab scores are not Core Web Vitals.
    - `proposals/*.md` and `STRATEGY.md -> ## 7. Decision Log` (status changes and verdicts in the period).
    - `.palsync/growth-checklist.md` (count of `done` / `open` / `N/A`; items set to `done` in the period).
