@@ -26,7 +26,7 @@ Prove the v3 file set installs, the rules agree across files, and no v2 text tha
 ```bash
 set -euo pipefail
 REPO_ROOT="$(pwd)"
-SKILLS="seo-direction growth-propose growth-execute growth-init growth-measure growth-export"
+SKILLS="seo-direction growth-propose growth-execute growth-init growth-measure growth-export growth-report"
 TMPLS="CLAUDE.growth.md STRATEGY.template.md PROPOSAL.template.md BLUEPRINTS.md PLAYBOOKS.md CHECKLIST.template.md WORKSHEETS.template.md"
 
 # 1. Shipped deliverables
@@ -34,7 +34,7 @@ test -s README.md && test -x bin/install.sh && bash -n bin/install.sh
 test -s package.json && test -s bin/pal-growth.js && test -s bin/pal-growth-mcp.js
 for s in $SKILLS; do test -s "skills/$s/SKILL.md" || { echo "missing skill $s"; exit 1; }; done
 for t in $TMPLS; do test -s "templates/$t" || { echo "missing template $t"; exit 1; }; done
-[ "$(ls templates | wc -l)" -eq 7 ] && [ "$(ls skills | wc -l)" -eq 14 ] || { echo "unexpected shipped files"; exit 1; }
+[ "$(ls templates | wc -l)" -eq 7 ] && [ "$(ls skills | wc -l)" -eq 15 ] || { echo "unexpected shipped files"; exit 1; }
 npm test
 
 # The MCP server answers initialize + tools/list

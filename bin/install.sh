@@ -205,7 +205,7 @@ done
 # 4. Install custom pal-growth skills (.agents/skills + .claude/skills symlinks) and proposals/
 echo "==> Installing custom pal-growth skills and proposals/..."
 mkdir -p .agents/skills .claude/skills proposals
-for skill in seo-direction growth-propose growth-execute growth-init growth-measure growth-export; do
+for skill in seo-direction growth-propose growth-execute growth-init growth-measure growth-export growth-report; do
   if [ ! -f "$GROWTH_REPO/skills/$skill/SKILL.md" ]; then
     echo "Error: missing '$GROWTH_REPO/skills/$skill/SKILL.md'." >&2
     exit 1

@@ -2,7 +2,7 @@
 
 ```yaml
 id: "47-growth-report"
-status: "pending"
+status: "passed"
 depends_on:
   - "46-indexnow"
 estimated_steps: 7

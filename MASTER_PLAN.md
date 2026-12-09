@@ -61,6 +61,7 @@ All work must raise one of two numbers:
   - `.palsync/growth-runs/`: no-clobber snapshots of protected values (`NNN-protected.json`), pre-change backups (`NNN-before/`), and Lighthouse baselines (`NNN-lighthouse-before.json`) created by `growth-execute`.
   - `.palsync/growth-checklist.md`: per-workspace copy of `CHECKLIST.template.md` (playbook Part 5 IDs; `growth-init` keeps only the Appendix A section for the business type, plus A.7 for multi-language or multi-region sites). `seo-direction` ticks Stage 0 and 3, `seo-verify` ticks Stage 1, `growth-measure` ticks and resets the `M*`/`Q*` cycles; `done` needs evidence and a date; owner-only items wait for the owner.
   - `.palsync/indexnow.json`: IndexNow key `{ key, keyLocation, createdAt }` (32-character hex, public). The site serves `/<key>.txt` through a workflow route (`growth-execute` scoped change). `pal-growth seo indexnow --urls <file|list> [--dry-run]` (`src/core/indexNow.js`) checks the key route with one GET, then posts changed production URLs (max 10,000, same host) to `https://api.indexnow.org/indexnow`. Each submit is an owner-approved external write, never for a test instance; `growth-measure` offers it when `Published:` is 7 days old or less and logs `- **IndexNow:**` in the proposal.
+  - `.palsync/growth-reports/YYYY-MM.md`: monthly client scorecards from `growth-report` (playbook 6.6 order; every number names its source and period, `no data: <reason>` otherwise; ends with an empty `QA sign-off: <name> <date>`; never `.xlsx`, never sent by the skill).
   - `.palsync/growth-worksheets/<sheet-slug>.md`: filled playbook sheets. A skill copies only the `WORKSHEETS.template.md` section it fills. `seo-direction` loads the account register, crawler decision record, brand facts sheet, and schema matrix; `growth-propose` loads the link-vetting and disavow logs for `links`, and the citation audit and service area for `local-service`. Never record a password or a key.
 
 ---
@@ -101,6 +102,7 @@ pal-growth/
 │   ├── growth-execute/
 │   ├── growth-measure/
 │   ├── growth-export/
+│   ├── growth-report/
 │   ├── audithelm-init/
 │   ├── palbuilder-seo/
 │   ├── seo-autofix/
@@ -152,7 +154,7 @@ Required behavior:
    - `free-tools`
    - Exclude `ab-testing`, `conversion-tracking`, `ai-seo`, `seo-audit`, `schema`, and `programmatic-seo`. After install, deterministically prune GA4, analytics/tracking setup, `ab-testing`, and `conversion-tracking` references from the installed marketingskills files (the same way as `impeccable`).
    - **Agent Verification Task:** Verify `npx --yes skills add --help` on the local machine to confirm exact non-interactive flags (`--skill <name> -y`).
-6. Install the 6 custom `pal-growth` skills (`seo-direction`, `growth-propose`, `growth-execute`, `growth-init`, `growth-measure`, `growth-export`):
+6. Install the 7 custom `pal-growth` skills (`seo-direction`, `growth-propose`, `growth-execute`, `growth-init`, `growth-measure`, `growth-export`, `growth-report`):
    - `mkdir -p .agents/skills .claude/skills proposals`
    - Copy each skill folder from `$GROWTH_REPO/skills/<name>` to `.agents/skills/<name>` and symlink `.claude/skills/<name> -> ../../.agents/skills/<name>` (matching `palsync`'s `.agents/skills` + `.claude/skills` symlink convention).
 7. Copy templates from `$GROWTH_REPO/templates/*` into `.agents/growth-templates/`.
@@ -305,7 +307,7 @@ Also includes `## Content Brief (reference for growth-execute Copy lane)` (point
 
 ### 3.9 `README.md`
 
-Document what gets installed (6 custom skills, 7 templates), how to run `bin/install.sh` (noting it is the only supported update path), environment variables (`PAL_GROWTH_PROVIDERS`, `PAL_GROWTH_DIR`), the onboarding order (with business profile gate), and the v3 sprint + measurement loop.
+Document what gets installed (7 custom skills, 7 templates), how to run `bin/install.sh` (noting it is the only supported update path), environment variables (`PAL_GROWTH_PROVIDERS`, `PAL_GROWTH_DIR`), the onboarding order (with business profile gate), and the v3 sprint + measurement loop.
 
 1. **Install:** a one-shot `git clone --depth 1 <repo-url> /tmp/pal-growth && /tmp/pal-growth/bin/install.sh && rm -rf /tmp/pal-growth` block; commit or `git init` the target workspace before install; restart the agent session after install (`/impeccable` is one entry; `init`, `document`, `critique`, ... are arguments).
 2. **Onboarding:** lead with "Run `/growth-init`"; describe the business profile step (`.palsync/growth-profile.json` + `PLAYBOOKS.md`), the human checkpoints, and the Search Console human step.
@@ -345,18 +347,22 @@ Post-publish measurement and learning loop (`/growth-measure`):
 
 ---
 
+### 3.13 `skills/growth-report/SKILL.md`
+
+Read-only on site code, `proposals/`, `STRATEGY.md`, and the checklist. Writes `.palsync/growth-reports/YYYY-MM.md` in the playbook 6.6 order: business result (search leads from owner answers; never analytics tags), classic organic (`audithelm_triage -> searchConsole` versus the prior `.palsync/growth-data/gsc-<period.end>.json` snapshot, plus data-fault and Google-update dates that the owner supplies or `web-research-mcp` cites; annotate, never adjust), AI search (`no data` until the AI visibility source ships, plus the AI settings line from `pal-growth seo agentic` and snippet controls), brand demand (`no data` until AuditHelm splits brand queries), health (`audithelm_dataforseo -> pageSpeed[]` field data only), work done (proposal verdicts, `backlinks` totals, checklist progress), and next month. Every number names its source and period; a missing source prints `no data: <reason>`. It ends with an empty `QA sign-off: <name> <date>`, never sends the report, makes no paid calls, and never writes `.xlsx` (`growth-export` stays the tracker export).
+
 ## 4. Verification Plan (Agent Must Run Before Completing)
 
 Run all of the following checks before reporting done:
 
-1. **Structure Check:** Confirm the Section 2 deliverables exist: `package.json`, the three `bin/` entry points (`bin/install.sh` executable), 14 `skills/*/SKILL.md` files, and 5 `templates/` files. Run `npm test` and confirm every test passes.
+1. **Structure Check:** Confirm the Section 2 deliverables exist: `package.json`, the three `bin/` entry points (`bin/install.sh` executable), 15 `skills/*/SKILL.md` files, and 7 `templates/` files. Run `npm test` and confirm every test passes.
 2. **Shell Syntax Check:** Run `bash -n bin/install.sh` (must exit 0).
-3. **YAML Frontmatter Check:** Confirm all 14 `skills/*/SKILL.md` files start with valid `---` frontmatter containing `name:` and `description:`.
+3. **YAML Frontmatter Check:** Confirm all 15 `skills/*/SKILL.md` files start with valid `---` frontmatter containing `name:` and `description:`.
 4. **CLI Flag Verification:** Check `npx --yes impeccable --help` and `npx --yes skills add --help` locally and update `bin/install.sh` if any flag names differ.
 5. **Idempotency & Sandbox Smoke Test:**
    - Create a temporary directory (`mktemp -d`), run `bash /path/to/pal-growth/bin/install.sh` inside it twice.
    - Verify:
-     - `.agents/skills/{seo-direction,growth-propose,growth-execute,growth-init,growth-measure,growth-export}` exist and `.claude/skills/*` symlinks resolve cleanly.
+     - `.agents/skills/{seo-direction,growth-propose,growth-execute,growth-init,growth-measure,growth-export,growth-report}` exist and `.claude/skills/*` symlinks resolve cleanly.
      - `.agents/growth-templates/` contains all 5 template files.
      - `proposals/` directory was created.
      - `CLAUDE.md` contains `<!-- pal-growth:start -->` exactly once (not duplicated on the second run).

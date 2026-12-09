@@ -38,6 +38,7 @@ Each skill writes only in its own lane. Only `growth-execute` edits site code, a
 | `growth-execute` | `Scoped Files`; `.palsync/growth-runs/`; `.palsync/growth-briefs/`; proposal status, receipt, `proposals/README.md` |
 | `growth-measure` | `## Measurement`, `## Tested Learnings`, `Calibration` rows, revert proposal, `proposals/README.md` |
 | `growth-export` | `.palsync/growth-data/exports/issues-<date>.xlsx` (tracker import sheet) |
+| `growth-report` | `.palsync/growth-reports/YYYY-MM.md` (monthly scorecard) |
 
 ---
 
@@ -47,13 +48,14 @@ Each skill writes only in its own lane. Only `growth-execute` edits site code, a
 
 1. **Pruned `impeccable` skills** (`npx impeccable install --scope=project --providers="$PAL_GROWTH_PROVIDERS"`). Unsupported `live*`, `generate*`, `craft*`, and `*native*` references and their `routing.md` lines are pruned.
 2. **10 cherry-picked `coreyhaines31/marketingskills` skills** (via `npx skills add`): `product-marketing`, `cro`, `copywriting`, `copy-editing`, `competitor-profiling`, `competitors`, `content-strategy`, `link-building`, `directory-submissions`, `free-tools`. `ab-testing`, `conversion-tracking`, `ai-seo`, `seo-audit`, `schema`, and `programmatic-seo` are intentionally excluded, and GA4, analytics/tracking setup, `ab-testing`, and `conversion-tracking` references are pruned after install.
-3. **6 custom `pal-growth` skills**, copied to `.agents/skills/<name>` with `.claude/skills/<name>` symlinks:
+3. **7 custom `pal-growth` skills**, copied to `.agents/skills/<name>` with `.claude/skills/<name>` symlinks:
    - `growth-init` — first-run onboarding (`/growth-init`) that resumes after a stop and ends at the proposal index. Never runs `growth-execute`.
    - `seo-direction` — writes `STRATEGY.md` from the matching `PLAYBOOKS.md` section, AuditHelm telemetry, keyword research, live-SERP intent (3 C's), winnability (`1-5`), 1-2 keyword mapping (`Keyword Map`, `Hubs`), cannibalization confirmation/fixes, and 80/20 tiers, scoring Business Relevance (`<60/100` -> `Do-Not-Chase`), and flags touched open `DRAFT`/`APPROVED` proposals with `- **Stale:**` when strategy changes.
    - `growth-propose` — read-only Stage 1 discovery that writes atomic, scored, forecast-backed `DRAFT` proposals (with `Strategy Date`, `Primary Keyword`, `Secondary Keyword`, and `Winnability`-based `Confidence`; refuses keyword overlaps with `Keyword Map`); loads `link-building` and `directory-submissions` only for `links`, `content-strategy` only for hub/new-page planning, and `free-tools` only for a free-tool `new-page` (`palsync` and `pal-growth` rules win when they conflict); `site-wide` and `audithelm` scopes check `.palsync/growth-ignored-findings.json` (90-day recheck) and live pages before keeping `audithelm_triage` findings, never call `audithelm_update_finding`, support `audit` (cross-proposal check including keyword conflicts), `import` (turn an external file/list into checked `DRAFT` proposals with `Source`), `snippets` (positions 1–7 title/meta rewrites), `decay` (click-loss comparison across saved GSC snapshots), `cannibalization` (competing URL fixes), `links` (off-site prospect lists without paid links/swaps/networks), and safe `delete NNN`, rank work for low-click sites (`<100` clicks/28d: commercial pages with briefs -> `links` -> `snippets`/`decay`), and report `Stale:` proposals.
    - `growth-execute` — Stage 2 runner for on-site `APPROVED` proposals (skips `off-site`/`tracker-task` and stops on `Stale:`): dependencies must be done, `Scoped Files` are backed up to `.palsync/growth-runs/NNN-before/`, Lighthouse baseline recorded, Copy lane creates/checks a `.palsync/growth-briefs/` content brief and Copy gate for keyword pages, test-instance push with `pal_push`, 3 attempts per gate, receipt recorded (`SHIPPED_TEST`).
    - `growth-measure` — measures `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` proposals after `Measure After` (default `28 days`), verifies the live production title, meta description, canonical, and `H1` against `NNN-protected.json`, computes the verdict on the proposal `Goal Metric`, assigns a verdict, writes `## Tested Learnings` only from confirmed wins or losses, and writes a DRAFT revert proposal (`Reverts:`) on a `loss`.
    - `growth-export` — read-only `/growth-export` that writes `DRAFT` proposals without a `Project Tracker ID` to an `.xlsx` in the tracker import format (`Issues` sheet). Asks for `Phase` and `Module` on every run, builds `Story` from `## Summary` (or plain `## Problem & Evidence` when `no Summary`), builds `Implementation` from `## Proposed Change` + `## Builder Notes` (or `Owner steps` for `off-site`/`tracker-task`), maps `Type` (Bug, Feature, Improvement, Suggestion, or `Tracker Type` for `tracker-task`) and `Estimate` (Effort 1-5 = 10-60 min), and needs `python3` with `openpyxl` in a temporary venv.
+   - `growth-report` — read-only on site code and proposals; writes the monthly client scorecard to `.palsync/growth-reports/YYYY-MM.md` in playbook section 6.6 order (goal metric from owner answers, GSC versus the prior period, field Core Web Vitals, backlinks, proposal verdicts, checklist progress, data-fault dates, AI settings, next month). Prints `no data: <reason>` for missing sources, never writes `.xlsx`, and leaves `QA sign-off: <name> <date>` empty.
 4. **8 SEO/AuditHelm skills moved from palsync**, copied the same way: `audithelm-init`, `palbuilder-seo` (with `references/`), `seo-autofix`, `seo-fix`, `seo-geo`, `seo-striking`, `seo-triage`, `seo-verify`.
 5. **7 workspace templates** in `.agents/growth-templates/`:
    - `CLAUDE.growth.md` — managed `<!-- pal-growth:start -->` ... `<!-- pal-growth:end -->` rules block.
@@ -135,7 +137,7 @@ flowchart LR
   C{{"Commit the target workspace"}} --> I["bin/install.sh<br/>from the workspace root"]
   I --> P["impeccable, pruned"]
   I --> M["10 marketing skills"]
-  I --> S["14 pal-growth skills<br/>+ .claude/skills symlinks"]
+  I --> S["15 pal-growth skills<br/>+ .claude/skills symlinks"]
   I --> T[".agents/growth-templates/"]
   I --> MCP["MCP configs<br/>.mcp.json / .codex / .pi"]
   I --> B["CLAUDE.md managed block"]
@@ -166,7 +168,7 @@ cd /path/to/your-palsync-site
 
 > **palsync must not ship the SEO skills.** pal-growth owns `seo-*`, `palbuilder-seo`, and `audithelm-init`. A palsync build that still bundles them (0.30.0 and older) rewrites and prunes its own copies on every relaunch, so the two installs would overwrite each other. `install.sh` stops with an error when it finds `<palsync>/bundled-context/skills/seo-fix` — resolved from `palsync` on `PATH`, else from `npm root -g`. Update palsync to a build without those skills first. To install anyway, set `PAL_GROWTH_SKIP_PALSYNC_CHECK=1`.
 
-**After install, restart the agent session** so that `/` lists the new skills (`/growth-init`, `/seo-direction`, `/growth-propose`, `/growth-execute`, `/growth-measure`, `/growth-export`, `/audithelm-init`, the `seo-*` skills, and the marketing skills). `/impeccable` is one menu entry; `init`, `document`, `polish`, and the rest are arguments to it (for example `/impeccable init`).
+**After install, restart the agent session** so that `/` lists the new skills (`/growth-init`, `/seo-direction`, `/growth-propose`, `/growth-execute`, `/growth-measure`, `/growth-export`, `/growth-report`, `/audithelm-init`, the `seo-*` skills, and the marketing skills). `/impeccable` is one menu entry; `init`, `document`, `polish`, and the rest are arguments to it (for example `/impeccable init`).
 
 > **Updates:** Re-running `bin/install.sh` is the **only supported update path**; do not run standalone `impeccable update` or `skills update`. It re-applies pruning, keeps the 10 allowed `marketingskills`, and refreshes the skills, templates, MCP registration, and managed block.
 
@@ -309,5 +311,6 @@ Never store companion files under `.palsync/cache/` (`palsync` ignores and may d
 | `.palsync/growth-runs/` | `NNN-protected.json`, `NNN-before/` backups, Lighthouse baselines. | Commit or git-ignore |
 | `.palsync/growth-checklist.md` | Playbook checklist state (`open` / `done` / `N/A`, with evidence and date). `seo-direction`, `seo-verify`, and `growth-measure` tick items only with evidence. | **Commit** |
 | `.palsync/indexnow.json` | IndexNow key (`{ key, keyLocation, createdAt }`; 32-character hex, a public value, not a secret). The site serves it at `/<key>.txt` through a workflow route that `growth-execute` adds as a scoped change. `pal-growth seo indexnow` reads it, checks the key route on production with one GET, and submits only changed production URLs after owner approval (never a test instance). Record the key owner in the Account register sheet. | Commit |
+| `.palsync/growth-reports/` | Monthly client scorecards (`YYYY-MM.md`) from `growth-report`, in playbook 6.6 order. Each number names its source and period; a missing source prints `no data: <reason>`. QA sign-off stays empty for the owner. | Commit |
 | `.palsync/growth-worksheets/` | Filled playbook sheets (`<sheet-slug>.md`), one per sheet that a skill filled. Never passwords or keys. | **Commit** |
 | `.agents/competitors/landscape-YYYY-MM-DD.md` | Cross-competitor landscape report (per-competitor dossiers stay at `.agents/competitors/<slug>.md`). | **Commit** |
