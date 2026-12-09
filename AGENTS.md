@@ -20,7 +20,7 @@ No build step: plain CommonJS (Node >= 20, `node --test`). It ships Markdown ski
 - `test/` — `node --test` suites moved from palsync. Never delete a test, weaken an assertion, or mock the unit under test to get green.
 - `templates/` — copied to the target's `.agents/growth-templates/`. `templates/CLAUDE.growth.md` is the managed block injected into the **target** workspace's `CLAUDE.md`; it is not this repo's `CLAUDE.md`.
 - `MASTER_PLAN.md` — the build spec. `specs/MASTER_PLAN.md` is a relative symlink to `../MASTER_PLAN.md`; `specs/manifest.json` references it. Edit `MASTER_PLAN.md` only.
-- `specs/NN-*.md` + `specs/manifest.json` — active build specs (32-42) and their status (see Spec Workflow). Specs 35-42 share the rules in `specs/COMMON_V4.md`. Specs 01-31 and the older runbooks are in `specs/archive/`; moved specs that a shipped file names stay in `specs/`.
+- `specs/NN-*.md` + `specs/manifest.json` — active build specs and their status (see Spec Workflow). Each active spec says which shared rules file it reads first (for example `specs/COMMON_V4.md`). Finished specs and older runbooks move to `specs/archive/`; a spec that a shipped file names stays in `specs/`.
 
 ---
 
@@ -34,7 +34,7 @@ No build step: plain CommonJS (Node >= 20, `node --test`). It ships Markdown ski
 
 ## Spec Workflow
 
-- `specs/manifest.json` sets `execution_order`, `retry_limit: 3`, and per-spec `status` (`passed` / `blocked`) and `attempts`. Each spec file has a matching `status` in its YAML header. See `specs/archive/CHAIN.md`, `specs/archive/CHAIN_V3.md`, and `specs/EVIDENCE_V3.md` for v3 runbooks and evidence.
+- `specs/manifest.json` sets `execution_order`, `retry_limit: 3`, and per-spec `status` (`passed` / `pending`; pending specs stay at the end of `execution_order`) and `attempts`. Each spec file has a matching `status` in its YAML header. See `specs/archive/CHAIN.md`, `specs/archive/CHAIN_V3.md`, and `specs/EVIDENCE_V3.md` for v3 runbooks and evidence.
 - After 3 failed test-fix attempts, set `"status": "blocked"` and stop with the exact error.
 - Commit each spec as `feat(spec-NN): <summary>`; other changes use plain Conventional Commits.
 
