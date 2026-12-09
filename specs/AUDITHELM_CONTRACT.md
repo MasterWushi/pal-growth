@@ -106,6 +106,66 @@ Specs 05–15 cite this file for AuditHelm tool facts. Paths are relative to `/h
 - **`audithelm_page_facts`** (`pal-growth/src/mcp/audithelmTools.js:117`). Inputs: `url` (optional, exact page URL, trailing slash ignored), `clientId`. Action `getPageFacts` (`pal-growth/src/core/audithelm.js:217`). Output `clientId,checkId,count,truncated,pages[]` with `pageUrl`, `htmlLang`, `viewport`, `headingLevels`, and image/link/hreflang/entity/mixed-content facts (`pal-growth/test/audithelmFixData.test.js:64`, `pal-growth/src/cli/audithelmCommand.js:160`). Server cap 200 rows (`API_FACT_LIMIT`, `Audithelm-V1/workflows/api.js:34`). CLI: `pal-growth audithelm page-facts [clientId] [--url <pageUrl>] [--json]` (`pal-growth/src/cli/audithelmCommand.js:27`).
 - **`audithelm_dataforseo`** (`pal-growth/src/mcp/audithelmTools.js:69`). Input: `clientId`. Action `getDataForSeo` (`pal-growth/src/core/audithelm.js:174`). Output `{ok, dataForSeo}`; `dataForSeo` is `null` with no complete monthly snapshot. Fields: `period`, `checkId`, `completedAt`, `backlinks{backlinks,referringDomains,newReferringDomains,lostReferringDomains,rank}`, `pageSpeed[]{url,rank,labState,labScore,labFetchedAt,fieldState,fieldScope,lcpMs,inpMs,cls,lcpRating,inpRating,clsRating}` (`Audithelm-V1/workflows/api.js:773`, re-read at `115f501` on 2026-12-09). Trust `labScore` only when `labState` is `complete`. Field data is CrUX (`Audithelm-V1/workflows/libs/pageSpeed.js:7`): `fieldState` is `pending`/`complete`/`nodata`/`failed`/`skipped`, `fieldScope` is `page`/`origin`/`none` (`origin` = whole-site data), ratings are `good`/`needs_improvement`/`poor`/`empty` (`pageSpeed.js:33-46`). Rows cover the root plus up to five top GSC pages (`pageSpeedPageList`, `pageSpeed.js:55`). Without a workspace PageSpeed key the result is "PageSpeed is not configured for this workspace." (`pageSpeed.js:27`). The response has **no** competitor, AI visibility, LLM mention, maps, or SERP fields (`agentDataForSeoJson`, `api.js:752`), although AuditHelm stores them. Core Web Vitals pass/fail uses field data only (playbook G1.9). CLI: `pal-growth audithelm dataforseo [clientId] [--json]` (`pal-growth/src/cli/audithelmCommand.js:21`).
 
+## Playbook data (Tier A, added 2026-12-09)
+
+Commit: Audithelm-V1 `324da7d`. Live on the development pal only until the Owner deploys
+AuditHelm; the deployed endpoint answers with the old shapes until then. All five changes are read-only, cost none, and make no
+provider calls. New actions use only the error codes `not_found`, `bad_request`,
+`server_error`, and `not_configured`; bad input is `bad_request`. Every call, refused or
+not, writes one activity log row with the action and result and no key. Lists page with
+`offset` (default 0) and `limit` (default 1000, max 5000) and return the real stored
+`total` plus `truncated`. A field AuditHelm does not store is `null`, never invented.
+
+- **`getSearchConsole`** (changed; MCP `audithelm_striking_distance` and `audithelm_triage` read
+  it unchanged). New optional input `window`: `latest` (default), `prior`, `yoy`, or `all`;
+  any other value is `bad_request`. `prior`/`yoy` prefer the row of the same sync
+  (`importId`) as the newest `latest` row. The response keeps every baseline key and adds, per
+  window object: `devices`, `countries`, `searchAppearance` (bare lists of
+  `{label,clicks,impressions}` with stored string values; empty cell = `[]`) and
+  `period{start,end}`. A top-level `period{start,end,property}` is added. `window:"all"` also
+  returns top-level `windows{latest,prior,yoy}`, each a window object or `null`. No stored
+  window: `searchConsole` is `null`.
+- **`getSearchConsoleDaily`** (new; MCP `audithelm_gsc_daily`). Inputs: `clientId`, `start`,
+  `end` (`yyyy-MM-dd`, required; bad date or `start` after `end` is `bad_request`),
+  `offset`, `limit`. Output: `clientId`, `clientName`, `period{start,end,property}`,
+  `property`, `fetchedAt`, `rows[]` of `{date,clicks,impressions,ctr,position}` date-ascending
+  (`ctr`/`position` are strings, as in `getSearchConsole`), `total`, `truncated`. `total` is
+  the stored `gscDailyRows` count for the client and range.
+- **`getIndexStatus`** (new; MCP `audithelm_index_status`). Inputs: `clientId`, `offset`,
+  `limit` (page `inspections` only). Output: `clientId`, `clientName`, `sitemaps[]`,
+  `inspections[]`, `fetchedAt`, `period{start,end,property}`, `total`, `truncated`.
+  `sitemaps[]` fields: `path,type,lastSubmitted,lastDownloaded,errors,warnings,contents,isPending`
+  — `contents` is not stored (`null`), `errors`/`warnings`/`isPending` are `null` when the
+  stored row lacks them. `inspections[]` fields: `url,verdict,coverageState,robotsTxtState,
+  indexingState,pageFetchState,googleCanonical,userCanonical,lastCrawlTime,mobileUsability,
+  richResults,richVerdict,richTypes,richIssues` — `robotsTxtState` and `mobileUsability` are
+  not stored (`null`); the rest read as stored or `null`. Data comes from the newest
+  `searchConsoleImports` row holding each list (`importedAt` becomes `fetchedAt`). No stored
+  data: empty lists, `total: 0`, not an error.
+- **`getDataForSeo`** (changed; MCP `audithelm_dataforseo`). Keeps every existing field and adds
+  inside `dataForSeo`: `referringDomains[]`, `competitors[]`, `serpObservations[]`, `maps[]` —
+  every stored `dataforseoItems` row of that kind for the same snapshot (no silent cap).
+  `referringDomains[]`: `domain,rank,backlinks,firstSeen,lastSeen,lostDate,spamScore`
+  (`rank` is the stored domain rank; `firstSeen` is the provider first-seen date or `null`;
+  `lastSeen`, `lostDate`, `spamScore` are not stored: `null`). `competitors[]`: `domain,rank,intersections,etv,avgPosition,
+  keyword,url,searchVolume,fetchedAt`. `serpObservations[]`: `rank,keyword,sampleItemId,
+  providerTaskId,status,aiOverviewState,itemTypes` (stored JSON list, raw), `pollCount,
+  errorCount,fetchedAt`. `maps[]`: `keyword,rank,position,gbpName,rating,reviewCount,
+  fetchedAt` (`gbpName`/`rating`/`reviewCount` are not stored: `null`). The current writer
+  stores only `referring_domain` and `maps_rank`; `competitor`/`serp_observation` rows are
+  legacy and read empty on new snapshots.
+- **`getAiVisibility`** (new; MCP `audithelm_ai_visibility`). Inputs: `clientId`, `month`
+  (optional `yyyy-MM`; bad shape is `bad_request`), `offset`, `limit` (page `results`).
+  Output: `clientId`, `clientName`, and `run` — `null` when the client has no run. `run`:
+  `runId,month,status,engines[],startedAt,completedAt,mentionClient,mentionCompetitors,
+  mentionsFetched,keywordCount,llmKeywordCount,competitorCount,results[],total,truncated`.
+  `engines[]` holds `{engine}` objects for the engines present in the run's results
+  (`ai_overview`, `ai_mode`, `chat_gpt`, `mentions`). `results[]`: `engine,keyword,brandCited`
+  (bool, stored `cited` = `yes`), `citedUrl,domain,position,brandNamed,competitorsNamed,
+  fetchedAt,answerText,sourcesJson` — `brandNamed`/`competitorsNamed` are not stored
+  separately (`null`); `mentions` engine rows put the mention count in `position` and the
+  target host in `keyword`. The newest run excludes `superseded` runs.
+
 ## Limits and costs
 
 | Item | Value | Source |
