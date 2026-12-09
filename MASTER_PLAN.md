@@ -60,6 +60,7 @@ All work must raise one of two numbers:
   - `.palsync/growth-briefs/`: live-SERP content briefs (`NNN-<slug>.md`) written before Pass B copy for keyword pages.
   - `.palsync/growth-runs/`: no-clobber snapshots of protected values (`NNN-protected.json`), pre-change backups (`NNN-before/`), and Lighthouse baselines (`NNN-lighthouse-before.json`) created by `growth-execute`.
   - `.palsync/growth-checklist.md`: per-workspace copy of `CHECKLIST.template.md` (playbook Part 5 IDs; `growth-init` keeps only the Appendix A section for the business type, plus A.7 for multi-language or multi-region sites). `seo-direction` ticks Stage 0 and 3, `seo-verify` ticks Stage 1, `growth-measure` ticks and resets the `M*`/`Q*` cycles; `done` needs evidence and a date; owner-only items wait for the owner.
+  - `.palsync/growth-worksheets/<sheet-slug>.md`: filled playbook sheets. A skill copies only the `WORKSHEETS.template.md` section it fills. `seo-direction` loads the account register, crawler decision record, brand facts sheet, and schema matrix; `growth-propose` loads the link-vetting and disavow logs for `links`, and the citation audit and service area for `local-service`. Never record a password or a key.
 
 ---
 
@@ -114,7 +115,8 @@ pal-growth/
 │   ├── PROPOSAL.template.md
 │   ├── BLUEPRINTS.md
 │   ├── PLAYBOOKS.md
-│   └── CHECKLIST.template.md
+│   ├── CHECKLIST.template.md
+│   └── WORKSHEETS.template.md
 └── test/                           # node --test suites
 ```
 
@@ -301,7 +303,7 @@ Also includes `## Content Brief (reference for growth-execute Copy lane)` (point
 
 ### 3.9 `README.md`
 
-Document what gets installed (6 custom skills, 6 templates), how to run `bin/install.sh` (noting it is the only supported update path), environment variables (`PAL_GROWTH_PROVIDERS`, `PAL_GROWTH_DIR`), the onboarding order (with business profile gate), and the v3 sprint + measurement loop.
+Document what gets installed (6 custom skills, 7 templates), how to run `bin/install.sh` (noting it is the only supported update path), environment variables (`PAL_GROWTH_PROVIDERS`, `PAL_GROWTH_DIR`), the onboarding order (with business profile gate), and the v3 sprint + measurement loop.
 
 1. **Install:** a one-shot `git clone --depth 1 <repo-url> /tmp/pal-growth && /tmp/pal-growth/bin/install.sh && rm -rf /tmp/pal-growth` block; commit or `git init` the target workspace before install; restart the agent session after install (`/impeccable` is one entry; `init`, `document`, `critique`, ... are arguments).
 2. **Onboarding:** lead with "Run `/growth-init`"; describe the business profile step (`.palsync/growth-profile.json` + `PLAYBOOKS.md`), the human checkpoints, and the Search Console human step.
@@ -325,6 +327,10 @@ Evidence-backed playbooks per business type (`## b2b-saas`, `## local-service`, 
 ### 3.11b `templates/CHECKLIST.template.md`
 
 One table per playbook Part 5 section (Phase A stages 0-6, Phase B, Phase C, Appendix A.1-A.8) with columns `ID | Item | Status | Evidence | Date`. `Status` is `open`, `done`, or `N/A` (`N/A` needs a reason). It is the shipped source of truth for the 140 IDs (`G0.1`-`G6.9`, `M1`-`M7`, `Q1`-`Q7`, `N-*`); `test/checklist.test.js` freezes them. G6.2 and G6.3 are marked "after month 3". Each Appendix A section has a `Profile:` line that `growth-init` uses to keep the matching section.
+
+### 3.11c `templates/WORKSHEETS.template.md`
+
+One `##` section per playbook sheet (purpose line, gate IDs, empty table): account register (G0.8), crawler decision record (G1.2), brand facts sheet (G2.5), schema matrix (G2.6), page brief (G4.11; points to `.palsync/growth-briefs/`), tool register (G6.6), update rule and response targets (G6.4, G6.8), and the Appendix B.4 sheets (citation audit, review procedure, service area, integration brief, comparison brief, facet log, discontinued-URL log, E-E-A-T checklist, syndication log, link-vetting log, disavow log). Columns come from the playbook appendices. The account register records where a credential lives, never the password or key.
 
 ### 3.12 `skills/growth-measure/SKILL.md`
 

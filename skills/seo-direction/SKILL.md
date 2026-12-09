@@ -27,6 +27,7 @@ Establish the site-wide SEO and growth strategy in `STRATEGY.md` before running 
    - Flag missing competitors or dossiers **`>90` days old** (`STALE (>90d)`); `comparison` / `alternatives` pages require `<90d` dossiers (`competitor-profiling` + `web-research-mcp`).
 3. Read existing `STRATEGY.md` (and `STRATEGY.draft.md` if resuming an interrupted run) so prior `Decision Log` entries and completed checkpoints are preserved; resume from the last written section.
 4. **Playbook first:** After Steps 1.0–1.3, read **only** the matching `## <playbook>` section of `.agents/growth-templates/PLAYBOOKS.md` (`b2b-saas` -> `b2b-saas`; `local-service` -> `local-service`; `ecommerce` -> `ecommerce`; `professional-services` -> `professional-services`; `publisher` -> `publisher`; `other` -> `generic`, and tell the owner no type-specific evidence exists yet). Steps 3–7 follow its **Order of work**, **Tier 1 pages**, **Keyword rules**, and **Off-site levers**.
+5. **Worksheets:** Load the account register, crawler decision record, brand facts sheet, and schema matrix sections of `.agents/growth-templates/WORKSHEETS.template.md`. Fill each in `.palsync/growth-worksheets/<sheet-slug>.md` (copy only that section on first fill).
 
 ---
 

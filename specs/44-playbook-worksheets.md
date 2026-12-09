@@ -2,7 +2,7 @@
 
 ```yaml
 id: "44-playbook-worksheets"
-status: "pending"
+status: "passed"
 depends_on:
   - "43-playbook-checklist"
 estimated_steps: 5

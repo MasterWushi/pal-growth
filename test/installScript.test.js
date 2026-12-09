@@ -16,7 +16,7 @@ const SKILLS = [
     "growth-init", "seo-direction", "growth-propose", "growth-execute", "growth-measure", "growth-export",
     "audithelm-init", "palbuilder-seo", "seo-autofix", "seo-fix", "seo-geo", "seo-striking", "seo-triage", "seo-verify"
 ];
-const TEMPLATES = ["CLAUDE.growth.md", "STRATEGY.template.md", "PROPOSAL.template.md", "BLUEPRINTS.md", "PLAYBOOKS.md", "CHECKLIST.template.md"];
+const TEMPLATES = ["CLAUDE.growth.md", "STRATEGY.template.md", "PROPOSAL.template.md", "BLUEPRINTS.md", "PLAYBOOKS.md", "CHECKLIST.template.md", "WORKSHEETS.template.md"];
 
 function tmpDir() {
     return fs.mkdtempSync(path.join(os.tmpdir(), "pal-growth-install-"));
