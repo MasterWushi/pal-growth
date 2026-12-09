@@ -166,6 +166,40 @@ not, writes one activity log row with the action and result and no key. Lists pa
   separately (`null`); `mentions` engine rows put the mention count in `position` and the
   target host in `keyword`. The newest run excludes `superseded` runs.
 
+## Playbook data (spec 2: backlinks and crawl link facts, added 2026-12-09)
+
+Commit: Audithelm-V1 `c8d580c`. Live on the development pal only until the Owner deploys AuditHelm.
+
+- **`getBacklinks`** (new, paid; MCP `audithelm_backlinks`, not wired in pal-growth yet). Inputs: `clientId`,
+  `mode` (`live` default, `new`, `lost`; other values are `bad_request`), `limit` (default 200, clamped to
+  1..1000), `refresh` (bool, default false). Calls DataForSEO `POST /v3/backlinks/backlinks/live` for the client
+  host (`live` → status `live`; `new` → status `live` + filter `is_new = true`; `lost` → status `lost`). Output:
+  `clientId`, `mode`, `total` (provider total count), `truncated`, `anchorMix{branded,url,generic,exact,other}`
+  (counts over the returned rows; first match wins in the order url, branded, exact, generic, other), `cost`,
+  `fromCache`, `fetchedAt`, `rows[]` of `urlFrom, domainFrom, urlTo, anchor, dofollow,
+  rel{nofollow,sponsored,ugc}, domainFromRank, pageFromRank, backlinkSpamScore, firstSeen, lastSeen, isLost,
+  linksCount, domainFromCountry, domainFromOrganicEtv`. A value the provider does not return is `null`; the
+  backlinks endpoint does not return `domainFromOrganicEtv` today, so it is `null`. `exact` = anchor equals a
+  keyword of the client AI or maps keyword list. `url` = anchor holds the client host or starts with
+  `http`/`www.`. `branded` = anchor holds the client name.
+  - Cost: $0.024 per call + $0.000036 per row (about $0.0244 for 10 rows, measured). The reserve is
+    $0.03 + $0.00004 × `limit`, closed with the reported cost.
+  - Cache: 30 days per workspace, client, `mode`, and host (`backlinkSets`). A hit needs `limit` not above the
+    cached fetch size; it returns `fromCache: true`, `cost: 0`, and the stored `fetchedAt`. `refresh: true`
+    always calls the provider and replaces the cached set.
+  - Caps: each provider call writes a `keywordMetricCalls` row (`callKind: "backlinks"`), so it shares the
+    client cap (`keywordMetricsMonthlyCapUsd`, default $2) with the keyword tools and counts against the
+    workspace cap. Errors: `spend_cap_client`, `spend_cap_workspace`, `not_configured`, `provider_error`,
+    `not_found`, `bad_request`. Every call writes one activity log row.
+- **`getCrawlPages`** (changed). Each row adds `clickDepth` (fewest internal links from the home page `/` over the
+  crawled pages' internal paths; `0` for the home page; `null` when no crawled page links to it — this includes
+  probe and asset rows), `inlinks` (number of other crawled pages that link to its path; each source page counts
+  once), and `inSitemap` (bool). Computed when read from the full crawl, so older checks have them too. Limit:
+  each page's internal path list is stored clipped to 1500 characters, so `inlinks` is a lower bound on
+  link-heavy sites.
+- **`getLatestCheck`** (changed). The check object adds `tlsExpiresAt`, always `null`: the platform cannot read a
+  certificate expiry date.
+
 ## Limits and costs
 
 | Item | Value | Source |
