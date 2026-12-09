@@ -149,3 +149,27 @@ test("auditHtml thinContent: under 150 words warns, 150+ words pass", () => {
     assert.equal(htmlWarnings(full, "thinContent").length, 0);
     assert.ok(passedRule(full, "thinContent"));
 });
+
+test("auditHtml webpImage: .webp in img src or source srcset warns, JPG/PNG pass", () => {
+    const webp = auditHtml("<html lang=\"en\"><body><picture>" +
+        "<source srcset=\"../Images/hero-800.webp 800w, ../Images/hero-1600.webp?v=2 1600w\"/>" +
+        "<img src=\"../Images/hero.WEBP\" alt=\"Hero\"/></picture></body></html>");
+    const found = htmlWarnings(webp, "webpImage");
+    assert.equal(found.length, 1);
+    assert.match(found[0].message, /^3 image source/);
+    const jpg = auditHtml("<html lang=\"en\"><body><img src=\"../Images/webpage.jpg\" alt=\"A\"/></body></html>");
+    assert.equal(htmlWarnings(jpg, "webpImage").length, 0);
+    assert.ok(passedRule(jpg, "webpImage"));
+});
+
+test("auditHtml jsLink: javascript: hrefs warn, plain hrefs pass", () => {
+    const js = auditHtml("<html lang=\"en\"><body><nav>" +
+        "<a href=\"javascript:nx.go('x9f')\">Services</a><a href=' JavaScript:void(0)'>About</a>" +
+        "</nav></body></html>");
+    const found = htmlWarnings(js, "jsLink");
+    assert.equal(found.length, 1);
+    assert.match(found[0].message, /^2 <a> link/);
+    const plain = auditHtml("<html lang=\"en\"><body><a href=\"services.html\">Services</a></body></html>");
+    assert.equal(htmlWarnings(plain, "jsLink").length, 0);
+    assert.ok(passedRule(plain, "jsLink"));
+});

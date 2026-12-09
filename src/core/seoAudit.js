@@ -190,6 +190,21 @@ function auditHtml(html, { url = "" } = {}) {
         add("warn", "imgDimensions", noDims.length + " <img> tag(s) have no width and height attributes (" + srcs.join(", ") + (noDims.length > 5 ? ", …" : "") + "). Without them the browser reserves no space and the page shifts as images load (CLS — a Core Web Vital). Fix: add the image's real pixel size as width=\"…\" height=\"…\"; control display size with CSS instead.");
     } else if (imgs.length) ok("imgDimensions", "all " + imgs.length + " <img> tags declare width and height");
 
+    // ---- .webp images (PalBuilder serves .webp as text/html, so the image breaks) ----
+    const webpSrcs = (html.match(/<(?:img|source)\b[^>]*>/gi) || [])
+        .flatMap(t => [...t.matchAll(/\b(?:src|srcset)=["']([^"']*)["']/gi)].map(m => m[1]))
+        .flatMap(v => v.split(",").map(s => s.trim().split(/\s+/)[0]))
+        .filter(u => /\.webp(?:[?#]|$)/i.test(u));
+    if (webpSrcs.length) {
+        add("warn", "webpImage", webpSrcs.length + " image source(s) use .webp (" + webpSrcs.slice(0, 5).join(", ") + (webpSrcs.length > 5 ? ", …" : "") + "). The PalBuilder server sends .webp files as text/html, so the image breaks for visitors and image search. Fix: use JPG or PNG and compress them.");
+    } else if (imgs.length) ok("webpImage", "no .webp image sources");
+
+    // ---- javascript: links (PalBuilder c:a renders as an encrypted javascript: href crawlers cannot follow) ----
+    const jsLinks = (html.match(/<a\b[^>]*>/gi) || []).filter(t => /\bhref=["']\s*javascript:/i.test(t));
+    if (jsLinks.length) {
+        add("warn", "jsLink", jsLinks.length + " <a> link(s) use a javascript: href (usually PalBuilder c:a). Crawlers cannot follow these links, so pages reached only through them become orphans. Fix: use plain <a href=\"page-name.html\"> for menus, footers, breadcrumbs, and every link to another page; keep c:a only for form submits and server actions.");
+    } else ok("jsLink", "no javascript: links");
+
     // ---- thin content ----
     const bodyMatch = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
     const visibleText = (bodyMatch ? bodyMatch[1] : html)

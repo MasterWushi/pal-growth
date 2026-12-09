@@ -110,13 +110,13 @@ Two valid ways to fill the head, pick by how your pal is built:
    `javascript:` href; crawlers (and anything that isn't a live browser executing your JS) see
    no link at all. Internal nav, footer links, breadcrumbs, and sitemap-relevant anchors must be
    plain `<a href="page-name.html">...</a>`. Reserve `c:a` for form-submit/server-action
-   triggers, never for "go to another page."
+   triggers, never for "go to another page." `pal_seo_audit` warns on every `javascript:` link (`jsLink`).
 
 5. **`.webp` is served with the wrong content-type — don't ship it.** One reference pal tried
    WebP for hero images and the server returned it as `text/html` (extension not recognized),
    breaking the image. Stick to JPG/PNG and compress aggressively instead (q50 is an acceptable
    quality floor for photographic/painted hero art — one pal cut hero weight from 305K to 146K
-   this way with no visible loss).
+   this way with no visible loss). `pal_seo_audit` warns on every `.webp` image source (`webpImage`).
 
 ---
 
