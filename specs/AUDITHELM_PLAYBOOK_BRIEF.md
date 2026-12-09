@@ -2,7 +2,7 @@
 
 Audience: the agent that builds AuditHelm features in `/home/wushi/Projects/PalBuilder/Audithelm-V1` (read at `main` `115f501`, 2026-12-09). pal-growth calls the AuditHelm agent API through `pal-growth/src/core/audithelm.js` and exposes each action as an `audithelm_*` MCP tool. Reuse the existing patterns: `agentStarted`/`agentDone`, `agentRefuse` error codes, `pagedRecords`, `agentCappedRecords` with a `truncated` flag, `dfsCap` spend caps, and the activity log.
 
-Status: proposed by the pal-growth owner. pal-growth specs 43+ depend on this contract. The playbook gates are named in brackets (for example [G3.9]); they come from the pal-growth SEO playbook, Part 5.
+Status: proposed by the pal-growth owner. pal-growth specs 47-50 use this contract (48 wires the tools). The playbook gates are named in brackets (for example [G3.9]); they come from the pal-growth SEO playbook, Part 5.
 
 ## Outcome
 

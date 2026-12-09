@@ -43,7 +43,15 @@
     "39-keyword-targeting",
     "40-content-brief",
     "41-seo-scopes",
-    "42-installs-and-setup"
+    "42-installs-and-setup",
+    "43-playbook-checklist",
+    "44-playbook-worksheets",
+    "45-offline-seo-checks",
+    "46-indexnow",
+    "47-growth-report",
+    "48-audithelm-playbook-tools",
+    "49-ai-visibility-panel",
+    "50-seo-migrate"
   ],
   "specs": [
     {
@@ -866,6 +874,190 @@
         "skills/growth-init/SKILL.md",
         "skills/growth-propose/SKILL.md",
         "templates/CLAUDE.growth.md",
+        "MASTER_PLAN.md",
+        "AGENTS.md",
+        "README.md",
+        "specs/26-v3-verification.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "43-playbook-checklist",
+      "file": "specs/43-playbook-checklist.md",
+      "title": "Playbook Checklist Tracker",
+      "depends_on": [
+        "42-installs-and-setup"
+      ],
+      "estimated_steps": 7,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/43-playbook-checklist.md",
+        "templates/CHECKLIST.template.md",
+        "skills/growth-init/SKILL.md",
+        "skills/seo-direction/SKILL.md",
+        "skills/growth-measure/SKILL.md",
+        "skills/seo-verify/SKILL.md",
+        "test/checklist.test.js",
+        "test/installScript.test.js",
+        "templates/CLAUDE.growth.md",
+        "MASTER_PLAN.md",
+        "AGENTS.md",
+        "README.md",
+        "specs/26-v3-verification.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "44-playbook-worksheets",
+      "file": "specs/44-playbook-worksheets.md",
+      "title": "Playbook Worksheets Template",
+      "depends_on": [
+        "43-playbook-checklist"
+      ],
+      "estimated_steps": 5,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/44-playbook-worksheets.md",
+        "templates/WORKSHEETS.template.md",
+        "skills/seo-direction/SKILL.md",
+        "skills/growth-propose/SKILL.md",
+        "test/installScript.test.js",
+        "MASTER_PLAN.md",
+        "README.md",
+        "specs/26-v3-verification.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "45-offline-seo-checks",
+      "file": "specs/45-offline-seo-checks.md",
+      "title": "Offline SEO Checks for Bots, Redirects, Certificates, and Depth",
+      "depends_on": [
+        "44-playbook-worksheets"
+      ],
+      "estimated_steps": 6,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/45-offline-seo-checks.md",
+        "src/core/seoLocal.js",
+        "src/core/seoReach.js",
+        "src/cli/seoCommand.js",
+        "src/mcp/seoTools.js",
+        "test/seoReach.test.js",
+        "skills/seo-verify/SKILL.md",
+        "README.md",
+        "MASTER_PLAN.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "46-indexnow",
+      "file": "specs/46-indexnow.md",
+      "title": "IndexNow After an Approved Production Publish",
+      "depends_on": [
+        "45-offline-seo-checks"
+      ],
+      "estimated_steps": 5,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/46-indexnow.md",
+        "src/core/indexNow.js",
+        "src/cli/seoCommand.js",
+        "test/indexNow.test.js",
+        "skills/growth-measure/SKILL.md",
+        "skills/palbuilder-seo/references/seo-rules.md",
+        "README.md",
+        "MASTER_PLAN.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "47-growth-report",
+      "file": "specs/47-growth-report.md",
+      "title": "growth-report Monthly Scorecard Skill",
+      "depends_on": [
+        "46-indexnow"
+      ],
+      "estimated_steps": 7,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/47-growth-report.md",
+        "skills/growth-report/SKILL.md",
+        "bin/install.sh",
+        "test/installScript.test.js",
+        "templates/CLAUDE.growth.md",
+        "MASTER_PLAN.md",
+        "AGENTS.md",
+        "README.md",
+        "specs/26-v3-verification.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "48-audithelm-playbook-tools",
+      "file": "specs/48-audithelm-playbook-tools.md",
+      "title": "MCP Tools for the AuditHelm Playbook Data",
+      "depends_on": [
+        "47-growth-report"
+      ],
+      "estimated_steps": 8,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/48-audithelm-playbook-tools.md",
+        "src/core/audithelm.js",
+        "src/mcp/audithelmTools.js",
+        "src/cli/audithelmCommand.js",
+        "test/audithelm.test.js",
+        "specs/AUDITHELM_CONTRACT.md",
+        "skills/seo-direction/SKILL.md",
+        "skills/growth-report/SKILL.md",
+        "AGENTS.md",
+        "README.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "49-ai-visibility-panel",
+      "file": "specs/49-ai-visibility-panel.md",
+      "title": "AI Visibility Panel",
+      "depends_on": [
+        "48-audithelm-playbook-tools"
+      ],
+      "estimated_steps": 5,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/49-ai-visibility-panel.md",
+        "skills/seo-geo/SKILL.md",
+        "skills/growth-measure/SKILL.md",
+        "skills/growth-report/SKILL.md",
+        "templates/WORKSHEETS.template.md",
+        "README.md",
+        "MASTER_PLAN.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "50-seo-migrate",
+      "file": "specs/50-seo-migrate.md",
+      "title": "seo-migrate Skill for Site Moves",
+      "depends_on": [
+        "49-ai-visibility-panel"
+      ],
+      "estimated_steps": 6,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/50-seo-migrate.md",
+        "skills/seo-migrate/SKILL.md",
+        "bin/install.sh",
+        "test/installScript.test.js",
         "MASTER_PLAN.md",
         "AGENTS.md",
         "README.md",
