@@ -28,7 +28,7 @@ Ship the working sheets that the playbook asks for in one template file, so that
 2. **Filled copies:** a skill copies only the section it needs to `.palsync/growth-worksheets/<sheet-slug>.md` when it first fills that sheet. It never copies the full template.
 3. **Skill pointers:** `seo-direction` loads the account register, crawler decision record, brand facts sheet, and schema matrix. `growth-propose` loads the sheet for the scope (links: link-vetting log and disavow log; local: citation audit and service area). One line per skill. Keep each `SKILL.md` near its current size.
 4. **No account secrets:** the account register records the account, the two owners, and where the credential lives. It never records a password or a key.
-5. **`README.md`, `MASTER_PLAN.md`, `test/installScript.test.js`, spec 26 (`TMPLS`):** add the new template and `.palsync/growth-worksheets/`.
+5. **`README.md`, `MASTER_PLAN.md`, `test/installScript.test.js`, spec 26:** add the new template to `TMPLS` and `.palsync/growth-worksheets/` to the docs. Change the template count in spec 26 section 1 from 6 to 7.
 
 ## Signs of Success
 
@@ -36,8 +36,9 @@ Ship the working sheets that the playbook asks for in one template file, so that
 set -euo pipefail
 test -f templates/WORKSHEETS.template.md
 for s in "Account register" "Schema matrix" "Disavow log" "Syndication log"; do grep -qi "## $s" templates/WORKSHEETS.template.md; done
-grep -qi "password" templates/WORKSHEETS.template.md && grep -qi "never" templates/WORKSHEETS.template.md
-grep -q "growth-worksheets" skills/seo-direction/SKILL.md README.md
+grep -qiE "never (record|write).*(password|key)" templates/WORKSHEETS.template.md
+for f in skills/seo-direction/SKILL.md skills/growth-propose/SKILL.md README.md; do grep -q "growth-worksheets" "$f"; done
+grep -q "ls templates | wc -l)\" -eq 7" specs/26-v3-verification.md
 grep -q "WORKSHEETS.template.md" specs/26-v3-verification.md
 npm test
 ```

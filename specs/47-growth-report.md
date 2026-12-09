@@ -30,7 +30,7 @@ Write the monthly client scorecard in the order of playbook section 6.6, from da
 3. **AI settings line:** record the current robots.txt AI crawler rules (`pal-growth seo agentic`) and any snippet controls, so that a change in AI numbers has a cause on record.
 4. **Sign-off (M7):** end with `QA sign-off: <name> <date>`, left empty. The skill never marks it. The owner sends the report; the skill never sends anything.
 5. **Missing data:** every number names its source tool and period. A missing source prints `no data: <reason>`. Never estimate.
-6. **Install and lists:** add `growth-report` to the workflow skill loop in `bin/install.sh`, `test/installScript.test.js`, spec 26 `SKILLS`, `README.md`, `MASTER_PLAN.md`, and `AGENTS.md`. Add `.palsync/growth-reports/` to the context lists. Stay at 450 words or fewer in the managed block; shorten another line if needed.
+6. **Install and lists:** add `growth-report` to the workflow skill loop in `bin/install.sh`, `test/installScript.test.js`, spec 26 `SKILLS` (and change the skill count in spec 26 section 1 from 14 to 15), `README.md`, `MASTER_PLAN.md`, and `AGENTS.md`. Add `.palsync/growth-reports/` to the context lists. Stay at 450 words or fewer in the managed block; shorten another line if needed.
 7. **Scope boundary:** `growth-export` stays the tracker export. `growth-report` does not write `.xlsx`.
 
 ## Signs of Success
@@ -38,7 +38,8 @@ Write the monthly client scorecard in the order of playbook section 6.6, from da
 ```bash
 set -euo pipefail
 head -4 skills/growth-report/SKILL.md | grep -q "^name: growth-report$"
-grep -q "growth-report" bin/install.sh README.md AGENTS.md specs/26-v3-verification.md
+for f in bin/install.sh test/installScript.test.js README.md AGENTS.md MASTER_PLAN.md specs/26-v3-verification.md; do grep -q "growth-report" "$f"; done
+grep -q "ls skills | wc -l)\" -eq 15" specs/26-v3-verification.md
 grep -q "QA sign-off" skills/growth-report/SKILL.md
 grep -qi "no data" skills/growth-report/SKILL.md
 [ "$(wc -w < templates/CLAUDE.growth.md)" -le 450 ]

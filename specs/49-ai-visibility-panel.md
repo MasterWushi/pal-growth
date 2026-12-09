@@ -38,7 +38,7 @@ AuditHelm ships brief B6 and A7, and spec 48 wires `audithelm_ai_visibility`.
 ```bash
 set -euo pipefail
 grep -qi "AI panel prompts" templates/WORKSHEETS.template.md
-grep -q "audithelm_ai_visibility" skills/seo-geo/SKILL.md skills/growth-measure/SKILL.md skills/growth-report/SKILL.md
+for f in skills/seo-geo/SKILL.md skills/growth-measure/SKILL.md skills/growth-report/SKILL.md; do grep -q "audithelm_ai_visibility" "$f"; done
 grep -q "unsupported" skills/seo-geo/SKILL.md
 npm test
 ```

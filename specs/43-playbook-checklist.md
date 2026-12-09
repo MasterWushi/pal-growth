@@ -35,7 +35,7 @@ Give each workspace one file that records the state of every item in Part 5 of t
 4. **`growth-init`:** copy the template to `.palsync/growth-checklist.md` when the file is missing. Keep only the Appendix A section for the profile business type (plus A.7 for multi-language or multi-region sites). Never overwrite an existing file.
 5. **Who ticks what:** a skill sets `done` only when the item's "Done when" test has evidence (a tool result, a file path, or an owner answer), and it writes the evidence and the date. `seo-direction` ticks Stage 0 and Stage 3 items. `seo-verify` ticks Stage 1 items that a check proves. `growth-measure` ticks `M*` and `Q*` cycles and resets a cycle to `open` when its period is over. Owner-only items (accounts, sign-off) stay `open` until the owner confirms. No skill ticks an item from inspection alone.
 6. **Context list:** add `.palsync/growth-checklist.md` to the managed block, `MASTER_PLAN.md`, and `AGENTS.md` context boundaries. Stay at 450 words or fewer in the managed block; shorten another line if needed.
-7. **`README.md`, `MASTER_PLAN.md`, `test/installScript.test.js`, spec 26 (`TMPLS`):** add the new template.
+7. **`README.md`, `MASTER_PLAN.md`, `test/installScript.test.js`, spec 26:** add the new template to `TMPLS`, and change the template count in spec 26 section 1 from 5 to 6.
 
 ## Signs of Success
 
@@ -43,7 +43,8 @@ Give each workspace one file that records the state of every item in Part 5 of t
 set -euo pipefail
 test -f templates/CHECKLIST.template.md
 for id in G0.1 G1.21 G2.8 G3.9 G4.15 G5.8 G6.9 M7 Q3; do grep -q "| $id |" templates/CHECKLIST.template.md; done
-grep -q "growth-checklist.md" skills/growth-init/SKILL.md templates/CLAUDE.growth.md README.md
+for f in skills/growth-init/SKILL.md templates/CLAUDE.growth.md README.md MASTER_PLAN.md AGENTS.md; do grep -q "growth-checklist.md" "$f"; done
+grep -q "ls templates | wc -l)\" -eq 6" specs/26-v3-verification.md
 grep -q "CHECKLIST.template.md" specs/26-v3-verification.md
 [ "$(wc -w < templates/CLAUDE.growth.md)" -le 450 ]
 npm test

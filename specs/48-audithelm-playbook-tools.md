@@ -41,10 +41,10 @@ Do step 1 now. Do each other step only after AuditHelm ships the action and `spe
 
 ```bash
 set -euo pipefail
-grep -q "audithelm_reports" src/mcp/audithelmTools.js README.md
+for f in src/mcp/audithelmTools.js README.md AGENTS.md; do grep -q "audithelm_reports" "$f"; done
 grep -q "audithelm_ai_visibility" src/mcp/audithelmTools.js
 grep -q "audithelm_backlinks" src/mcp/audithelmTools.js
-! grep -q "not exposed yet" skills/seo-direction/SKILL.md
+if grep -q "not exposed yet" skills/seo-direction/SKILL.md; then echo "seo-direction still has the not-exposed note"; exit 1; fi
 npm test
 ```
 

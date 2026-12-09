@@ -40,9 +40,10 @@ Add the playbook checks that one HTTP client can do: per-bot access (G1.3), redi
 
 ```bash
 set -euo pipefail
-node bin/pal-growth.js seo --help 2>&1 | grep -q "seo reach"
-node bin/pal-growth.js seo --help 2>&1 | grep -q "seo depth"
-grep -q "pal_seo_reach" src/mcp/seoTools.js README.md
+out=$(node bin/pal-growth.js seo --help 2>&1 || true)
+grep -q "seo reach" <<<"$out"
+grep -q "seo depth" <<<"$out"
+for f in src/mcp/seoTools.js README.md; do grep -q "pal_seo_reach" "$f"; grep -q "pal_seo_depth" "$f"; done
 grep -q "seo reach" skills/seo-verify/SKILL.md
 npm test
 ```

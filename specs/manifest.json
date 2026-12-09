@@ -969,6 +969,7 @@
         "src/cli/seoCommand.js",
         "test/indexNow.test.js",
         "skills/growth-measure/SKILL.md",
+        "skills/growth-execute/SKILL.md",
         "skills/palbuilder-seo/references/seo-rules.md",
         "README.md",
         "MASTER_PLAN.md"
