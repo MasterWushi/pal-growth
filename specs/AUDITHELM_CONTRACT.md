@@ -128,7 +128,7 @@ not, writes one activity log row with the action and result and no key. Lists pa
   (`{branded{clicks,impressions},nonBranded{clicks,impressions}}` or `null`) and
   `brandSplitNote` (string; `""` when a split is present). A window written before the split
   existed reads `brandSplit: null` with note `not_synced`; a stored note names the reason
-  (`before_2026_02_21`, `not_eligible`, `quota`). No baseline key is removed.
+  (`before_2026_02_21`, `not_eligible`, `quota`, `provider_error`). No baseline key is removed.
 - **`getSearchConsoleDaily`** (new; MCP `audithelm_gsc_daily`). Inputs: `clientId`, `start`,
   `end` (`yyyy-MM-dd`, required; bad date or `start` after `end` is `bad_request`),
   `offset`, `limit`. Output: `clientId`, `clientName`, `period{start,end,property}`,
@@ -206,7 +206,7 @@ Commit: Audithelm-V1 `c8d580c`. Live on the development pal only until the Owner
 
 ## Playbook data (spec 3: GSC query x page rows and brand split, added 2026-12-09)
 
-Audithelm-V1 commits: `fa08c53`, `0226eea`. Live on the development pal only until the Owner deploys AuditHelm.
+Audithelm-V1 commits: `fa08c53`, `0226eea`, `a472a5c`. Live on the development pal only until the Owner deploys AuditHelm.
 
 - **`getSearchConsoleRows`** (new; MCP `audithelm_gsc_rows`, not wired in pal-growth yet).
   Inputs: `clientId`, `start`, `end` (`yyyy-MM-dd`, required), `dimensions` (subset of
@@ -241,7 +241,7 @@ Audithelm-V1 commits: `fa08c53`, `0226eea`. Live on the development pal only unt
   stops the fill with `gsc_row_limit` (activity `gsc.archive.failed`); the sync still ends
   `connected` and the next sync starts at the first missing month. An ineligible property
   gives unclassified months (`brandClass` `""`), so `brand:"branded"` on the archive path
-  returns no rows for it.
+  returns no rows for it. Archive rows are read for the client's current GSC property only.
 - **`getSearchConsole`** (changed). Each window object adds `brandSplit` and
   `brandSplitNote` as described in the Tier A section above; all baseline keys stay.
 
