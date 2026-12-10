@@ -124,7 +124,11 @@ not, writes one activity log row with the action and result and no key. Lists pa
   `{label,clicks,impressions}` with stored string values; empty cell = `[]`) and
   `period{start,end}`. A top-level `period{start,end,property}` is added. `window:"all"` also
   returns top-level `windows{latest,prior,yoy}`, each a window object or `null`. No stored
-  window: `searchConsole` is `null`.
+  window: `searchConsole` is `null`. Each window object also adds `brandSplit`
+  (`{branded{clicks,impressions},nonBranded{clicks,impressions}}` or `null`) and
+  `brandSplitNote` (string; `""` when a split is present). A window written before the split
+  existed reads `brandSplit: null` with note `not_synced`; a stored note names the reason
+  (`before_2026_02_21`, `not_eligible`, `quota`). No baseline key is removed.
 - **`getSearchConsoleDaily`** (new; MCP `audithelm_gsc_daily`). Inputs: `clientId`, `start`,
   `end` (`yyyy-MM-dd`, required; bad date or `start` after `end` is `bad_request`),
   `offset`, `limit`. Output: `clientId`, `clientName`, `period{start,end,property}`,
@@ -199,6 +203,47 @@ Commit: Audithelm-V1 `c8d580c`. Live on the development pal only until the Owner
   link-heavy sites.
 - **`getLatestCheck`** (changed). The check object adds `tlsExpiresAt`, always `null`: the platform cannot read a
   certificate expiry date.
+
+## Playbook data (spec 3: GSC query x page rows and brand split, added 2026-12-09)
+
+Audithelm-V1 commits: `fa08c53`, `0226eea`. Live on the development pal only until the Owner deploys AuditHelm.
+
+- **`getSearchConsoleRows`** (new; MCP `audithelm_gsc_rows`, not wired in pal-growth yet).
+  Inputs: `clientId`, `start`, `end` (`yyyy-MM-dd`, required), `dimensions` (subset of
+  `query`, `page`, `date`, `device`, `country`; default `["query", "page"]`), `type`
+  (`web` default, `image`, `video`, `news`, `discover`, `googleNews`, `webMultimodal`),
+  `brand` (`all` default, `branded`, `nonBranded`), `offset` (default 0), `limit`
+  (default 1000, clamped to 1..25000). Output: `clientId`, `period{start,end,property}`,
+  `source` (`archive` | `live`), `total` (matching row count on the archive path, `null` on
+  the live path), `truncated`, `rows[]`. Each row carries one key per requested dimension
+  plus `clicks`, `impressions`, `ctr`, `position` (numbers; `position` is `null` when Google
+  omits it, as for `discover`/`googleNews`); archive rows also carry `month` (`yyyy-MM`) and
+  `brandClass` (`branded`, `nonBranded`, or `""` when Google did not classify the month).
+  - Archive path: when `dimensions` is exactly `["query", "page"]` (either order), `type` is
+    `web`, `start` is the first day of a month and `end` the last day of a month, and every
+    month in the range has an archived summary row (`gscQueryPageRows`), the rows come from
+    the archive — sorted by month, then clicks descending; `brand` filters on `brandClass`;
+    `offset`/`limit` page the matching rows; `truncated` is true when any included month
+    reached the 25,000-row archive cap; and no Google call is made.
+  - Live path: otherwise one `searchAnalytics.query` POST answers, with `startRow = offset`
+    and `rowLimit = limit`; a `branded`/`nonBranded` request adds a
+    `dimensionFilterGroups` filter `{dimension:"brandedClassification", operator:"equals",
+    expression:"BRANDED"|"NON_BRANDED"}`. `truncated` is true when the page filled `limit`.
+    A live `start` more than 16 months before today is `bad_request`.
+  - Errors: `bad_request` (bad date, `start` after `end`, unknown or repeated dimension,
+    unknown `type` or `brand`, live start over 16 months back), `not_configured` (no GSC
+    property mapping for the client, or no usable Google token), `gsc_row_limit` (Google
+    quota/rate answer: 403 `quotaExceeded` or 429), `provider_error` (any other Google
+    failure; the raw Google error body is never returned), `not_found`. Every call, refused
+    or not, writes one activity log row with the action and result and no key.
+- **Archive fill.** Each "Sync now" and each daily sync fills `gscQueryPageRows` with the
+  16 newest complete months, newest first, one month per job step. A Google quota answer
+  stops the fill with `gsc_row_limit` (activity `gsc.archive.failed`); the sync still ends
+  `connected` and the next sync starts at the first missing month. An ineligible property
+  gives unclassified months (`brandClass` `""`), so `brand:"branded"` on the archive path
+  returns no rows for it.
+- **`getSearchConsole`** (changed). Each window object adds `brandSplit` and
+  `brandSplitNote` as described in the Tier A section above; all baseline keys stay.
 
 ## Limits and costs
 
