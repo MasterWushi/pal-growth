@@ -46,7 +46,7 @@ All work must raise one of two numbers:
   - **Level 1 (Site & Design System):** `DESIGN.md`, global CSS, shared layout fragments, extracted component patterns (`/impeccable extract`).
   - **Level 2 (Page Templates):** Shared archetypes (`/services/*`, `/compare/*`, `/alternatives/*`, `/integrations/*`, `/use-cases/*`, `/pricing`, `/locations/*`, `/blog/*`) optimized once and verified via `palsync impactContext` + 2–3 representative screenshots.
   - **Level 3 (80/20 Individual URLs):** Tier 1 Money Pages (max 5–10 URLs, defined by `PLAYBOOKS.md -> <playbook> -> Tier 1 pages`) get full SEO + Copy + Impeccable passes; Tier 2 pages get SEO + Copy + `/impeccable normalize`; Tier 3 pages inherit template fixes only via an APPROVED `tech-seo`/`template-update` proposal run by `growth-execute` (its Pass A invokes `seo-autofix`; neither `seo-fix` nor `seo-autofix` runs standalone).
-- **Pruned `impeccable`:** `impeccable` is installed upstream (not forked) and pruned on every install/update to remove `live`, `generate`, `craft`, and `native` references (PalBuilder has no local HMR server and outputs web HTML/CSS/JS only).
+- **Pruned `impeccable`:** `impeccable` is installed upstream (not forked) and pruned on every install/update to remove `live`, `generate`, `craft`, `native`, `ios`, and `android` references (PalBuilder has no local HMR server and outputs web HTML/CSS/JS only).
 - **Context File Boundaries (Anti-Drift):**
   - `PRODUCT.md` & `DESIGN.md` (`impeccable`): brand tone, visual tokens, component patterns ONLY (no pricing, offers, or rival claims).
   - `.agents/product-marketing.md` (`product-marketing`): ICP, offers, pricing, proof points, Voice-of-Customer (VoC) objections, competitor list, and `## Tested Learnings` (measured wins/losses only).
@@ -138,7 +138,7 @@ Required behavior:
 3. Install/update `impeccable` project-scoped.
    - **Agent Verification Task:** Before finalizing `bin/install.sh`, run `npx --yes impeccable --help` (and `install --help`) on the local machine to verify exact non-interactive CLI flags (e.g., `--scope project --providers "$PROVIDERS"`). Adjust flags if upstream CLI syntax differs.
 4. Prune unneeded `impeccable` files in both `.claude/skills/impeccable` and `.agents/skills/impeccable` (if present):
-   - Delete `references/live*.md`, `references/generate*.md`, `references/craft*.md`, `references/*native*.md`.
+   - Delete `references/live*.md`, `references/generate*.md`, `references/craft*.md`, `references/*native*.md`, `references/ios.md`, `references/android.md`.
    - If `routing.md` exists, strip lines referencing `live`, `generate`, or `craft` safely (POSIX/macOS + Linux compatible—avoid GNU-only `sed -i` without backup handling).
 5. Cherry-pick exactly 10 skills from `coreyhaines31/marketingskills`:
    - `product-marketing`
@@ -369,6 +369,6 @@ Run all of the following checks before reporting done:
      - `.agents/growth-templates/` contains all 5 template files.
      - `proposals/` directory was created.
      - `CLAUDE.md` contains `<!-- pal-growth:start -->` exactly once (not duplicated on the second run).
-     - No `live*.md`, `generate*.md`, `craft*.md`, or `*native*.md` remain inside `.claude/skills/impeccable/references/` or `.agents/skills/impeccable/references/`.
+     - No `live*.md`, `generate*.md`, `craft*.md`, `*native*.md`, `ios.md`, or `android.md` remain inside `.claude/skills/impeccable/references/` or `.agents/skills/impeccable/references/`.
      - The registered MCP command starts and answers `initialize` + `tools/list` (`pal_seo_check`, `pal_seo_audit`, `pal_seo_reach`, and `pal_seo_depth` are listed).
    - Clean up the temporary directory after verification.

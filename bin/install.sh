@@ -76,7 +76,7 @@ npx --yes impeccable install \
   --yes \
   --force </dev/null
 
-# 2. Prune live/generate/craft/native references from impeccable
+# 2. Prune live/generate/craft/native/ios/android references from impeccable
 prune_impeccable() {
   local imp_dir="$1"
   [ -d "$imp_dir" ] || return 0
@@ -85,7 +85,7 @@ prune_impeccable() {
   for ref_dir in "$imp_dir/reference" "$imp_dir/references"; do
     if [ -d "$ref_dir" ]; then
       find "$ref_dir" -maxdepth 1 -type f \
-        \( -name 'live*.md' -o -name 'generate*.md' -o -name 'craft*.md' -o -name '*native*.md' \) \
+        \( -name 'live*.md' -o -name 'generate*.md' -o -name 'craft*.md' -o -name '*native*.md' -o -name 'ios.md' -o -name 'android.md' \) \
         -exec rm -f {} +
     fi
   done
@@ -100,7 +100,7 @@ prune_impeccable() {
   done
 }
 
-echo "==> Pruning unsupported impeccable references (live, generate, craft, native)..."
+echo "==> Pruning unsupported impeccable references (live, generate, craft, native, ios, android)..."
 for imp_dir in .claude/skills/impeccable .agents/skills/impeccable .pi/skills/impeccable; do
   prune_impeccable "$imp_dir"
 done

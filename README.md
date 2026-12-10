@@ -127,7 +127,7 @@ Third-party skills installed for you:
 
 `bin/install.sh` runs from the root of a target `palsync` workspace and installs:
 
-1. **Pruned `impeccable` skills** (`npx impeccable install --scope=project --providers="$PAL_GROWTH_PROVIDERS"`). Unsupported `live*`, `generate*`, `craft*`, and `*native*` references and their `routing.md` lines are pruned.
+1. **Pruned `impeccable` skills** (`npx impeccable install --scope=project --providers="$PAL_GROWTH_PROVIDERS"`). Unsupported `live*`, `generate*`, `craft*`, `*native*`, `ios.md`, and `android.md` references and their `routing.md` lines are pruned.
 2. **10 cherry-picked `coreyhaines31/marketingskills` skills** (via `npx skills add`): `product-marketing`, `cro`, `copywriting`, `copy-editing`, `competitor-profiling`, `competitors`, `content-strategy`, `link-building`, `directory-submissions`, `free-tools`. `ab-testing`, `conversion-tracking`, `ai-seo`, `seo-audit`, `schema`, and `programmatic-seo` are intentionally excluded, and GA4, analytics/tracking setup, `ab-testing`, and `conversion-tracking` references are pruned after install.
 3. **7 custom `pal-growth` skills**, copied to `.agents/skills/<name>` with `.claude/skills/<name>` symlinks: `growth-init`, `seo-direction`, `growth-propose`, `growth-execute`, `growth-measure`, `growth-export`, `growth-report`. See [All skills](#all-skills) and [Skill details](#skill-details) for what each one does.
 4. **7 SEO/AuditHelm skills moved from palsync**, copied the same way: `audithelm-init`, `palbuilder-seo` (with `references/`), `seo-fix`, `seo-autofix`, `seo-geo`, `seo-verify`, `seo-migrate`. See [Skill details](#skill-details); note `seo-fix`/`seo-autofix` are Pass A sub-skills of `growth-execute` only, so a direct call makes no edits and no push.
