@@ -24,6 +24,55 @@ if [ ! -f "$GROWTH_REPO/templates/CLAUDE.growth.md" ]; then
   exit 1
 fi
 
+# Prune live/generate/craft/native/ios/android references from impeccable
+prune_impeccable() {
+  local imp_dir="$1"
+  [ -d "$imp_dir" ] || return 0
+
+  local ref_dir
+  for ref_dir in "$imp_dir/reference" "$imp_dir/references"; do
+    if [ -d "$ref_dir" ]; then
+      find "$ref_dir" -maxdepth 1 -type f \
+        \( -name 'live*.md' -o -name 'generate*.md' -o -name 'craft*.md' -o -name '*native*.md' -o -name 'ios.md' -o -name 'android.md' \) \
+        -exec rm -f {} +
+    fi
+  done
+
+  local routing_file
+  for routing_file in "$imp_dir/reference/routing.md" "$imp_dir/references/routing.md" "$imp_dir/routing.md"; do
+    if [ -f "$routing_file" ]; then
+      local tmp_routing="${routing_file}.tmp.$$"
+      perl -ne 'print unless /\b(?:live|generate|craft)\b/i' "$routing_file" > "$tmp_routing"
+      mv "$tmp_routing" "$routing_file"
+    fi
+  done
+}
+
+# Design-only profile: install the trimmed impeccable design skills and stop.
+# No SEO skills, MCP registration, templates, or CLAUDE.md block.
+PROFILE="${PAL_GROWTH_PROFILE:-full}"
+case "$PROFILE" in
+  full) ;;
+  design)
+    echo "==> Profile: design (impeccable only)"
+    echo "==> Providers: $PROVIDERS"
+    npx --yes impeccable install \
+      --scope=project \
+      --providers="$PROVIDERS" \
+      --yes \
+      --force </dev/null
+    for imp_dir in .claude/skills/impeccable .agents/skills/impeccable .pi/skills/impeccable; do
+      prune_impeccable "$imp_dir"
+    done
+    echo "==> Done. Design skills installed."
+    exit 0
+    ;;
+  *)
+    echo "Error: PAL_GROWTH_PROFILE must be 'full' or 'design' (got '$PROFILE')." >&2
+    exit 1
+    ;;
+esac
+
 # Refuse to install beside a palsync that still ships the same-named SEO skills: palsync's
 # launcher overwrites and prunes its bundled skills on relaunch, so the two installs would
 # fight over them. Resolve the palsync package root from its launcher, then fall back to the
@@ -75,30 +124,6 @@ npx --yes impeccable install \
   --providers="$PROVIDERS" \
   --yes \
   --force </dev/null
-
-# 2. Prune live/generate/craft/native/ios/android references from impeccable
-prune_impeccable() {
-  local imp_dir="$1"
-  [ -d "$imp_dir" ] || return 0
-
-  local ref_dir
-  for ref_dir in "$imp_dir/reference" "$imp_dir/references"; do
-    if [ -d "$ref_dir" ]; then
-      find "$ref_dir" -maxdepth 1 -type f \
-        \( -name 'live*.md' -o -name 'generate*.md' -o -name 'craft*.md' -o -name '*native*.md' -o -name 'ios.md' -o -name 'android.md' \) \
-        -exec rm -f {} +
-    fi
-  done
-
-  local routing_file
-  for routing_file in "$imp_dir/reference/routing.md" "$imp_dir/references/routing.md" "$imp_dir/routing.md"; do
-    if [ -f "$routing_file" ]; then
-      local tmp_routing="${routing_file}.tmp.$$"
-      perl -ne 'print unless /\b(?:live|generate|craft)\b/i' "$routing_file" > "$tmp_routing"
-      mv "$tmp_routing" "$routing_file"
-    fi
-  done
-}
 
 echo "==> Pruning unsupported impeccable references (live, generate, craft, native, ios, android)..."
 for imp_dir in .claude/skills/impeccable .agents/skills/impeccable .pi/skills/impeccable; do

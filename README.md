@@ -236,6 +236,7 @@ Keep the pal-growth checkout in a persistent place: the installer registers the 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `PAL_GROWTH_PROVIDERS` | `claude,codex,pi` | Comma-separated provider harnesses passed to `impeccable install --providers` and mapped to `skills add -a` (`claude` -> `claude-code`, `gemini` -> `gemini-cli`, `copilot` -> `github-copilot`). Also selects which MCP configs get the `pal-growth` server: `claude` -> `.mcp.json`, `codex` -> `.codex/config.toml`, `pi` -> `.pi/mcp.json`. |
+| `PAL_GROWTH_PROFILE` | `full` | Set to `design` to install only the pruned `impeccable` design skills. It skips the SEO skills, marketing skills, templates, MCP registration, and the `CLAUDE.md` block. See [Design-only install](#design-only-install). |
 | `PAL_GROWTH_DIR` | Auto-detected from `bin/install.sh` path | Override the source `pal-growth` directory containing `skills/`, `templates/`, and `bin/pal-growth-mcp.js`. |
 | `PAL_GROWTH_WORKSPACE` | Set by the installer in the MCP config | Workspace the `pal-growth-mcp` server audits. Falls back to `PALSYNC_WORKSPACE`, then the process cwd. |
 | `PAL_GROWTH_SKIP_PALSYNC_CHECK` | unset | Set to `1` to install beside a palsync that still ships the same-named SEO skills. The skills will collide on palsync's next relaunch. |
@@ -243,6 +244,16 @@ Keep the pal-growth checkout in a persistent place: the installer registers the 
 ```bash
 PAL_GROWTH_PROVIDERS="claude,codex" /path/to/pal-growth/bin/install.sh
 ```
+
+#### Design-only install
+
+For a pal that needs only the design skills, run the installer from the pal root:
+
+```bash
+PAL_GROWTH_PROFILE=design /path/to/pal-growth/bin/install.sh
+```
+
+This installs the pruned `impeccable` skills only (project scope, per `PAL_GROWTH_PROVIDERS`). It does not touch `CLAUDE.md`, `.mcp.json`, or the SEO skills.
 
 ---
 

@@ -265,3 +265,45 @@ test("install: a palsync-shaped seo-triage copy is left alone on re-install", ()
             "palsync-owned Claude copy must survive");
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
+
+test("install: PAL_GROWTH_PROFILE=design installs only impeccable and writes nothing else", () => {
+    const tmp = tmpDir();
+    try {
+        const repo = makeRepo(tmp);
+        const ws = path.join(tmp, "ws");
+        fs.mkdirSync(ws);
+        const bin = makeBin(tmp);
+        // npx stub that records its arguments and fakes an impeccable install with a live ref.
+        fs.writeFileSync(path.join(bin, "npx"), [
+            "#!/usr/bin/env bash",
+            "echo \"$*\" >> \"$PAL_GROWTH_TEST_NPM_LOG.npx\"",
+            "mkdir -p .claude/skills/impeccable/reference",
+            "echo keep > .claude/skills/impeccable/reference/typography.md",
+            "echo drop > .claude/skills/impeccable/reference/live.md",
+            ""
+        ].join("\n"), { mode: 0o755 });
+        const run = runInstall(path.join(repo, "bin", "install.sh"), ws,
+            testEnv(tmp, bin, { PAL_GROWTH_PROFILE: "design", PAL_GROWTH_PROVIDERS: "claude" }));
+        assert.equal(run.status, 0, run.stderr);
+        assert.ok(fs.existsSync(path.join(ws, ".claude/skills/impeccable/reference/typography.md")));
+        assert.ok(!fs.existsSync(path.join(ws, ".claude/skills/impeccable/reference/live.md")), "live refs must be pruned");
+        for (const f of ["CLAUDE.md", ".mcp.json", ".agents/growth-templates", ".agents/skills/seo-fix"]) {
+            assert.ok(!fs.existsSync(path.join(ws, f)), f + " must not exist in design mode");
+        }
+        assert.equal(npmCalls(tmp).length, 0, "design mode must not run npm install");
+        assert.match(fs.readFileSync(path.join(tmp, "npm.log.npx"), "utf8"), /impeccable install/);
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test("install: an unknown PAL_GROWTH_PROFILE fails", () => {
+    const tmp = tmpDir();
+    try {
+        const repo = makeRepo(tmp, { nodeModules: true });
+        const ws = path.join(tmp, "ws");
+        fs.mkdirSync(ws);
+        const run = runInstall(path.join(repo, "bin", "install.sh"), ws,
+            testEnv(tmp, makeBin(tmp), { PAL_GROWTH_PROFILE: "bogus" }));
+        assert.equal(run.status, 1);
+        assert.match(run.stderr, /PAL_GROWTH_PROFILE/);
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});

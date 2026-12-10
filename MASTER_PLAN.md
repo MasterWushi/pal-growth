@@ -133,6 +133,7 @@ Create an executable (`0755`), idempotent Bash script (`set -euo pipefail`) that
 Required behavior:
 
 1. Auto-detect `GROWTH_REPO` from the script's own path (overridable via `PAL_GROWTH_DIR`). Default `PROVIDERS="${PAL_GROWTH_PROVIDERS:-claude,codex,pi}"`.
+1a. Optional `PAL_GROWTH_PROFILE` (`full` default, `design`). In `design` mode the installer runs only the impeccable install and prune, then exits 0: no SEO skills, marketing skills, templates, MCP registration, or `CLAUDE.md` block. Any other value exits 1.
 2. Verify `$GROWTH_REPO/skills` and `$GROWTH_REPO/templates` exist; exit 1 with a clear error if not.
    - If the target workspace has no `.git`, print a warning that the install `cannot be rolled back` and advise `git init && git add -A && git commit -m baseline`. Warn only; do not stop.
 3. Install/update `impeccable` project-scoped.
