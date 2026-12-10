@@ -2,7 +2,7 @@
 
 ```yaml
 id: "48-audithelm-playbook-tools"
-status: "pending"
+status: "passed"
 depends_on:
   - "47-growth-report"
 estimated_steps: 8

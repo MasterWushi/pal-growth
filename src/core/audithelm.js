@@ -17,6 +17,8 @@ const KEYWORD_IDEAS_TIMEOUT_MS = 120000;
 const KEYWORD_LIMIT = 1000;
 const SEED_LIMIT = 20;
 const KEYWORD_IDEA_MODES = ["seeds", "site", "competitor_ranked", "gap"];
+const SEARCH_CONSOLE_WINDOWS = ["latest", "prior", "yoy", "all"];
+const BACKLINK_MODES = ["live", "new", "lost"];
 
 // AuditHelm's fixed error vocabulary (api.js agentError).
 const ERROR_HINTS = {
@@ -182,14 +184,20 @@ function createClient({ config = audithelmConfig(), fetchImpl = globalThis.fetch
         recheck: clientId => recheck(call, clientId),
         linkChecks: (clientId, opts) => linkChecks(call, clientId, opts),
         pageFacts: (clientId, opts) => pageFacts(call, clientId, opts),
-        requirements: reqIds => requirements(call, reqIds)
+        requirements: reqIds => requirements(call, reqIds),
+        reports: clientId => reports(call, clientId),
+        searchConsole: (clientId, opts) => searchConsole(call, clientId, opts),
+        gscDaily: (clientId, opts) => gscDaily(call, clientId, opts),
+        indexStatus: (clientId, opts) => indexStatus(call, clientId, opts),
+        aiVisibility: (clientId, opts) => aiVisibility(call, clientId, opts),
+        backlinks: (clientId, opts) => backlinks(call, clientId, opts)
     };
 }
 
 // The fix-data actions (getLinkChecks, getPageFacts, getRequirements) and getKeywordMetrics /
 // getKeywordIdeas are newer than some deployed AuditHelm pals. AuditHelm also answers unknown_action
 // for a rejected input value or an internal failure, so the message names both causes and the call.
-const CONTEXT_KEYS = ["mode", "domain", "competitorDomain", "location", "language", "limit", "minVolume", "url"];
+const CONTEXT_KEYS = ["mode", "domain", "competitorDomain", "location", "language", "limit", "minVolume", "url", "window", "start", "end", "month", "offset"];
 
 function callContext(params) {
     const parts = [];
@@ -519,6 +527,86 @@ async function updateFinding(call, args = {}) {
         throw new AuditHelmError("invalid_input", "Give at least one of status, assignee, note, dismissReason.");
     }
     return call("updateFinding", params);
+}
+
+function pagingParams(params, opts = {}) {
+    if (opts.offset != null) {
+        const offset = Number(opts.offset);
+        if (!Number.isInteger(offset) || offset < 0) throw new AuditHelmError("invalid_input", "offset must be a non-negative integer.");
+        params.offset = offset;
+    }
+    if (opts.limit != null) {
+        const limit = Number(opts.limit);
+        if (!Number.isInteger(limit) || limit < 1) throw new AuditHelmError("invalid_input", "limit must be a positive integer.");
+        params.limit = limit;
+    }
+    return params;
+}
+
+function dateParam(value, name) {
+    const text = value == null ? "" : String(value).trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+        throw new AuditHelmError("invalid_input", name + " must be a date in yyyy-MM-dd form.");
+    }
+    return text;
+}
+
+async function reports(call, clientId) {
+    return newAction(call, "listReports", { clientId: idParam(clientId, "clientId") });
+}
+
+async function searchConsole(call, clientId, opts = {}) {
+    const params = { clientId: idParam(clientId, "clientId") };
+    if (opts.window != null && String(opts.window).trim() !== "") {
+        const w = String(opts.window).trim();
+        if (!SEARCH_CONSOLE_WINDOWS.includes(w)) {
+            throw new AuditHelmError("invalid_input", "window must be one of: " + SEARCH_CONSOLE_WINDOWS.join(", ") + ".");
+        }
+        params.window = w;
+    }
+    return newAction(call, "getSearchConsole", params);
+}
+
+async function gscDaily(call, clientId, opts = {}) {
+    const params = { clientId: idParam(clientId, "clientId"), start: dateParam(opts.start, "start"), end: dateParam(opts.end, "end") };
+    if (params.start > params.end) throw new AuditHelmError("invalid_input", "start must not be after end.");
+    pagingParams(params, opts);
+    return newAction(call, "getSearchConsoleDaily", params);
+}
+
+async function indexStatus(call, clientId, opts = {}) {
+    const params = { clientId: idParam(clientId, "clientId") };
+    pagingParams(params, opts);
+    return newAction(call, "getIndexStatus", params);
+}
+
+async function aiVisibility(call, clientId, opts = {}) {
+    const params = { clientId: idParam(clientId, "clientId") };
+    if (opts.month != null && String(opts.month).trim() !== "") {
+        const month = String(opts.month).trim();
+        if (!/^\d{4}-\d{2}$/.test(month)) throw new AuditHelmError("invalid_input", "month must be in yyyy-MM form.");
+        params.month = month;
+    }
+    if (opts.panelVersion != null && String(opts.panelVersion).trim() !== "") {
+        params.panelVersion = String(opts.panelVersion).trim();
+    }
+    pagingParams(params, opts);
+    return newAction(call, "getAiVisibility", params);
+}
+
+async function backlinks(call, clientId, opts = {}) {
+    const mode = opts.mode == null || String(opts.mode).trim() === "" ? "live" : String(opts.mode).trim();
+    if (!BACKLINK_MODES.includes(mode)) {
+        throw new AuditHelmError("bad_request", "mode must be one of: " + BACKLINK_MODES.join(", ") + " (bad_request).");
+    }
+    const params = { clientId: idParam(clientId, "clientId"), mode };
+    if (opts.limit != null) {
+        const limit = Number(opts.limit);
+        if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new AuditHelmError("invalid_input", "limit must be an integer from 1 to 1000.");
+        params.limit = limit;
+    }
+    if (opts.refresh != null) params.refresh = !!opts.refresh;
+    return newAction(call, "getBacklinks", params);
 }
 
 async function recheck(call, clientId) {

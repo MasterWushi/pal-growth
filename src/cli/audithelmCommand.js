@@ -19,6 +19,12 @@ const USAGE = [
     "  pal-growth audithelm striking-distance [clientId] [--min-impressions 100] [--min-pos 8] [--max-pos 20] [--json]",
     "  pal-growth audithelm crawl-pages [clientId] [--json]",
     "  pal-growth audithelm dataforseo [clientId] [--json]",
+    "  pal-growth audithelm reports [clientId] [--json]",
+    "  pal-growth audithelm search-console [clientId] [--window latest|prior|yoy|all] [--json]",
+    "  pal-growth audithelm gsc-daily [clientId] --start <yyyy-MM-dd> --end <yyyy-MM-dd> [--offset <n>] [--limit <n>] [--json]",
+    "  pal-growth audithelm index-status [clientId] [--offset <n>] [--limit <n>] [--json]",
+    "  pal-growth audithelm ai-visibility [clientId] [--month <yyyy-MM>] [--panel-version <v>] [--offset <n>] [--limit <n>] [--json]",
+    "  pal-growth audithelm backlinks [clientId] [--mode live|new|lost] [--limit <n>] [--refresh] [--json]",
     "  pal-growth audithelm keyword-metrics [clientId] <keyword...> [--location <name|code>] [--language <lang>] [--refresh] [--json]",
     "  pal-growth audithelm keyword-ideas [clientId] --mode <seeds|site|competitor_ranked|gap> [seed...] [--domain <host>] [--competitor <host>] [--location <name|code>] [--language <lang>] [--limit <n>] [--min-volume <n>] [--refresh] [--json]",
     "  pal-growth audithelm update-finding <findingId> [--status <s>] [--assignee <profileId>] [--note <text>] [--dismiss-reason <text>] [--json]",
@@ -43,9 +49,11 @@ const VALUE_FLAGS = {
     "--dir": "dir", "--domain": "domain", "--url": "url", "--endpoint": "endpoint",
     "--location": "location", "--language": "language", "--mode": "mode",
     "--competitor": "competitorDomain", "--limit": "limit", "--min-volume": "minVolume",
-    "--api-key-file": "apiKeyFile", "--user-file": "userFile", "--pass-file": "passFile"
+    "--api-key-file": "apiKeyFile", "--user-file": "userFile", "--pass-file": "passFile",
+    "--window": "window", "--start": "start", "--end": "end", "--month": "month",
+    "--offset": "offset", "--panel-version": "panelVersion"
 };
-const CLIENT_ID_SUBS = ["triage", "striking-distance", "crawl-pages", "dataforseo", "keyword-metrics", "keyword-ideas", "recheck", "link-checks", "page-facts"];
+const CLIENT_ID_SUBS = ["triage", "striking-distance", "crawl-pages", "dataforseo", "keyword-metrics", "keyword-ideas", "recheck", "link-checks", "page-facts", "reports", "search-console", "gsc-daily", "index-status", "ai-visibility", "backlinks"];
 const LOCAL_SUBS = ["login", "logout", "link", "status"];
 
 // Field data is CrUX (real Chrome visitors, p75). "origin" scope means whole-site data, not this URL.
@@ -134,6 +142,70 @@ const HUMAN = {
         line("DataForSEO " + d.period + " (check " + d.checkId + ", " + d.completedAt + ")");
         line("  Backlinks " + (b.backlinks || 0) + ", referring domains " + (b.referringDomains || 0) + " (+" + (b.newReferringDomains || 0) + "/-" + (b.lostReferringDomains || 0) + "), rank " + (b.rank || 0));
         for (const p of d.pageSpeed || []) line("  " + fieldText(p) + " | lab " + (p.labState === "complete" ? p.labScore : p.labState) + "  " + p.url);
+        const refs = d.referringDomains || [];
+        line("  Referring domains (" + refs.length + "):");
+        for (const x of refs) line("    " + x.domain + " rank " + (x.rank == null ? "-" : x.rank) + ", backlinks " + (x.backlinks == null ? "-" : x.backlinks) + ", firstSeen " + (x.firstSeen || "-"));
+        const comps = d.competitors || [];
+        line("  Competitors (" + comps.length + "):");
+        for (const x of comps) line("    " + x.domain + " rank " + (x.rank == null ? "-" : x.rank) + ", intersections " + (x.intersections == null ? "-" : x.intersections) + ", etv " + (x.etv == null ? "-" : x.etv));
+        const serps = d.serpObservations || [];
+        line("  SERP observations (" + serps.length + "):");
+        for (const x of serps) line("    #" + x.rank + " " + x.keyword + " [" + (x.status || "-") + ", AI overview " + (x.aiOverviewState || "-") + "]");
+        const maps = d.maps || [];
+        line("  Maps (" + maps.length + "):");
+        for (const x of maps) line("    " + x.keyword + " rank " + (x.rank == null ? "-" : x.rank) + ", position " + (x.position == null ? "-" : x.position) + (x.gbpName ? " " + x.gbpName : ""));
+    },
+    reports(r) {
+        const list = r.reports || [];
+        line(list.length + " report(s) for client " + r.clientId);
+        for (const x of list) line("  #" + x.reportId + " " + x.period + " " + x.status + " revision " + x.revision + (x.releasedAt ? " released " + x.releasedAt : ""));
+    },
+    "search-console"(r) {
+        const sc = r.searchConsole;
+        if (!sc) { line("No Search Console data for client " + r.clientId + "."); return; }
+        const printWindow = (label, w) => {
+            if (!w) return;
+            const per = w.period || { start: w.periodStart, end: w.periodEnd };
+            line(label + " " + (per.start || "-") + ".." + (per.end || "-") + ": " + (w.clicks == null ? "-" : w.clicks) + " clicks, " + (w.impressions == null ? "-" : w.impressions) + " impressions, pos " + (w.position == null ? "-" : w.position));
+            for (const name of ["devices", "countries", "searchAppearance"]) {
+                const rows = Array.isArray(w[name]) ? w[name] : [];
+                line("    " + name + " (" + rows.length + "):");
+                for (const x of rows) line("      " + x.label + " (" + x.clicks + " clicks, " + x.impressions + " imp)");
+            }
+            if (w.brandSplit) line("    brandSplit branded " + w.brandSplit.branded.clicks + "/" + w.brandSplit.branded.impressions + ", nonBranded " + w.brandSplit.nonBranded.clicks + "/" + w.brandSplit.nonBranded.impressions);
+            else line("    brandSplit none" + (w.brandSplitNote ? " (" + w.brandSplitNote + ")" : ""));
+        };
+        printWindow("Search Console", sc);
+        if (r.windows) for (const k of ["latest", "prior", "yoy"]) {
+            if (r.windows[k]) printWindow("  window " + k, r.windows[k]);
+            else line("  window " + k + ": none");
+        }
+    },
+    "gsc-daily"(r) {
+        const per = r.period || {};
+        line("Daily GSC " + (per.start || "-") + ".." + (per.end || "-") + " (" + (r.total == null ? (r.rows || []).length : r.total) + " rows" + (r.truncated ? ", truncated" : "") + ")");
+        for (const x of r.rows || []) line("  " + x.date + " " + x.clicks + " clicks, " + x.impressions + " imp, ctr " + x.ctr + ", pos " + x.position);
+    },
+    "index-status"(r) {
+        line("Index status for client " + r.clientId + " (" + (r.total == null ? 0 : r.total) + " inspections" + (r.truncated ? ", truncated" : "") + ")");
+        for (const s of r.sitemaps || []) line("  sitemap " + s.path + " " + (s.type || "-"));
+        for (const x of r.inspections || []) line("  " + x.url + " " + (x.verdict || "-") + " " + (x.coverageState || "-"));
+    },
+    "ai-visibility"(r) {
+        const run = r.run;
+        if (!run) { line("No AI visibility run for client " + r.clientId + "."); return; }
+        line("AI visibility " + run.month + " (" + run.status + ", " + (run.results || []).length + " of " + (run.total == null ? "-" : run.total) + " results" + (run.truncated ? ", truncated" : "") + ")");
+        for (const x of run.results || []) line("  [" + x.engine + "] " + x.keyword + " cited=" + x.brandCited + (x.citedUrl ? " " + x.citedUrl : ""));
+        if (run.panel) {
+            line("  panel " + run.panel.panelVersion + " (" + ((run.panel.results || []).length) + " results, skipped " + JSON.stringify(run.panel.skipped == null ? null : run.panel.skipped) + ")");
+            for (const x of run.panel.results || []) line("    [" + x.engine + "] " + x.state + " named=" + x.brandNamed + " cited=" + x.brandCited);
+        }
+    },
+    backlinks(r) {
+        const mix = r.anchorMix || {};
+        line("Backlinks mode " + r.mode + " (" + (r.total == null ? (r.rows || []).length : r.total) + " total" + (r.truncated ? ", truncated" : "") + ", " + (r.rows || []).length + " shown, cost " + (r.cost == null ? 0 : r.cost) + (r.fromCache ? ", cached" : "") + ")");
+        line("  anchors branded " + (mix.branded || 0) + ", url " + (mix.url || 0) + ", generic " + (mix.generic || 0) + ", exact " + (mix.exact || 0) + ", other " + (mix.other || 0));
+        for (const x of r.rows || []) line("  " + x.urlFrom + " -> " + x.urlTo + " \"" + (x.anchor || "") + "\"" + (x.dofollow ? "" : " nofollow"));
     },
     "keyword-metrics"(r) {
         line(r.rows.length + " keyword(s), volume location " + (r.location || "-") + ", difficulty location " + (r.difficultyLocation || "-") + ", cost " + (r.cost == null ? 0 : r.cost));
@@ -372,6 +444,12 @@ async function run(argv, { env = process.env, fetchImpl, keychain, resolvePasswo
             mode: opts.mode, seeds: list.keywords, domain: opts.domain, competitorDomain: opts.competitorDomain,
             location: opts.location, language: opts.language, limit: opts.limit, minVolume: opts.minVolume, refresh: opts.refresh
         });
+        else if (sub === "reports") result = await client.reports(id);
+        else if (sub === "search-console") result = await client.searchConsole(id, { window: opts.window });
+        else if (sub === "gsc-daily") result = await client.gscDaily(id, { start: opts.start, end: opts.end, offset: opts.offset, limit: opts.limit });
+        else if (sub === "index-status") result = await client.indexStatus(id, { offset: opts.offset, limit: opts.limit });
+        else if (sub === "ai-visibility") result = await client.aiVisibility(id, { month: opts.month, panelVersion: opts.panelVersion, offset: opts.offset, limit: opts.limit });
+        else if (sub === "backlinks") result = await client.backlinks(id, { mode: opts.mode, limit: opts.limit, refresh: opts.refresh });
         else if (sub === "link-checks") result = await client.linkChecks(id, { brokenOnly: !opts.all });
         else if (sub === "page-facts") result = await client.pageFacts(id, { url: opts.url });
         else if (sub === "requirements") result = await client.requirements(opts.positional.join(","));

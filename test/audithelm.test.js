@@ -695,21 +695,27 @@ test("CLI keyword-ideas: one positional per seed keeps commas, linked client, fl
 
 // ---------------------------------------------------------------- MCP tools
 
-test("audithelmTools: none without the three env vars, twelve when all three are set", () => {
+test("audithelmTools: none without the three env vars, eighteen when all three are set", () => {
     assert.deepEqual(audithelmTools({}, ENV_ONLY), []);
     assert.deepEqual(audithelmTools({ AUDITHELM_CP_USER: USER, AUDITHELM_CP_PASS: PASS }, ENV_ONLY), []);
 
     const names = audithelmTools(ENV).map(t => t.name).sort();
     assert.deepEqual(names, [
+        "audithelm_ai_visibility",
+        "audithelm_backlinks",
         "audithelm_clients",
         "audithelm_crawl_pages",
         "audithelm_dataforseo",
+        "audithelm_gsc_daily",
+        "audithelm_index_status",
         "audithelm_keyword_ideas",
         "audithelm_keyword_metrics",
         "audithelm_link_checks",
         "audithelm_page_facts",
         "audithelm_recheck",
+        "audithelm_reports",
         "audithelm_requirements",
+        "audithelm_search_console",
         "audithelm_striking_distance",
         "audithelm_triage",
         "audithelm_update_finding"
@@ -835,7 +841,7 @@ test("MCP server: audithelm_* tools are listed only when AuditHelm is configured
     }
     assert.deepStrictEqual(await listed({}), []);
     const configured = await listed({ AUDITHELM_CP_USER: "user", AUDITHELM_CP_PASS: "pass", AUDITHELM_API_KEY: "ahk_test" });
-    assert.equal(configured.length, 12);
+    assert.equal(configured.length, 18);
 });
 
 test("call: bad_request and server_error keep their own code and hint, not invalid_api_key", async () => {
@@ -849,4 +855,120 @@ test("call: bad_request and server_error keep their own code and hint, not inval
             return true;
         });
     }
+});
+
+// ---------------------------------------------------------------- playbook tools (spec 48)
+
+test("audithelmReports: calls listReports with the clientId and returns the list", async () => {
+    const body = { ok: true, clientId: 7, count: 1, reports: [{ reportId: 9, clientId: 7, period: "2026-11", status: "released", revision: 2, checkId: 3, approvedAt: "2026-12-01", releasedAt: "2026-12-02" }] };
+    const { fetchImpl, client } = clientFor({ listReports: { body } });
+    const res = await client.reports(7);
+    assert.equal(fetchImpl.calls[0].body.action, "listReports");
+    assert.equal(fetchImpl.calls[0].body.clientId, "7");
+    assert.deepEqual(res, body);
+});
+
+test("audithelm_search_console: window passes through, devices/countries/appearance and brandSplit print", async () => {
+    const ws = tmpWorkspace();
+    credentials.writeLink(ws, { clientId: 7, host: "acme.test" });
+    const win = { period: { start: "2026-11-01", end: "2026-11-28" }, clicks: "10", impressions: "100", position: "9.5",
+        devices: [{ label: "MOBILE", clicks: "6", impressions: "60" }],
+        countries: [{ label: "USA", clicks: "8", impressions: "80" }],
+        searchAppearance: [{ label: "TRANSLATED_RESULT", clicks: "1", impressions: "5" }],
+        brandSplit: { branded: { clicks: "2", impressions: "20" }, nonBranded: { clicks: "8", impressions: "80" } }, brandSplitNote: "" };
+    const body = { ok: true, clientId: 7, searchConsole: Object.assign({}, win, { periodStart: "2026-11-01", periodEnd: "2026-11-28" }), period: { start: "2026-11-01", end: "2026-11-28", property: "sc-domain:acme.test" }, windows: { latest: win, prior: null, yoy: null } };
+    try {
+        const fetchImpl = fakeFetch({ getSearchConsole: { body } });
+        const r = await cli(["search-console", "--window", "all", "--dir", ws], { env: ENV, fetchImpl, ...ENV_ONLY });
+        assert.equal(r.code, 0, r.stderr);
+        assert.equal(fetchImpl.calls[0].body.action, "getSearchConsole");
+        assert.equal(fetchImpl.calls[0].body.window, "all");
+        assert.match(r.stdout, /devices \(1\):\n\s+MOBILE \(6 clicks, 60 imp\)/);
+        assert.match(r.stdout, /countries \(1\):/);
+        assert.match(r.stdout, /window prior: none/);
+        assert.match(r.stdout, /brandSplit branded 2\/20, nonBranded 8\/80/);
+    } finally { fs.rmSync(ws, { recursive: true, force: true }); }
+});
+
+test("audithelm_gsc_daily: start/end and paging reach getSearchConsoleDaily", async () => {
+    const body = { ok: true, clientId: 7, period: { start: "2026-11-01", end: "2026-11-02", property: "sc-domain:acme.test" }, rows: [{ date: "2026-11-01", clicks: 3, impressions: 40, ctr: "0.075", position: "8.2" }], total: 1, truncated: false };
+    const { fetchImpl, client } = clientFor({ getSearchConsoleDaily: { body } });
+    const res = await client.gscDaily(7, { start: "2026-11-01", end: "2026-11-02", offset: 0, limit: 10 });
+    assert.equal(fetchImpl.calls[0].body.action, "getSearchConsoleDaily");
+    assert.equal(fetchImpl.calls[0].body.start, "2026-11-01");
+    assert.equal(fetchImpl.calls[0].body.limit, 10);
+    assert.deepEqual(res.rows, body.rows);
+    await expectCode(client.gscDaily(7, { start: "bad", end: "2026-11-02" }), "invalid_input");
+});
+
+test("audithelm_index_status: returns sitemaps and inspections, empty lists are not an error", async () => {
+    const body = { ok: true, clientId: 7, sitemaps: [{ path: "https://acme.test/sitemap.xml", type: "sitemapIndex" }], inspections: [{ url: "https://acme.test/", verdict: "PASS", coverageState: "Submitted and indexed" }], total: 1, truncated: false };
+    const { fetchImpl, client } = clientFor({ getIndexStatus: { body } });
+    const res = await client.indexStatus(7, {});
+    assert.equal(fetchImpl.calls[0].body.action, "getIndexStatus");
+    assert.equal(res.inspections[0].verdict, "PASS");
+    const empty = clientFor({ getIndexStatus: { body: { ok: true, clientId: 7, sitemaps: [], inspections: [], total: 0 } } });
+    assert.equal((await empty.client.indexStatus(7, {})).total, 0);
+});
+
+test("audithelm_ai_visibility: month passes through and a null run is returned as-is", async () => {
+    const body = { ok: true, clientId: 7, run: { runId: 1, month: "2026-11", status: "complete", engines: [{ engine: "chat_gpt" }], results: [{ engine: "chat_gpt", keyword: "seo tools", brandCited: true, citedUrl: "https://acme.test/" }], total: 1, truncated: false } };
+    const { fetchImpl, client } = clientFor({ getAiVisibility: { body } });
+    const res = await client.aiVisibility(7, { month: "2026-11" });
+    assert.equal(fetchImpl.calls[0].body.action, "getAiVisibility");
+    assert.equal(fetchImpl.calls[0].body.month, "2026-11");
+    assert.equal(res.run.month, "2026-11");
+    const none = clientFor({ getAiVisibility: { body: { ok: true, clientId: 7, run: null } } });
+    assert.equal((await none.client.aiVisibility(7, {})).run, null);
+    await expectCode(client.aiVisibility(7, { month: "2026/11" }), "invalid_input");
+});
+
+test("audithelm_backlinks: mode/limit/refresh reach getBacklinks, bad mode refused locally", async () => {
+    const body = { ok: true, clientId: 7, mode: "new", total: 1, truncated: false, anchorMix: { branded: 0, url: 1, generic: 0, exact: 0, other: 0 }, cost: 0.024, fromCache: false, rows: [{ urlFrom: "https://blog.test/post", urlTo: "https://acme.test/", anchor: "acme.test", dofollow: true }] };
+    const { fetchImpl, client } = clientFor({ getBacklinks: { body } });
+    const res = await client.backlinks(7, { mode: "new", limit: 10, refresh: true });
+    assert.equal(fetchImpl.calls[0].body.action, "getBacklinks");
+    assert.equal(fetchImpl.calls[0].body.mode, "new");
+    assert.equal(fetchImpl.calls[0].body.limit, 10);
+    assert.equal(fetchImpl.calls[0].body.refresh, true);
+    assert.equal(res.rows[0].anchor, "acme.test");
+    await expectCode(client.backlinks(7, { mode: "bogus" }), "bad_request");
+});
+
+test("audithelm_dataforseo CLI: prints referring domains, competitors, SERP observations and maps", async () => {
+    const ws = tmpWorkspace();
+    credentials.writeLink(ws, { clientId: 7, host: "acme.test" });
+    const body = { ok: true, clientId: 7, dataForSeo: {
+        period: "2026-11", checkId: 3, completedAt: "2026-11-30 10:00",
+        backlinks: { backlinks: 10, referringDomains: 4, newReferringDomains: 1, lostReferringDomains: 0, rank: 12 },
+        pageSpeed: [],
+        referringDomains: [{ domain: "blog.test", rank: 20, backlinks: 5, firstSeen: "2026-01-01", lastSeen: null, lostDate: null, spamScore: null }],
+        competitors: [{ domain: "rival.test", rank: 30, intersections: 12, etv: 900, avgPosition: 12.5, keyword: "seo tools", url: "https://rival.test/", searchVolume: 1000, fetchedAt: "2026-11-30" }],
+        serpObservations: [{ rank: 1, keyword: "seo tools", status: "complete", aiOverviewState: "present", itemTypes: ["organic"] }],
+        maps: [{ keyword: "seo consultant", rank: 3, position: 3, gbpName: null, rating: null, reviewCount: null }] } };
+    try {
+        const r = await cli(["dataforseo", "--dir", ws], { env: ENV, fetchImpl: fakeFetch({ getDataForSeo: { body } }), ...ENV_ONLY });
+        assert.equal(r.code, 0, r.stderr);
+        assert.match(r.stdout, /Referring domains \(1\):\n\s+blog\.test rank 20/);
+        assert.match(r.stdout, /Competitors \(1\):/);
+        assert.match(r.stdout, /SERP observations \(1\):/);
+        assert.match(r.stdout, /Maps \(1\):/);
+    } finally { fs.rmSync(ws, { recursive: true, force: true }); }
+});
+
+test("audithelmTools: playbook tools pass args and surface paid wording for backlinks", async () => {
+    const { client } = clientFor({
+        listReports: { body: { ok: true, clientId: 7, count: 0, reports: [] } },
+        getSearchConsoleDaily: { body: { ok: true, rows: [], total: 0 } },
+        getBacklinks: { body: { ok: true, rows: [] } }
+    });
+    const tools = audithelmTools(ENV);
+    const reports = tools.find(t => t.name === "audithelm_reports");
+    assert.equal((await reports.run({ audithelmClient: client }, { clientId: 7 })).ok, true);
+    const daily = tools.find(t => t.name === "audithelm_gsc_daily");
+    assert.equal((await daily.run({ audithelmClient: client }, { clientId: 7, start: "2026-11-01", end: "2026-11-02" })).ok, true);
+    const back = tools.find(t => t.name === "audithelm_backlinks");
+    assert.match(back.description, /Paid/);
+    assert.equal(back.annotations.idempotentHint, false);
+    assert.equal((await back.run({ audithelmClient: client }, { clientId: 7, mode: "lost" })).ok, true);
 });

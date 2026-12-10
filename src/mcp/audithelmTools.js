@@ -69,8 +69,49 @@ const AUDITHELM_TOOLS = [
         "Crawled pages of the client's latest completed check: URL, status, redirect, title, meta description, canonical, H1." + LINKED,
         clientIdShape, READ, (client, a) => client.crawlPages(a.clientId)),
     makeTool("audithelm_dataforseo", "Read DataForSEO summary",
-        "Latest complete DataForSEO snapshot for a client: backlink totals and, per page (root + up to 5 top pages), CrUX field data (fieldState, fieldScope page|origin, lcpMs, inpMs, cls, ratings) and Lighthouse lab scores. Use field data for Core Web Vitals pass/fail; lab is a diagnostic only." + LINKED,
+        "Latest complete DataForSEO snapshot for a client: backlink totals and, per page (root + up to 5 top pages), CrUX field data (fieldState, fieldScope page|origin, lcpMs, inpMs, cls, ratings) and Lighthouse lab scores. Use field data for Core Web Vitals pass/fail; lab is a diagnostic only. Adds referringDomains[] (domain, rank, backlinks, firstSeen, lastSeen, lostDate, spamScore), competitors[] (domain, rank, intersections, etv, avgPosition, keyword, url, searchVolume, fetchedAt), serpObservations[] (rank, keyword, sampleItemId, providerTaskId, status, aiOverviewState, itemTypes, pollCount, errorCount, fetchedAt) and maps[] (keyword, rank, position, gbpName, rating, reviewCount, fetchedAt); fields AuditHelm does not store are null. The current writer stores only referring_domain and maps_rank, so competitor/serp rows are legacy and read empty on new snapshots." + LINKED,
         clientIdShape, READ, (client, a) => client.dataForSeo(a.clientId)),
+    makeTool("audithelm_reports", "List AuditHelm reports",
+        "AuditHelm reports for a client: reportId, clientId, period, status, revision, checkId, approvedAt, releasedAt, newest first." + LINKED,
+        clientIdShape, READ, (client, a) => client.reports(a.clientId)),
+    makeTool("audithelm_search_console", "Read Search Console windows",
+        "Stored Search Console window for a client: totals, top queries and pages, query/page pairs, plus devices, countries and searchAppearance samples ({label, clicks, impressions} string values, empty = []) and brandSplit {branded, nonBranded} with brandSplitNote (null + note not_synced/before_2026_02_21/not_eligible/quota/provider_error when no split exists). window: latest (default), prior, yoy or all (all adds windows {latest, prior, yoy}, each a window object or null). Top-level period {start, end, property}; each window also carries period {start, end}. No stored window: searchConsole is null." + LINKED,
+        Object.assign({ window: z.enum(["latest", "prior", "yoy", "all"]).optional() }, clientIdShape), READ,
+        (client, a) => client.searchConsole(a.clientId, { window: a.window })),
+    makeTool("audithelm_gsc_daily", "Read daily Search Console rows",
+        "Daily Search Console rows for a date range: date, clicks, impressions, ctr, position (ctr/position are strings), date-ascending, paged by offset/limit with total and truncated." + LINKED,
+        Object.assign({
+            start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+            end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+            offset: z.number().int().min(0).optional(),
+            limit: z.number().int().min(1).max(5000).optional()
+        }, clientIdShape), READ,
+        (client, a) => client.gscDaily(a.clientId, a)),
+    makeTool("audithelm_index_status", "Read index status",
+        "Index status from the newest stored Search Console import: sitemaps[] (path, type, lastSubmitted, lastDownloaded, errors, warnings, contents null, isPending) and page inspections[] (url, verdict, coverageState, robotsTxtState null, indexingState, pageFetchState, googleCanonical, userCanonical, lastCrawlTime, mobileUsability null, richResults, richVerdict, richTypes, richIssues). offset/limit page inspections only; no stored data = empty lists, total 0, not an error." + LINKED,
+        Object.assign({
+            offset: z.number().int().min(0).optional(),
+            limit: z.number().int().min(1).max(5000).optional()
+        }, clientIdShape), READ,
+        (client, a) => client.indexStatus(a.clientId, a)),
+    makeTool("audithelm_ai_visibility", "Read AI visibility run",
+        "Newest AI visibility run for a client (or the month given, yyyy-MM): runId, month, status, engines[{engine}], startedAt, completedAt, mention counts and results[] (engine, keyword, brandCited bool, citedUrl, domain, position, brandNamed null, competitorsNamed null, fetchedAt, answerText, sourcesJson). offset/limit page results. run is null when the client has no run. Optional panelVersion returns run.panel {panelVersion, engines[{engine, engineState}], results[], skipped} when the run has a panel." + LINKED,
+        Object.assign({
+            month: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+            panelVersion: z.string().optional(),
+            offset: z.number().int().min(0).optional(),
+            limit: z.number().int().min(1).max(5000).optional()
+        }, clientIdShape), READ,
+        (client, a) => client.aiVisibility(a.clientId, a)),
+    makeTool("audithelm_backlinks", "Read backlinks (paid)",
+        "Paid: live backlinks for the client host from DataForSEO. mode live (default), new or lost; limit defaults to 200 (1..1000). Cost is about $0.024 per provider call plus $0.000036 per row and counts toward the client and workspace DataForSEO caps. Results are cached for 30 days (fromCache, cost 0); a hit needs limit not above the cached size. refresh:true always calls the provider and costs money. Returns rows[] (urlFrom, domainFrom, urlTo, anchor, dofollow, rel{nofollow, sponsored, ugc}, domainFromRank, pageFromRank, backlinkSpamScore, firstSeen, lastSeen, isLost, linksCount, domainFromCountry, domainFromOrganicEtv null today), total, truncated, anchorMix{branded, url, generic, exact, other}, cost, fromCache and fetchedAt." + LINKED,
+        Object.assign({
+            mode: z.enum(["live", "new", "lost"]).optional(),
+            limit: z.number().int().min(1).max(1000).optional(),
+            refresh: z.boolean().optional()
+        }, clientIdShape),
+        { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+        (client, a) => client.backlinks(a.clientId, a)),
     makeTool("audithelm_keyword_metrics", "Keyword search volume and difficulty",
         "Google Ads search volume plus DataForSEO Labs keyword difficulty for 1-1000 keywords (max 80 characters each). location is a state/city name like \"Utah\" or \"Provo,Utah,United States\" (a city needs its state), or a Google Ads location code; it defaults to the client's Maps state. Difficulty is country-level. Results are cached for 30 days (fromCache, cost 0). A null searchVolume means Google has no or low data: never treat it as 0. Each client has a monthly keyword-metrics spend cap ($2 default) and the workspace has a DataForSEO cap; exceeding either is an error." + LINKED,
         Object.assign({
