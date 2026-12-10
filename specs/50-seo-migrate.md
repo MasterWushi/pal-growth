@@ -2,7 +2,7 @@
 
 ```yaml
 id: "50-seo-migrate"
-status: "pending"
+status: "passed"
 depends_on:
   - "49-ai-visibility-panel"
 estimated_steps: 6

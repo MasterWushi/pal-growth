@@ -218,7 +218,7 @@ done
 
 # 4b. Install the SEO/AuditHelm skills shipped with pal-growth (moved out of palsync)
 echo "==> Installing pal-growth SEO/AuditHelm skills..."
-for skill in audithelm-init palbuilder-seo seo-autofix seo-fix seo-geo seo-striking seo-triage seo-verify; do
+for skill in audithelm-init palbuilder-seo seo-autofix seo-fix seo-geo seo-migrate seo-striking seo-triage seo-verify; do
   if [ ! -f "$GROWTH_REPO/skills/$skill/SKILL.md" ]; then
     echo "Error: missing '$GROWTH_REPO/skills/$skill/SKILL.md'." >&2
     exit 1

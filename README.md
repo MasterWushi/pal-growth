@@ -56,7 +56,7 @@ Each skill writes only in its own lane. Only `growth-execute` edits site code, a
    - `growth-measure` — measures `SHIPPED_TEST` / `PUBLISHED` / `OWNER_DONE` proposals after `Measure After` (default `28 days`), verifies the live production title, meta description, canonical, and `H1` against `NNN-protected.json`, computes the verdict on the proposal `Goal Metric`, assigns a verdict, writes `## Tested Learnings` only from confirmed wins or losses, and writes a DRAFT revert proposal (`Reverts:`) on a `loss`.
    - `growth-export` — read-only `/growth-export` that writes `DRAFT` proposals without a `Project Tracker ID` to an `.xlsx` in the tracker import format (`Issues` sheet). Asks for `Phase` and `Module` on every run, builds `Story` from `## Summary` (or plain `## Problem & Evidence` when `no Summary`), builds `Implementation` from `## Proposed Change` + `## Builder Notes` (or `Owner steps` for `off-site`/`tracker-task`), maps `Type` (Bug, Feature, Improvement, Suggestion, or `Tracker Type` for `tracker-task`) and `Estimate` (Effort 1-5 = 10-60 min), and needs `python3` with `openpyxl` in a temporary venv.
    - `growth-report` — read-only on site code and proposals; writes the monthly client scorecard to `.palsync/growth-reports/YYYY-MM.md` in playbook section 6.6 order (goal metric from owner answers, GSC site totals versus the prior `.palsync/growth-data/sc-totals-<periodEnd>.json` snapshot it saves each run, field Core Web Vitals, backlinks, proposal verdicts, checklist progress, data-fault dates, AI settings, next month). Prints `no data: <reason>` for missing sources, never writes `.xlsx`, and leaves `QA sign-off: <name> <date>` empty.
-4. **8 SEO/AuditHelm skills moved from palsync**, copied the same way: `audithelm-init`, `palbuilder-seo` (with `references/`), `seo-autofix`, `seo-fix`, `seo-geo`, `seo-striking`, `seo-triage`, `seo-verify`.
+4. **9 SEO/AuditHelm skills moved from palsync**, copied the same way: `audithelm-init`, `palbuilder-seo` (with `references/`), `seo-autofix`, `seo-fix`, `seo-geo`, `seo-striking`, `seo-triage`, `seo-verify`, plus `seo-migrate` (site-move guide: redirect map in `.palsync/growth-worksheets/redirect-map.md`, launch checks with `pal-growth seo reach`, IndexNow submit, and an 8-week `audithelm_gsc_daily` watch).
 5. **7 workspace templates** in `.agents/growth-templates/`:
    - `CLAUDE.growth.md` — managed `<!-- pal-growth:start -->` ... `<!-- pal-growth:end -->` rules block.
    - `STRATEGY.template.md` — tiers, `Keyword Universe`, `Keyword Map`, `Do-Not-Chase`, competitor gaps, `Hubs`, backlog, `Decision Log`, `Off-Site & AI Visibility`.
@@ -137,7 +137,7 @@ flowchart LR
   C{{"Commit the target workspace"}} --> I["bin/install.sh<br/>from the workspace root"]
   I --> P["impeccable, pruned"]
   I --> M["10 marketing skills"]
-  I --> S["15 pal-growth skills<br/>+ .claude/skills symlinks"]
+  I --> S["16 pal-growth skills<br/>+ .claude/skills symlinks"]
   I --> T[".agents/growth-templates/"]
   I --> MCP["MCP configs<br/>.mcp.json / .codex / .pi"]
   I --> B["CLAUDE.md managed block"]

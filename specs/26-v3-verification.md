@@ -34,7 +34,7 @@ test -s README.md && test -x bin/install.sh && bash -n bin/install.sh
 test -s package.json && test -s bin/pal-growth.js && test -s bin/pal-growth-mcp.js
 for s in $SKILLS; do test -s "skills/$s/SKILL.md" || { echo "missing skill $s"; exit 1; }; done
 for t in $TMPLS; do test -s "templates/$t" || { echo "missing template $t"; exit 1; }; done
-[ "$(ls templates | wc -l)" -eq 7 ] && [ "$(ls skills | wc -l)" -eq 15 ] || { echo "unexpected shipped files"; exit 1; }
+[ "$(ls templates | wc -l)" -eq 7 ] && [ "$(ls skills | wc -l)" -eq 16 ] || { echo "unexpected shipped files"; exit 1; }
 npm test
 
 # The MCP server answers initialize + tools/list
@@ -264,6 +264,16 @@ grep -q "landscape-YYYY-MM-DD" README.md || { echo "README lacks landscape-YYYY-
 # 16. growth-execute reference split
 grep -q "^## Execution Reference (for \`growth-execute\`" templates/PROPOSAL.template.md || { echo "proposal template lacks Execution Reference"; exit 1; }
 [ "$(wc -l < skills/growth-execute/SKILL.md)" -le 150 ] || { echo "growth-execute SKILL.md over 150 lines"; exit 1; }
+
+# 17. Site-move skill (spec 50)
+head -4 skills/seo-migrate/SKILL.md | grep -q "^name: seo-migrate$" || { echo "seo-migrate lacks name frontmatter"; exit 1; }
+for f in bin/install.sh test/installScript.test.js README.md AGENTS.md MASTER_PLAN.md specs/26-v3-verification.md; do grep -q "seo-migrate" "$f" || { echo "$f lacks seo-migrate"; exit 1; }; done
+grep -q "redirect-map" skills/seo-migrate/SKILL.md || { echo "seo-migrate lacks redirect map"; exit 1; }
+grep -q "audithelm_crawl_pages" skills/seo-migrate/SKILL.md || { echo "seo-migrate lacks audithelm_crawl_pages"; exit 1; }
+grep -q "audithelm_backlinks" skills/seo-migrate/SKILL.md || { echo "seo-migrate lacks audithelm_backlinks"; exit 1; }
+grep -q "audithelm_gsc_daily" skills/seo-migrate/SKILL.md || { echo "seo-migrate lacks audithelm_gsc_daily"; exit 1; }
+grep -q "pal-growth seo reach" skills/seo-migrate/SKILL.md || { echo "seo-migrate lacks seo reach"; exit 1; }
+grep -q "pal-growth seo indexnow" skills/seo-migrate/SKILL.md || { echo "seo-migrate lacks IndexNow submit"; exit 1; }
 
 echo "SPEC 26 PASSED"
 ```

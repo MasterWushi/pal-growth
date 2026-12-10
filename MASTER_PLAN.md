@@ -62,7 +62,7 @@ All work must raise one of two numbers:
   - `.palsync/growth-checklist.md`: per-workspace copy of `CHECKLIST.template.md` (playbook Part 5 IDs; `growth-init` keeps only the Appendix A section for the business type, plus A.7 for multi-language or multi-region sites). `seo-direction` ticks Stage 0 and 3, `seo-verify` ticks Stage 1, `growth-measure` ticks and resets the `M*`/`Q*` cycles; `done` needs evidence and a date; owner-only items wait for the owner.
   - `.palsync/indexnow.json`: IndexNow key `{ key, keyLocation, createdAt }` (32-character hex, public). The site serves `/<key>.txt` through a workflow route (`growth-execute` scoped change). `pal-growth seo indexnow --urls <file|list> [--dry-run]` (`src/core/indexNow.js`) checks the key route with one GET, then posts changed production URLs (max 10,000, same host) to `https://api.indexnow.org/indexnow`. Each submit is an owner-approved external write, never for a test instance; `growth-measure` offers it when `Published:` is 7 days old or less and logs `- **IndexNow:**` in the proposal.
   - `.palsync/growth-reports/YYYY-MM.md`: monthly client scorecards from `growth-report` (playbook 6.6 order; every number names its source and period, `no data: <reason>` otherwise; ends with an empty `QA sign-off: <name> <date>`; never `.xlsx`, never sent by the skill).
-  - `.palsync/growth-worksheets/<sheet-slug>.md`: filled playbook sheets. A skill copies only the `WORKSHEETS.template.md` section it fills. `seo-direction` loads the account register, crawler decision record, brand facts sheet, and schema matrix; `seo-geo` loads the AI panel prompts sheet (`ai-panel-prompts.md`; the owner approves the list, a change starts a new panel version); `growth-propose` loads the link-vetting and disavow logs for `links`, and the citation audit and service area for `local-service`. Never record a password or a key. The AuditHelm AI panel runs monthly per client (ChatGPT, Perplexity, Gemini asked every prompt; target at most $2 per client per month inside the workspace cap) and is read with `audithelm_ai_visibility` (`run.panel`: `panelVersion`, `engines[{engine, engineState}]`, `results[]` with `promptId`, `brandNamed`, `brandCited`, `citedUrls[]`, `descriptionText`, `competitorsNamed[]`, `runAt`, `skipped`); a manual panel run gives a cost estimate first.
+  - `.palsync/growth-worksheets/<sheet-slug>.md`: filled playbook sheets. A skill copies only the `WORKSHEETS.template.md` section it fills. `seo-direction` loads the account register, crawler decision record, brand facts sheet, and schema matrix; `seo-geo` loads the AI panel prompts sheet (`ai-panel-prompts.md`; the owner approves the list, a change starts a new panel version); `growth-propose` loads the link-vetting and disavow logs for `links`, and the citation audit and service area for `local-service`; `seo-migrate` writes `redirect-map.md` (one `Old URL | New URL | Type | Source` row per old URL, 301 or 308, no chains, no mass redirects to the home page). Never record a password or a key. The AuditHelm AI panel runs monthly per client (ChatGPT, Perplexity, Gemini asked every prompt; target at most $2 per client per month inside the workspace cap) and is read with `audithelm_ai_visibility` (`run.panel`: `panelVersion`, `engines[{engine, engineState}]`, `results[]` with `promptId`, `brandNamed`, `brandCited`, `citedUrls[]`, `descriptionText`, `competitorsNamed[]`, `runAt`, `skipped`); a manual panel run gives a cost estimate first.
 
 ---
 
@@ -110,6 +110,7 @@ pal-growth/
 │   ├── seo-geo/
 │   ├── seo-striking/
 │   ├── seo-triage/
+│   ├── seo-migrate/
 │   └── seo-verify/
 │       └── SKILL.md                # one SKILL.md per skill directory
 ├── templates/
@@ -347,6 +348,10 @@ Post-publish measurement and learning loop (`/growth-measure`):
 
 ---
 
+### 3.13b `skills/seo-migrate/SKILL.md`
+
+Site-move guide (domain, platform, or URL change; G1.16, G1.17). Before the move it exports the URL inventory (`audithelm_crawl_pages`, GSC top pages, backlink targets from `audithelm_backlinks`; a backlinks `refresh: true` is paid, so the skill shows a cost estimate first and records the actual cost) to `.palsync/growth-worksheets/redirect-map.md`: each old URL maps to one final URL with 301 or 308, no chains, no mass redirects to the home page. Launch checks run every map row through `pal-growth seo reach` redirect logic (test instance first, then production), submit the new sitemap, and run the IndexNow submit (`pal-growth seo indexnow`, owner-approved) for the new URLs. The watch period compares daily clicks (`audithelm_gsc_daily`) for 8 weeks against the pre-move baseline and writes a proposal for each lost top page. Bot-log parsing is deferred (no server/CDN logs reach pal-growth today).
+
 ### 3.13 `skills/growth-report/SKILL.md`
 
 Read-only on site code, `proposals/`, `STRATEGY.md`, and the checklist. Writes `.palsync/growth-reports/YYYY-MM.md` in the playbook 6.6 order: business result (search leads from owner answers; never analytics tags), classic organic (`audithelm_triage -> searchConsole` versus the prior `.palsync/growth-data/sc-totals-<periodEnd>.json` site-total snapshot that the skill saves each run (capped `gsc-*.json` rows are never summed; the stored 28-day window is labeled as such, not as the month), plus data-fault and Google-update dates that the owner supplies or `web-research-mcp` cites; annotate, never adjust), AI search (the `audithelm_ai_visibility` panel summary: `panelVersion`, latest `runAt`, per-engine `engineState` and named / cited counts, `competitorsNamed[]` totals; an `unsupported` engine prints `no data: engine not supported`; plus the AI settings line from `pal-growth seo agentic` and snippet controls), brand demand (`no data` until AuditHelm splits brand queries), health (`audithelm_dataforseo -> pageSpeed[]` field data only), work done (proposal verdicts, `backlinks` totals, checklist progress), and next month. Every number names its source and period; a missing source prints `no data: <reason>`. It ends with an empty `QA sign-off: <name> <date>`, never sends the report, makes no paid calls, and never writes `.xlsx` (`growth-export` stays the tracker export).
@@ -355,9 +360,9 @@ Read-only on site code, `proposals/`, `STRATEGY.md`, and the checklist. Writes `
 
 Run all of the following checks before reporting done:
 
-1. **Structure Check:** Confirm the Section 2 deliverables exist: `package.json`, the three `bin/` entry points (`bin/install.sh` executable), 15 `skills/*/SKILL.md` files, and 7 `templates/` files. Run `npm test` and confirm every test passes.
+1. **Structure Check:** Confirm the Section 2 deliverables exist: `package.json`, the three `bin/` entry points (`bin/install.sh` executable), 16 `skills/*/SKILL.md` files, and 7 `templates/` files. Run `npm test` and confirm every test passes.
 2. **Shell Syntax Check:** Run `bash -n bin/install.sh` (must exit 0).
-3. **YAML Frontmatter Check:** Confirm all 15 `skills/*/SKILL.md` files start with valid `---` frontmatter containing `name:` and `description:`.
+3. **YAML Frontmatter Check:** Confirm all 16 `skills/*/SKILL.md` files start with valid `---` frontmatter containing `name:` and `description:`.
 4. **CLI Flag Verification:** Check `npx --yes impeccable --help` and `npx --yes skills add --help` locally and update `bin/install.sh` if any flag names differ.
 5. **Idempotency & Sandbox Smoke Test:**
    - Create a temporary directory (`mktemp -d`), run `bash /path/to/pal-growth/bin/install.sh` inside it twice.
