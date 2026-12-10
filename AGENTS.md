@@ -37,6 +37,7 @@ No build step: plain CommonJS (Node >= 20, `node --test`). It ships Markdown ski
 - `specs/manifest.json` sets `execution_order`, `retry_limit: 3`, and per-spec `status` (`passed` / `pending`; pending specs stay at the end of `execution_order`) and `attempts`. Each spec file has a matching `status` in its YAML header. See `specs/archive/CHAIN.md`, `specs/archive/CHAIN_V3.md`, and `specs/EVIDENCE_V3.md` for v3 runbooks and evidence.
 - After 3 failed test-fix attempts, set `"status": "blocked"` and stop with the exact error.
 - Commit each spec as `feat(spec-NN): <summary>`; other changes use plain Conventional Commits.
+- Do not commit or push files that the repo does not need. A working doc that no shipped file, `AGENTS.md`, `MASTER_PLAN.md`, `README.md`, or `specs/manifest.json` references (for example, a request or estimate for the AuditHelm builder) stays local: add it to `.gitignore`. Check `git status` for such files before each commit.
 
 ## Doc Sync
 
