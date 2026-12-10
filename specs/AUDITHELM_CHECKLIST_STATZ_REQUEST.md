@@ -1,7 +1,6 @@
 # Request — SEO checklist in AuditHelm, Project Tracker download, and StatZ connection
 
 Status: proposed (not approved). Date: 2026-12-10.
-
 Audience: the owner, Howard (StatZ), and the agent that builds AuditHelm features in `Audithelm-V1`. The section names match an AuditHelm `GOAL.md` (`Outcome`, `Acceptance checks`, `Fixed contracts`, `Constraints`, `Decisions (Owner)`, `Non-goals`, `Blockers`), so the AuditHelm agent can copy this file to `docs/specs/playbook/` and fill the open items.
 
 ## The request (from the owner)
@@ -80,13 +79,15 @@ Not found. No StatZ document, spec, or API exists in AuditHelm-V1, pal-growth, o
 
 1. A client page shows the checklist: one row per item, grouped by section, with `ID`, `Item`, `Status`, `Evidence`, and `Date`.
 2. The item IDs and titles equal `templates/CHECKLIST.template.md` (140 items today). A test fails when the two sets differ.
-3. The list keeps Phase A, Phase B, Phase C, and only the Appendix A section for the client business type (plus A.7 for a multi-language or multi-region site).
-4. A user sets an item to `done` only with evidence text. An item set to `N/A` needs a reason.
-5. A "Download for Project Tracker" button opens a screen with three required fields: `Phase`, `Module`, `Assignee`. The screen also has a filter: open items only (default) or all items.
-6. The download is refused, with a clear message, when a required field is empty or too long (`Phase` and `Module` max 50, `Assignee` max 60).
-7. The file has a first sheet named `Issues` with the exact header row of the tracker template. One row is written for each selected checklist item.
-8. A second download for the same client and `Phase` does not lose cycle items. The tracker skips a row when the same `Name` exists in the same `Phase`, so each `Name` carries the client host, the item ID, and the period for `M*` and `Q*` items.
-9. The file imports into Project Tracker with zero skipped rows on a first import. Proof: a screenshot or the import result.
+3. The list keeps Phase A, Phase B, Phase C, and only the Appendix A section for the client `checklistType` (plus A.7 when `multiRegion` is yes). A client with an empty `checklistType` sees all Appendix A sections and a notice.
+4. A user sets an item to `done` only with evidence text, or on an owner-only item. An item set to `N/A` needs a reason. Each write stores `updatedBy` and `source` (`user` or `agent`).
+5. A write with an old `rev` is refused with a conflict error that returns the current row. The agent shows both values to the owner and writes the owner's choice. Each write and each conflict goes to the activity log.
+6. A "Download for Project Tracker" button opens a screen with three required fields: `Phase`, `Module`, `Assignee`. The screen remembers the last values for the client. The screen also has a filter: open items only (default) or all items.
+7. The download is refused, with a clear message, when a required field is empty or too long (`Phase` and `Module` max 50, `Assignee` max 60).
+8. The file is `.xlsx` and has a first sheet named `Issues` with the exact header row of the tracker template. One row is written for each selected checklist item. Every row has `Type` = `Improvement`. `Estimate` is the item `estimateHours` for the client (decimal, for example 1.5).
+9. A second download for the same client and `Phase` does not lose cycle items. The tracker skips a row when the same `Name` exists in the same `Phase`, so each `Name` carries the client host, the item ID, and the period for `M*` and `Q*` items. `M*` and `Q*` items have one row for each period. A period reset adds a new `open` row and needs no approval.
+10. **Spike (first task).** A one-row `.xlsx` is built and pushed. Route A is `c.createFileBuffer("zip")` with hand-built XML parts. Route B is a CSV file converted with `toExcelFile()`. The owner imports it into Project Tracker. If both routes fail, the build stops. There is no CSV fallback.
+11. The file imports into Project Tracker with zero skipped rows on a first import. Proof: a screenshot or the import result from the owner.
 
 ### Part B — StatZ connection
 
@@ -126,13 +127,15 @@ The IDs come unchanged from `templates/CHECKLIST.template.md`. Pattern: `^(G[0-6
 
 ## Decisions (Owner)
 
-Each item needs an owner answer before the build starts. The recommendation comes first.
+Part A decisions are answered (owner, 2026-12-10). Part B decisions are not recorded yet.
 
-1. **Which store owns checklist status?** Today pal-growth keeps it in `.palsync/growth-checklist.md`. If AuditHelm also stores it, the two can disagree. Recommendation: AuditHelm owns `Status`, `Evidence`, and `Date`. pal-growth reads and writes them through new agent API actions.
-2. **Which tracker `Type` does a checklist item get?** The allowed list has no "Task". Recommendation: `Improvement` for all items. Use `Bug` only for a Stage 1 item that an active AuditHelm finding proves broken.
-3. **Which items go in the download?** Recommendation: open items only, with an option for all items.
-4. **`Assignee` input.** It must match the tracker user's full name exactly. Recommendation: a free text field with the 60-character limit. A user list is better if the tracker can export one.
-5. **`Estimate`.** The checklist has no effort value. Recommendation: leave it blank (the tracker sets 0).
+1. **Which store owns checklist status?** Answered: AuditHelm owns `Status`, `Evidence`, `Date`, `updatedBy`, `source`, and `rev`. Both the AuditHelm UI and the agent API write. A write with an old `rev` is refused. The agent shows the conflict to the owner, and the owner chooses. `.palsync/growth-checklist.md` becomes a cache.
+2. **Which tracker `Type` does a checklist item get?** Answered: `Improvement` for all items. The `Bug` exception is out of the first build.
+3. **Which items go in the download?** Answered: open items only by default, with an option for all items.
+4. **`Assignee`, `Phase`, `Module` input.** Answered: free text with the column limits. The screen remembers the last values for the client.
+5. **`Estimate`.** Answered: hours as a decimal (1.5 is one hour and a half). Each item has a default `estimateHours`, and a user can edit it for a client. The first defaults, accepted by the owner, are in [AUDITHELM_CHECKLIST_ESTIMATES.md](AUDITHELM_CHECKLIST_ESTIMATES.md) (a rule plus all 140 items).
+6. **Client fields.** Answered: add `checklistType` (A.1-A.6 and A.8 sections, set in onboarding and in settings, defaults from `businessProfile` only when the profile is `local`) and `multiRegion` (yes/no, adds A.7). Do not reuse `businessProfile`, because other checks use it.
+7. **File format.** Answered: `.xlsx` only, with no CSV fallback. A spike runs first (acceptance check 10).
 
 ## Non-goals
 
@@ -148,7 +151,7 @@ Each item needs an owner answer before the build starts. The recommendation come
 | B2 | **What "key information" means.** The metric list (for example visits, conversions, sources, pages), the period (daily or monthly), and the unit of each number. No StatZ material exists today. | Howard, owner |
 | B3 | **Site key.** How StatZ names each site (host, site ID), so AuditHelm can match it to a `clientId`. The `clientId` of each of the four sites must come from the deployed AuditHelm, because the nimblewire.com and contractpal.com QA clients were deleted after the spot checks. | Howard, AuditHelm builder |
 | B4 | **Push or pull.** Does StatZ send data on a schedule, or does AuditHelm ask for it? | Howard |
-| B5 | **File format.** The tracker template is `.xlsx`. AuditHelm workflows run in a restricted engine, and today they make only PDF and ZIP files. Confirm that AuditHelm can write `.xlsx`, or that Project Tracker also imports `.csv`. | AuditHelm builder, Project Tracker owner |
+| B5 | **File format.** The file must be `.xlsx` (owner decision). AuditHelm workflows run in a restricted engine, and today they make only PDF and ZIP files. The spike (acceptance check 10) proves that AuditHelm can write `.xlsx`. There is no CSV fallback. | AuditHelm builder, owner (import test) |
 | B6 | **Data contract record.** The pal-growth analytics rule allows StatZ data only after its contract is recorded. Record the StatZ payload contract in `specs/AUDITHELM_CONTRACT.md` when B1-B4 are answered. | Owner |
 
 ## Notes

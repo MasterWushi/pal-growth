@@ -28,7 +28,20 @@ Specs 05–15 cite this file for AuditHelm tool facts. Paths are relative to `/h
   - `searchVolume: null` means no data or low data. It is never 0; empty or invalid values become `null` (`Audithelm-V1/workflows/libs/keywordMetrics.js:895`).
   - Volume uses the state/city `location`. `keywordDifficulty` is country-level only; `difficultyLocation` is the country name (`Audithelm-V1/workflows/libs/keywordMetrics.js:64`, `Audithelm-V1/workflows/libs/keywordMetrics.js:141`).
   - Cache TTL 30 days, keyed by client, keyword, location code, and language (`Audithelm-V1/workflows/libs/keywordMetrics.js:9`, `Audithelm-V1/workflows/libs/keywordMetrics.js:319`). A cache hit has `fromCache: true` and costs 0.
-  - Spend caps: see `## Limits and costs`.
+  - Spend caps: see `## Playbook data (spec 4: AI panel, generative AI data, CSV imports, added 2026-12-10)
+
+Audithelm-V1 commits: `c1fd297`, `33139b1`, `3d6b282`, `a85123d`, `23f7a34`, `99bd534`. Live on the development pal only until the Owner deploys AuditHelm. The panel run step has offline proof only; no live panel run has happened yet.
+
+- **`setAiPanel`** (new; MCP `audithelm_ai_panel_set`). Inputs: `clientId`, `prompts[]` (1..20 strings, each 1..300 characters after trim, no repeat ignoring case). Output: `clientId`, `panelVersion`, `prompts[{promptId, text}]`, `changed`. The same list keeps the version (`changed:false`); any other list adds a new version (first is 1) and keeps the old rows. Errors: `bad_request` (with a `message`), `not_found`.
+- **`getAiPanel`** (new; MCP `audithelm_ai_panel`). Input: `clientId`. Output: `clientId`, `panelVersion`, `prompts[]`; `panelVersion:0` and `prompts:[]` when none exists.
+- **Panel run.** The monthly AI run adds a `panel` step for a client with a panel: for each prompt, in order, ChatGPT, Perplexity, Gemini (live LLM responses; the model comes from each engine's `models` list and is stored in the run). It replaces the old per-keyword ChatGPT step for that client. Spend target $2 per client per month inside the workspace cap. A budget or cap stop leaves earlier prompts complete and records the skipped call count. A panel changed during a month applies from the next month's run.
+- **`getAiVisibility`** (changed). Optional `panelVersion`. When the run has a panel, `run.panel` is `{panelVersion, engines[{engine, engineState}], results[], skipped}`; `engineState` is `ok`, `failed`, `capped` or `unsupported`. Each result: `promptId`, `engine`, `state`, `brandNamed`, `brandCited` (both `null` unless `state` is `ok`), `citedUrls[]`, `descriptionText` (500 characters), `competitorsNamed[]`, `runAt`. A client with no panel gets no `panel` key. All baseline keys stay.
+- **`getSearchConsoleRows`** (changed). New input `scope`: `search` (default) or `generativeAi` (Google generative AI data, clicks, impressions, CTR, no position, from 2026-05-18). Other value is `bad_request`.
+- **`importReport`** (new; MCP `audithelm_import_report`). Inputs: `clientId`, `kind` (`bing_ai_performance` or `gsc_links`), `start`, `end` (`yyyy-MM-dd`, both or none; none means today), `csv` (export text with a header row). Output: `clientId`, `kind`, `period`, `rowCount`, `stored`, `truncated`, `importedAt`. Limits: 1,000 stored rows, 20 columns, 500 characters per cell. The same client, kind and period replaces the earlier import. Errors: `bad_request` (header does not fit the kind, quote never closes, bad dates), `not_found`. The CSV text is never written to the activity log.
+- **`getImportedReport`** (new; MCP `audithelm_imported_report`). Inputs: `clientId`, `kind`, optional `start`/`end`, `offset`, `limit` (default 100, max 1000). Output: `kind`, `period`, `columns[]`, `rows[]` (one object per row, keyed by header), `rowCount`, `total`, `truncated`, `importedAt`; `period:null` and no rows when nothing is stored.
+- Open: the Google Links and Bing AI Performance header names are checked only against documentation until the Owner supplies real exports (GOAL blocker I-3).
+
+## Limits and costs`.
 
 ## audithelm_keyword_ideas
 
@@ -244,6 +257,49 @@ Audithelm-V1 commits: `fa08c53`, `0226eea`, `a472a5c`. Live on the development p
   returns no rows for it. Archive rows are read for the client's current GSC property only.
 - **`getSearchConsole`** (changed). Each window object adds `brandSplit` and
   `brandSplitNote` as described in the Tier A section above; all baseline keys stay.
+
+## Playbook data (spec 4: AI panel, generative AI scope, CSV imports, added 2026-12-10)
+
+Audithelm-V1 commits: `c1fd297`, `33139b1`, `3d6b282`, `99bd534`. Development pal only until the Owner deploys.
+MCP names chosen by pal-growth: `audithelm_ai_panel_set`, `audithelm_ai_panel`, `audithelm_import_report`,
+`audithelm_imported_report`. Error codes are the existing ones (`not_found`, `bad_request`, `not_configured`,
+`provider_error`, `server_error`). Every call writes one activity row with no key and no CSV text.
+
+- **`setAiPanel`**: `clientId`, `prompts[]` (1..20 strings, 1..300 characters after trim, no duplicates). Replaces the
+  panel. Returns `panelVersion`, `prompts[{promptId, text}]` (`promptId` = 1-based position), `changed`. The same list
+  returns `changed: false` and the same version; any other list adds 1 (first panel is 1). Old versions stay stored.
+- **`getAiPanel`**: `clientId`. Returns `panelVersion`, `prompts[]`, `updatedAt`; `panelVersion: 0` and `prompts: []`
+  when no panel exists.
+- **Monthly run**: a client with a panel asks ChatGPT, Perplexity and Gemini each prompt (no old per-keyword ChatGPT
+  step). Target: at most $2 per client per month; the workspace cap still stops calls. Not yet proven live (B6-4 open).
+- **`getAiVisibility`**: new optional `panelVersion`. With a panel, `run.panel` is `{panelVersion, engines[{engine,
+  engineState}], results[], skipped}`; each result has `promptId, engine, brandNamed, brandCited, citedUrls[],
+  descriptionText (first 500 characters), competitorsNamed[], runAt`. `engineState`: `ok`, `failed`, `capped`,
+  `unsupported`. Old keys do not change.
+- **`getSearchConsoleRows`**: new `scope` (`search` default, `generativeAi`). `generativeAi` is always live, returns
+  `clicks, impressions, ctr` (no `position`, no `query` dimension), `type` `web`, `webMultimodal` or `discover`; data
+  starts 2026-05-18 (`period.startAdjusted: true` when moved). Any other scope returns `bad_request`.
+- **`importReport`**: `clientId`, `kind` (`bing_ai_performance` | `gsc_links`), `csv` (first row is the header),
+  optional `start`/`end` (`yyyy-MM-dd`). Stores at most 1,000 rows; a re-import of the same client, kind and period
+  replaces. Returns `kind, period, rowCount, stored, truncated, importedAt`. An unknown header returns `bad_request`.
+  Header sets come from documentation; real exports are not yet checked (I-3 open).
+- **`getImportedReport`**: `clientId`, `kind`, optional `start`, `end`, `offset`, `limit` (default 100, 1..1000).
+  Returns `kind, period, columns[], rows[], rowCount, total, truncated, importedAt`; no import returns `rows: []`.
+
+## Bing Webmaster (spec 5, added 2026-12-10, Audithelm-V1 `e8a73ff`)
+
+The workspace needs the Pal Manager setting `bingApiKey`; without it every action returns `not_configured`. The client
+site must be verified in the Bing account, else `provider_error`. Other errors: `not_found` (client), `bad_request`.
+
+| Action | Params | Result |
+|---|---|---|
+| `getBingSitemaps` | `clientId` | `site`, `sitemaps[{url, status, lastCrawled (UTC), urlCount}]`, `fetchedAt` |
+| `getBingQuota` | `clientId` | `site`, `dailyQuota`, `monthlyQuota` |
+| `submitBingSitemap` | `clientId`, `url` | `site`, `submitted` (1) |
+| `submitBingUrls` | `clientId`, `urls[]` (1..10) | `site`, `submitted`, `dailyQuotaBefore` |
+
+Submitted URLs must be on the client's own domain (`www` and bare host match), else `bad_request` before any Bing call.
+`submitBingUrls` stops with `provider_error` when the daily quota is below the list size. No cost. Every call is logged.
 
 ## Limits and costs
 
