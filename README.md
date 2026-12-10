@@ -1,40 +1,15 @@
 # pal-growth
 
-`pal-growth` adds SEO, conversion, competitor, and design steps to a `palsync` PalBuilder site.
-It helps a site owner get more search clicks.
-It then helps turn clicks into enquiries or sales.
-You approve each change before anyone builds it.
-You publish each change yourself.
-You measure the result after publish.
-
-`pal-growth` installs into a `palsync` workspace.
-It does not change or fork `palsync`.
-It also ships the SEO and AuditHelm tools.
-Those tools used to live in `palsync`.
-The baseline is `palsync` `v0.30.0`.
+`pal-growth` is a step-by-step SEO and growth workflow for a `palsync` PalBuilder site. It helps a site owner get more search clicks and turn those clicks into enquiries or sales, and nobody builds a change until the owner approves it. It installs into a `palsync` workspace without modifying or forking `palsync` (baseline `v0.30.0`), and also ships the `pal-growth-mcp` server (`pal_seo_audit`, `pal_seo_check`, and the `audithelm_*` tools) and the `pal-growth` CLI (`seo`, `seo-audit`, `audithelm`) moved out of `palsync`.
 
 ## Goal
 
-All work must raise search **clicks**.
-All work must raise **conversions** from those clicks.
-Read clicks from the AuditHelm Search Console site total.
-Never add up the capped rows to make a total.
-Read conversions from leads the owner reports.
-The owner answers: "How did you hear about us?"
-Use the same period for clicks and leads.
-Divide search leads by Search Console clicks.
-The result is the conversion rate.
+All work must raise search **clicks** or **conversions** from those clicks. Until a first-party analytics source is configured, read clicks from the AuditHelm Search Console site total (never a sum of the capped rows) and conversions from the search leads the owner reports for the same period ("How did you hear about us?"), then compute conversion rate as search leads ÷ GSC clicks.
 
 ## Quick start
 
-1. Commit your target workspace first.
-   The installer changes `CLAUDE.md`, `.agents/`, `.claude/`, and `.pi/`.
-   A commit lets you undo the install.
-2. Keep one `pal-growth` copy in a fixed place.
-   Do not use a copy in `/tmp`.
-   The installer saves the server path by absolute path.
-   A deleted copy leaves a dead server entry.
-3. Run the installer from your target workspace root:
+1. Commit your target workspace first — the installer changes `CLAUDE.md`, `.agents/`, `.claude/`, and `.pi/`, so a commit lets you roll back.
+2. Keep one `pal-growth` copy in a fixed place (not `/tmp`: the installer saves the server path by absolute path, so a deleted copy leaves a dead entry), then run its installer from your workspace root:
 
    ```bash
    git clone https://github.com/MasterWushi/pal-growth.git ~/pal-growth
@@ -42,197 +17,48 @@ The result is the conversion rate.
    ~/pal-growth/bin/install.sh
    ```
 
-4. Restart your agent session.
-   The `/` menu then lists the new skills.
-5. Run `/growth-init` once.
-   It sets up the site step by step.
-   It needs one human step first: connect Search Console in AuditHelm.
-   It also links AuditHelm with `/audithelm-init` if needed.
-   You enter the AuditHelm key outside chat.
-6. Answer the checkpoint questions.
-   Confirm pricing, proof, and market.
-   Confirm tiers, top clusters, and `Do-Not-Chase`.
-7. Run the sprint loop.
-   `seo-direction` refreshes `STRATEGY.md`.
-   `growth-propose` writes draft proposals.
-   You approve or reject each proposal.
-   `growth-execute` builds approved site changes on the test instance.
-   You publish the change in PalBuilder.
-   `growth-measure` checks the result later.
-
-See [Flows](#flows) for the full steps.
-See [Reference](#reference) for server, install, and file details.
+3. Restart your agent session so `/` lists the new skills, then run `/growth-init` once; it links AuditHelm via `/audithelm-init` if needed (you enter the key outside chat) and stops until Search Console is connected in AuditHelm.
+4. Answer its two checkpoints (pricing/proof/market, then tiers/clusters/`Do-Not-Chase`), then run the sprint loop below: `seo-direction` → you approve or reject `growth-propose` drafts → `growth-execute` builds approved site changes on the test instance → you publish → `growth-measure` checks the result.
 
 ## Flows
 
 ### First-time setup
 
-Run `/growth-init` once after install.
-It loads each sub-skill in order.
-It saves progress in `.palsync/growth-init.md`.
-A rerun skips steps that are done.
-A rerun never pays for keywords again.
-It never runs `growth-execute`.
+Run `/growth-init` once; it loads each sub-skill in order, resumes after a stop, never pays for keywords twice, and never runs `growth-execute`. Full steps: [First-time setup in detail](#first-time-setup-in-detail).
 
-1. **Step 0 — Preflight.**
-   It checks the `pal_*` and `audithelm_*` tools.
-   It runs `audithelm-init` if the site is not linked.
-   It gets the client id.
-   It checks Search Console with `audithelm_striking_distance` `{"minImpressions":0,"minPos":0,"maxPos":100}`.
-   It checks the keyword tools.
-   It states the monthly spend cap.
-   It checks git.
-   With no `.git`, it asks once for `git init` and a first commit.
-   With `.git`, it checks `.gitignore` has `.palsync/growth-data/` and `.palsync/growth-runs/`.
-   It also checks `proposals/` and `STRATEGY.md` are tracked.
-   No rows means Search Console is not connected.
-   Connect Search Console in the AuditHelm UI.
-   Then run `/growth-init` again.
-2. **Step 0b — Business profile.**
-   It asks one grouped question.
-   Answer `businessType`, `salesMotion`, `primaryConversion`, and `market`.
-   `businessType` is `b2b-saas`, `local-service`, `ecommerce`, `professional-services`, `publisher`, or `other`.
-   `market` has a `level` and a `value`.
-   `dealSize` is optional.
-   It writes `.palsync/growth-profile.json`.
-   Commit that file.
-   It copies `CHECKLIST.template.md` to `.palsync/growth-checklist.md` if missing.
-   It copies only Appendix A for your business type.
-   It adds A.7 for multi-language or multi-region sites.
-3. **Step 1 — Product marketing context.**
-   It loads `product-marketing`.
-   It writes `.agents/product-marketing.md`.
-   The file holds ICP, offers, pricing, verified proof, Voice-of-Customer objections, and competitors.
-   **Checkpoint 1:** confirm pricing, proof, and market.
-4. **Step 2 — Brand and design context.**
-   It runs `/impeccable init` or `/impeccable document`.
-   It writes `PRODUCT.md` and `DESIGN.md`.
-   Those files hold brand tone, visual tokens, and component patterns only.
-5. **Step 3 — Competitor dossiers.**
-   It loads `competitor-profiling` and `web-research-mcp`.
-   It writes `.agents/competitors/<slug>.md` per competitor.
-   Each dossier has sourced facts.
-   Each dossier is dated under 90 days old.
-   It also writes `.agents/competitors/landscape-YYYY-MM-DD.md`.
-   That file is the cross-competitor landscape report.
-6. **Step 4 — SEO direction.**
-   It runs `seo-direction`.
-   It reads only the matching `PLAYBOOKS.md` section.
-   It pulls telemetry and runs [keyword research](#keyword-research).
-   It scores Business Relevance.
-   It validates SERPs and AI visibility.
-   It writes `STRATEGY.md`.
-   It fills `.palsync/seo-context.md` placeholders.
-   **Checkpoint 2:** confirm tiers, top clusters, and `Do-Not-Chase`.
-7. **Step 5 — First proposals.**
-   It runs `growth-propose` with scope `site-wide`.
-   It writes scored `DRAFT` proposals.
-   Each proposal has a forecast.
-8. **Step 6 — Hand back.**
-   It shows the proposal index sorted by score.
-   It then shows open `Owner decision needed:` questions.
-   Set approved site proposals to `- **Status:** APPROVED`.
-   Run `growth-execute` one at a time.
+1. Preflight (`audithelm-init` if unlinked) — you connect Search Console in AuditHelm if it returns no rows, then rerun.
+2. Business profile — you answer one grouped question; it writes `.palsync/growth-profile.json` and copies the checklist.
+3. `product-marketing` writes `.agents/product-marketing.md` — Checkpoint 1: you confirm pricing, proof, and market.
+4. `/impeccable init` or `/impeccable document` writes `PRODUCT.md` and `DESIGN.md` (tone, tokens, patterns only).
+5. `competitor-profiling` writes dated `.agents/competitors/<slug>.md` dossiers plus `.agents/competitors/landscape-YYYY-MM-DD.md`.
+6. `seo-direction` writes `STRATEGY.md` and the keyword store — Checkpoint 2: you confirm tiers, top clusters, and `Do-Not-Chase`.
+7. `growth-propose site-wide` writes the first scored `DRAFT` proposals, each with a forecast.
+8. Hand-back: you review the index and `Owner decision needed:` questions, set `- **Status:** APPROVED`, and run `growth-execute` one at a time.
 
 ### Sprint loop
 
-Repeat this loop for each sprint.
+Each sprint refreshes strategy, proposes work, and measures what shipped; only `growth-execute` edits site code, and only the proposal's `Scoped Files`. Rules: [Proposals, Blueprints & Lifecycle](#proposals-blueprints--lifecycle).
 
-1. Refresh strategy with `seo-direction`.
-   Refresh any competitor dossier older than 90 days.
-   Re-run `seo-direction` with latest AuditHelm telemetry.
-   Include AI visibility and SERP checks.
-   Update `STRATEGY.md`.
-   Pay only for new seeds, competitors, or owner terms.
-   Pay only for results older than 90 days.
-   If the profile stamp is newer or missing, re-score all clusters free.
-   Flag touched open `DRAFT` or `APPROVED` proposals with `- **Stale:**` when strategy changes.
-   Commit the keyword store.
-2. Find work with `growth-propose`.
-   Scopes are `site-wide`, `template:<name>`, `url:<path>`, `new-pages`, `audithelm`, `audit`, `import`, `snippets`, `decay`, `cannibalization`, and `links`.
-   `PLAYBOOKS.md` guides the checks.
-   `STRATEGY.md -> Do-Not-Chase` filters the checks.
-   `.palsync/growth-ignored-findings.json` filters disproved findings.
-   Sites with little data rank work differently.
-   Little data means under 100 clicks in 28 days.
-   For those sites, rank commercial pages with briefs first.
-   Then rank `links`, then `snippets` and `decay`.
-   `decay` writes `skipped: not enough history` until 2 or more saved snapshots exist.
-   Apply the latest `Calibration` row and `## Tested Learnings`.
-   Write scored `DRAFT` proposals with `Strategy Date`.
-   Report any `Stale:` proposals.
-   End with the due reminder.
-3. Triage proposals yourself.
-   Review each `DRAFT` proposal.
-   Answer `Owner decision needed:` questions.
-   Confirm or reject any `Stale:` proposal.
-   Add guidance under `## Approval Notes`.
-   Set `- **Status:** APPROVED` to approve.
-   Set `- **Status:** REJECTED` with `Rejected Reason` to reject.
-4. Build approved site changes with `growth-execute`.
-   It runs only on-site `APPROVED` proposals.
-   It stops on any `Stale:` proposal.
-   It runs Pass A, then Pass B, then Pass C.
-   Pass A runs `seo-fix` and `seo-autofix`.
-   Never run `seo-fix` or `seo-autofix` yourself.
-   Pass B is the Copy lane.
-   Pass C is the Design lane.
-   It backs up `Scoped Files` first.
-   It records Lighthouse scores before Pass A.
-   It pushes once to the test instance with `pal_push`.
-   It then runs `seo-verify` at its verification gate.
-   Each gate allows 3 attempts.
-   The 3rd failure restores the backup.
-   The proposal stays `APPROVED` after a 3rd failure.
-5. Publish the verified change yourself in PalBuilder.
-6. Measure the result with `growth-measure`.
-   It asks for publish dates.
-   It runs the production check first.
-   After `Measure After` (default 28 days), compare results with `Forecast`.
-   Include confounders in the comparison.
-   Set status to `MEASURED`.
-   Give verdict `win`, `neutral`, `loss`, or `inconclusive`.
-   Append one `Calibration` row per measured `Type` to `STRATEGY.md -> Decision Log`.
-   Write `## Tested Learnings` only from confirmed wins or losses.
-   On a `loss`, it writes a DRAFT revert proposal with `- **Reverts:** <id>`.
+1. `seo-direction` refreshes `STRATEGY.md` (dossiers older than 90 days, paid keyword refresh only when needed, `- **Stale:**` on touched open proposals).
+2. `growth-propose` writes scored `DRAFT` proposals, applying the latest `Calibration` rows and `## Tested Learnings` (low-data sites rank briefs → `links` → `snippets`/`decay`).
+3. You triage: answer `Owner decision needed:`, confirm or reject `Stale:` items, add guidance under `## Approval Notes`, then set `APPROVED` or `REJECTED` with `Rejected Reason`.
+4. `growth-execute` builds approved on-site work — Pass A runs `seo-fix`/`seo-autofix` (never run those yourself), Pass B is Copy, Pass C is Design, then `seo-verify` gates on the test instance (backup and Lighthouse baseline first; 3 attempts per gate).
+5. You publish in PalBuilder; `growth-measure` runs the production check, then after `Measure After` (default 28 days) records `win`/`neutral`/`loss`/`inconclusive`, `Calibration` rows, and `## Tested Learnings`, plus a revert proposal on a `loss`.
+6. Off-site path: for `off-site`/`tracker-task` you or your team do the `Owner steps:` → set `OWNER_DONE` and `Published:` → `growth-measure` measures it.
 
-For work outside the site, the path differs:
-
-1. `growth-propose` writes an `off-site` or `tracker-task` proposal.
-2. You approve it.
-3. You or your team do the `Owner steps:`.
-4. Set status to `OWNER_DONE`.
-5. Set `- **Published:**`.
-6. `growth-measure` measures it later.
-
-Only `growth-execute` edits site code.
-It edits only the proposal's `Scoped Files`.
-Each skill writes only in its own lane.
-
-Status words in plain language:
-
-- `DRAFT`: written, not yet approved.
-- `APPROVED`: you approved it.
-- `SHIPPED_TEST`: built and checked on the test instance.
-- `PUBLISHED`: live in production after the production check matches.
-- `OWNER_DONE`: you or your team finished the outside-site steps.
-- `MEASURED`: checked after the wait period.
-- `REJECTED`: closed for good, with a reason.
+Status in plain words: `DRAFT` written · `APPROVED` you approved it · `SHIPPED_TEST` built and checked on test · `PUBLISHED` live after the production check matches · `OWNER_DONE` outside-site steps done · `MEASURED` checked after the wait · `REJECTED` closed with a reason.
 
 ```mermaid
 flowchart LR
   INST["bin/install.sh<br/>then restart session"] --> INIT(["/growth-init<br/>one-time onboarding"])
   INIT --> DIR
   subgraph LOOP["Sprint loop"]
-    DIR(["seo-direction<br/>refresh STRATEGY.md<br/>requalify after profile change"]) --> PROP(["growth-propose<br/>DRAFT proposals"])
+    DIR(["seo-direction<br/>refresh STRATEGY.md"]) --> PROP(["growth-propose<br/>DRAFT proposals"])
     PROP --> TRI{{"Owner triage"}}
-    TRI -->|"on-site: APPROVED"| EXE(["growth-execute<br/>SHIPPED_TEST"])
-    EXE --> PASSA["Pass A: seo-fix / seo-autofix<br/>Pass B: Copy<br/>Pass C: Design"]
-    PASSA --> VERIFY["seo-verify<br/>test-instance gates"]
-    VERIFY --> EXE2{{"SHIPPED_TEST"}}
+    TRI -->|"on-site: APPROVED"| EXE(["growth-execute<br/>Pass A fix/autofix, B Copy, C Design<br/>seo-verify gates → SHIPPED_TEST"])
     TRI -->|"off-site / tracker-task: APPROVED"| OWN{{"Owner/team does Owner steps<br/>OWNER_DONE"}}
-    TRI -->|"reject: REJECTED"| REJ{{"Terminal: no execute,<br/>no measure"}}
-    EXE2 --> PUB{{"Owner publishes<br/>in PalBuilder"}}
+    TRI -->|"reject: REJECTED"| REJ{{"Terminal: no execute, no measure"}}
+    EXE --> PUB{{"Owner publishes in PalBuilder"}}
     PUB -->|"production check match"| MEA(["growth-measure<br/>after Measure After"])
     OWN --> MEA
     MEA -.->|"Calibration rows and Tested Learnings"| PROP
@@ -242,59 +68,23 @@ flowchart LR
 
 ### Monthly work
 
-1. Run `growth-report` each month.
-   It writes the client scorecard.
-   It compares Search Console totals with the prior month.
-   It lists verdicts, checklist progress, and data faults.
-   It lists AI settings and next month actions.
-   You check the scorecard.
-   You sign it off.
-   You send it.
-   The skill never sends it.
-2. Run `growth-export` when the owner wants a tracker sheet.
-   It writes `DRAFT` proposals to an `.xlsx` file.
-   The owner uploads that file to the project tracker.
-3. Check AI visibility with `seo-geo`.
-   It reads the AuditHelm AI panel.
-   It reports named, cited, and competitors named per engine.
-   Use the monthly panel run.
-   A manual panel run is paid.
-   Get a cost estimate first.
-4. Work the checklist cycles.
-   `CHECKLIST.template.md` has monthly `M*` items.
-   It has quarterly `Q*` items.
-   It has Phase A gates and Appendix A niche items.
-   Mark `done` only with evidence.
-   Evidence means a tool result or a dated record.
+One scorecard, one tracker export, one AI check, and the checklist cycles each month. Detail: [Skill details](#skill-details) and [Data, Analytics & Measurement](#data-analytics--measurement).
+
+1. `growth-report` writes `.palsync/growth-reports/YYYY-MM.md`; you check it, sign it off, and send it — the skill never sends it.
+2. `growth-export` writes `DRAFT` proposals to the tracker `.xlsx`; you upload that file.
+3. `seo-geo` reports the AuditHelm AI panel per engine (named, cited, competitors named); a manual panel refresh is paid, so get the cost estimate first.
+4. Work the checklist (`CHECKLIST.template.md`) monthly `M*` and quarterly `Q*` items; mark `done` only with evidence.
 
 ### Site move
 
-Use `seo-migrate` only for a planned move.
-A move means a new domain, platform, or URL structure.
+Use `seo-migrate` only for a planned domain, platform, or URL move; it never edits files alone, so routing changes go through `growth-propose` and `growth-execute`. Detail: [Skill details](#skill-details).
 
-1. Confirm old origin, new origin, move date, and content sameness with the owner.
-2. Export the old inventory.
-   Use `audithelm_crawl_pages`, Search Console top pages, and `audithelm_backlinks`.
-   Save the 8-week daily baseline with `audithelm_gsc_daily`.
-3. Write the redirect map.
-   The map lives at `.palsync/growth-worksheets/redirect-map.md`.
-   Each old URL maps to one final URL.
-   Use one hop with `301` or `308`.
-   Show the map to the owner before any routing edit.
-4. Run launch checks with `pal-growth seo reach`.
-   Check each map row on the test instance.
-   Then check each row on production.
-5. Submit the new URLs with IndexNow.
-   Run `pal-growth seo indexnow --urls <url,url>`.
-   This is an owner-approved external write.
-   Never submit a test instance URL.
-6. Watch traffic for 8 weeks.
-   Compare daily clicks with the pre-move baseline each week.
-   Write a proposal for each lost top page.
-
-`seo-migrate` does not edit site files alone.
-Routing changes go through `growth-propose` and `growth-execute`.
-The full detail is in the [reference](#reference) and the skill file.
+1. You confirm the old origin, new origin, move date, and whether the content stays the same.
+2. It exports the old inventory (`audithelm_crawl_pages`, Search Console top pages, `audithelm_backlinks`) and saves the 8-week `audithelm_gsc_daily` baseline.
+3. It writes `.palsync/growth-worksheets/redirect-map.md` (one hop, `301`/`308`, no chains); you approve it before any routing edit.
+4. You run launch checks with `pal-growth seo reach` on the test instance, then on production.
+5. You submit the new URLs with `pal-growth seo indexnow --urls <url,url>` (owner-approved; never a test-instance URL).
+6. It watches daily clicks against the baseline for 8 weeks and proposes a fix for each lost top page.
 
 ## All skills
 
@@ -339,8 +129,8 @@ Third-party skills installed for you:
 
 1. **Pruned `impeccable` skills** (`npx impeccable install --scope=project --providers="$PAL_GROWTH_PROVIDERS"`). Unsupported `live*`, `generate*`, `craft*`, and `*native*` references and their `routing.md` lines are pruned.
 2. **10 cherry-picked `coreyhaines31/marketingskills` skills** (via `npx skills add`): `product-marketing`, `cro`, `copywriting`, `copy-editing`, `competitor-profiling`, `competitors`, `content-strategy`, `link-building`, `directory-submissions`, `free-tools`. `ab-testing`, `conversion-tracking`, `ai-seo`, `seo-audit`, `schema`, and `programmatic-seo` are intentionally excluded, and GA4, analytics/tracking setup, `ab-testing`, and `conversion-tracking` references are pruned after install.
-3. **7 custom `pal-growth` skills**, copied to `.agents/skills/<name>` with `.claude/skills/<name>` symlinks: `growth-init`, `seo-direction`, `growth-propose`, `growth-execute`, `growth-measure`, `growth-export`, `growth-report`. See [All skills](#all-skills) for when to use each one. See [Skill details](#skill-details) for the full behaviour of each one.
-4. **7 SEO/AuditHelm skills moved from palsync**, copied the same way: `audithelm-init`, `palbuilder-seo` (with `references/`), `seo-autofix` and `seo-fix` (Pass A sub-skills of `growth-execute` only — a direct `/seo-fix` or `/seo-autofix` call makes no edits and no push; run `/growth-propose`, approve, then `/growth-execute`), `seo-geo`, `seo-verify`, plus `seo-migrate` (site-move guide: redirect map in `.palsync/growth-worksheets/redirect-map.md`, launch checks with `pal-growth seo reach`, IndexNow submit, and an 8-week `audithelm_gsc_daily` watch).
+3. **7 custom `pal-growth` skills**, copied to `.agents/skills/<name>` with `.claude/skills/<name>` symlinks: `growth-init`, `seo-direction`, `growth-propose`, `growth-execute`, `growth-measure`, `growth-export`, `growth-report`. See [All skills](#all-skills) and [Skill details](#skill-details) for what each one does.
+4. **7 SEO/AuditHelm skills moved from palsync**, copied the same way: `audithelm-init`, `palbuilder-seo` (with `references/`), `seo-fix`, `seo-autofix`, `seo-geo`, `seo-verify`, `seo-migrate`. See [Skill details](#skill-details); note `seo-fix`/`seo-autofix` are Pass A sub-skills of `growth-execute` only, so a direct call makes no edits and no push.
 5. **7 workspace templates** in `.agents/growth-templates/`:
    - `CLAUDE.growth.md` — managed `<!-- pal-growth:start -->` ... `<!-- pal-growth:end -->` rules block.
    - `STRATEGY.template.md` — tiers, `Keyword Universe`, `Keyword Map`, `Do-Not-Chase`, competitor gaps, `Hubs`, backlog, `Decision Log`, `Off-Site & AI Visibility`.
@@ -368,7 +158,7 @@ Third-party skills installed for you:
 - `seo-autofix` — `growth-execute` Pass A sub-step only, for one APPROVED proposal; never run standalone. It applies the safe AUTO technical fixes, writes one recommendation per HUMAN item, and reports to `.palsync/seo-reports/YYYY-MM-DD-autofix.md`. It does not push.
 - `seo-geo` — AI-search readiness (`robots.txt`, `llms.txt`, answer blocks). It does not edit site files or push. It saves proposals to `.palsync/seo-reports/YYYY-MM-DD-seo-geo.md`.
 - `seo-verify` — after an approved push, refresh baseline, recheck, log. Run only after the user approved and completed a push. It writes `.palsync/seo-reports/YYYY-MM-DD-seo-verify.md`.
-- `seo-migrate` — guide a domain, platform, or URL move with a redirect map and 8-week watch. Use only when the owner plans a move. It does not edit site files or push alone. It writes `.palsync/seo-reports/YYYY-MM-DD-seo-migrate.md`.
+- `seo-migrate` — guide a domain, platform, or URL move with a redirect map (`.palsync/growth-worksheets/redirect-map.md`), launch checks with `pal-growth seo reach`, IndexNow submit, and an 8-week `audithelm_gsc_daily` watch. Use only when the owner plans a move; it does not edit site files or push alone. It writes `.palsync/seo-reports/YYYY-MM-DD-seo-migrate.md`.
 
 ### MCP Server
 
@@ -431,39 +221,7 @@ Errors come back as structured codes in the same vocabulary as palsync (`invalid
 
 ### Installation & Updates
 
-```mermaid
-flowchart LR
-  C{{"Commit the target workspace"}} --> I["bin/install.sh<br/>from the workspace root"]
-  I --> P["impeccable, pruned"]
-  I --> M["10 marketing skills"]
-  I --> S["16 pal-growth skills<br/>+ .claude/skills symlinks"]
-  I --> T[".agents/growth-templates/"]
-  I --> MCP["MCP configs<br/>.mcp.json / .codex / .pi"]
-  I --> B["CLAUDE.md managed block"]
-  I --> D["proposals/"]
-  P & M & S & T & MCP & B & D --> R{{"Restart the agent session"}}
-  R --> G(["/growth-init"])
-```
-
-> **Commit first.** Commit the target workspace before you install. The installer changes `CLAUDE.md`, `.agents/`, `.claude/`, and `.pi/`, so a commit lets you roll back.
-
-Keep the pal-growth checkout in a persistent place. The installer registers the MCP server by absolute path (`node <checkout>/bin/pal-growth-mcp.js`), and a fresh clone has no `node_modules`, so a checkout in `/tmp` that is deleted afterwards leaves a dead MCP entry. Clone once, then run its installer from the root of your target `palsync` workspace:
-
-```bash
-git clone https://github.com/MasterWushi/pal-growth.git ~/pal-growth
-cd /path/to/your-palsync-site
-~/pal-growth/bin/install.sh
-```
-
-The installer runs `npm install --omit=dev` inside the checkout when it has no `node_modules`, then registers the server by absolute path. Re-run the same command to update. Do not delete the checkout while it is configured.
-
-As an alternative, install the package globally and run the installer from the global copy:
-
-```bash
-npm install -g /path/to/pal-growth        # or the git URL
-cd /path/to/your-palsync-site
-"$(npm root -g)/pal-growth/bin/install.sh"
-```
+Keep the pal-growth checkout in a persistent place: the installer registers the MCP server by absolute path (`node <checkout>/bin/pal-growth-mcp.js`), and a fresh clone has no `node_modules`, so running `npm install --omit=dev` inside the checkout (the installer does this when `node_modules` is missing) and never deleting the checkout while it is configured keeps the entry alive. As an alternative, install the package globally instead (`npm install -g /path/to/pal-growth`, or the git URL) and run `"$(npm root -g)/pal-growth/bin/install.sh"` from your workspace root.
 
 > **palsync must not ship the SEO skills.** pal-growth owns `seo-*`, `palbuilder-seo`, and `audithelm-init`. A palsync build that still bundles them (0.30.0 and older) rewrites and prunes its own copies on every relaunch, so the two installs would overwrite each other. `install.sh` stops with an error when it finds `<palsync>/bundled-context/skills/seo-fix` — resolved from `palsync` on `PATH`, else from `npm root -g`. Update palsync to a build without those skills first. To install anyway, set `PAL_GROWTH_SKIP_PALSYNC_CHECK=1`.
 
@@ -490,24 +248,16 @@ PAL_GROWTH_PROVIDERS="claude,codex" /path/to/pal-growth/bin/install.sh
 
 ### First-time setup in detail
 
-The numbered steps are in [First-time setup](#first-time-setup).
-The diagram below shows the same order.
+`/growth-init` loads each sub-skill in order, records progress in `.palsync/growth-init.md`, and skips complete steps on a rerun (a rerun never pays for keywords again); it ends at the proposal index and never runs `growth-execute`.
 
-```mermaid
-flowchart TD
-  A(["/growth-init"]) --> S0["Step 0: Preflight<br/>pal_* and audithelm_* tools, client id"]
-  S0 --> GSC{"Search Console<br/>returns rows?"}
-  GSC -->|"no"| H0{{"STOP: connect Search Console<br/>in AuditHelm UI, then rerun"}}
-  GSC -->|"yes"| S0b["Step 0b: Business profile<br/>.palsync/growth-profile.json"]
-  S0b --> S1["Step 1: product-marketing<br/>.agents/product-marketing.md"]
-  S1 --> C1{{"Checkpoint 1: owner confirms<br/>pricing, proof, market"}}
-  C1 --> S2["Step 2: /impeccable init or document<br/>PRODUCT.md and DESIGN.md"]
-  S2 --> S3["Step 3: competitor-profiling<br/>dated competitor dossiers"]
-  S3 --> S4["Step 4: seo-direction<br/>STRATEGY.md and keyword store"]
-  S4 --> C2{{"Checkpoint 2: owner confirms<br/>tiers, clusters, Do-Not-Chase"}}
-  C2 --> S5["Step 5: growth-propose site-wide<br/>DRAFT proposals"]
-  S5 --> S6(["Step 6: Hand back<br/>index first, then owner questions"])
-```
+1. **Step 0 — Preflight:** confirms the `pal_*` and `audithelm_*` tools (runs `audithelm-init` if unlinked), gets the client id, checks Search Console with `audithelm_striking_distance` `{"minImpressions":0,"minPos":0,"maxPos":100}`, checks the keyword tools and monthly spend cap, and checks git — asks once for `git init` + first commit if there is no `.git`, otherwise verifies `.gitignore` (`.palsync/growth-data/`, `.palsync/growth-runs/`) and tracked `proposals/` / `STRATEGY.md`. No rows: stop, connect Search Console in AuditHelm, then rerun.
+2. **Step 0b — Business profile:** asks one grouped question (`businessType` `b2b-saas`/`local-service`/`ecommerce`/`professional-services`/`publisher`/`other`, `salesMotion`, `primaryConversion`, `market` as `level` + `value`, optional `dealSize`), writes `.palsync/growth-profile.json` (commit it), and copies `CHECKLIST.template.md` to `.palsync/growth-checklist.md` when missing — only Appendix A for the business type, plus A.7 for multi-language or multi-region sites.
+3. **Step 1 — Product-marketing context (`product-marketing`):** writes `.agents/product-marketing.md` with ICP, offers, pricing, verified proof, Voice-of-Customer objections, and competitors. **Checkpoint 1:** owner confirms pricing, proof, and market.
+4. **Step 2 — Brand & design context (`/impeccable init` or `/impeccable document`):** writes `PRODUCT.md` and `DESIGN.md` with brand tone, visual tokens, and component patterns only.
+5. **Step 3 — Dated competitor dossiers (`competitor-profiling` + `web-research-mcp`):** writes `.agents/competitors/<slug>.md` with sourced facts dated under 90 days, plus `.agents/competitors/landscape-YYYY-MM-DD.md` for the cross-competitor landscape report.
+6. **Step 4 — SEO direction & keyword research (`seo-direction`):** reads only the matching `PLAYBOOKS.md` section, pulls telemetry, runs [keyword research](#keyword-research), scores Business Relevance, validates SERPs and AI visibility, maps tiers, writes `STRATEGY.md`, and fills `.palsync/seo-context.md` placeholders. **Checkpoint 2:** owner confirms tiers, top clusters, and `Do-Not-Chase`.
+7. **Step 5 — First Stage 1 proposals (`growth-propose`, scope `site-wide`):** writes atomic, scored, forecast-backed `DRAFT` files.
+8. **Step 6 — Hand back:** shows the score-sorted proposal index, then open `Owner decision needed:` questions; set approved on-site proposals to `- **Status:** APPROVED` and run `growth-execute` one at a time.
 
 ---
 
@@ -535,6 +285,8 @@ flowchart TD
 ### Proposals, Blueprints & Lifecycle
 
 - **One problem, one decision:** each `proposals/NNN-<slug>.md` holds one root cause and one change you can approve or reject alone. One proposal can touch many pages when one root cause causes the problem on all of them.
+- **Human triage:** review each `DRAFT`, answer `Owner decision needed:` questions, confirm or reject any `Stale:` proposal, and add guidance under `## Approval Notes`; then set `- **Status:** APPROVED`, or `- **Status:** REJECTED` with `Rejected Reason`. For `off-site` and `tracker-task`, do the `Owner steps:`, then set `OWNER_DONE` and `- **Published:**`.
+- **Scopes:** `site-wide`, `template:<name>`, `url:<path>`, `new-pages`, `audithelm`, `audit`, `import`, `snippets`, `decay`, `cannibalization`, `links` — see [Skill details](#skill-details) for what each scope does; `growth-propose` and `seo-direction` end with the due reminder below.
 - **Plain-language proposals & `proposals/README.md`:** `## Summary`, `## Problem & Evidence`, and `## Proposed Change` use short plain sentences with explained terms and units; tool names, file paths, IDs, and Pass A/B/C details live in `## Builder Notes`. `growth-propose`, `growth-execute`, and `growth-measure` regenerate `proposals/README.md` (`ID`, `Title`, `Status`, `Type`, `Goal Metric`, `Score`, `Depends on`, `Link`) after each status change.
 - **Proposal types (`Type:`):** `template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page`, `tech-seo`, `cro-update` (one conversion change), `off-site` (owner actions outside the site; `growth-execute` never runs it), and `tracker-task` (team work outside the site such as CRM or process changes; uses `Tracker Type` and `Owner steps:`; `growth-execute` never runs it).
 - **AuditHelm findings (`site-wide` and `audithelm` scopes):** reads `audithelm_triage` and `audithelm_requirements`, saves raw JSON to `.palsync/growth-data/<YYYY-MM-DD>/`, checks `.palsync/growth-ignored-findings.json` (re-checks after 90 days) and live pages before keeping a finding (recording disproved findings in `.palsync/growth-ignored-findings.json`), and writes one proposal per current, non-`information`, not-`Do-Not-Chase` finding with no duplicate `- **AuditHelm Finding:** <id>`. It maps category to `Type`, sets Impact `5`/`4`/`3` by priority and Confidence `5`, and turns `gsc-*` findings into "investigate in seo-direction" while routing `search-traffic-drop` findings to the `decay` scope. It never calls `audithelm_update_finding`.
