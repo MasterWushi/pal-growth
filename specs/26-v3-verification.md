@@ -34,7 +34,7 @@ test -s README.md && test -x bin/install.sh && bash -n bin/install.sh
 test -s package.json && test -s bin/pal-growth.js && test -s bin/pal-growth-mcp.js
 for s in $SKILLS; do test -s "skills/$s/SKILL.md" || { echo "missing skill $s"; exit 1; }; done
 for t in $TMPLS; do test -s "templates/$t" || { echo "missing template $t"; exit 1; }; done
-[ "$(ls templates | wc -l)" -eq 7 ] && [ "$(ls skills | wc -l)" -eq 16 ] || { echo "unexpected shipped files"; exit 1; }
+[ "$(ls templates | wc -l)" -eq 7 ] && [ "$(ls skills | wc -l)" -eq 14 ] || { echo "unexpected shipped files"; exit 1; }
 npm test
 
 # The MCP server answers initialize + tools/list
@@ -274,6 +274,14 @@ grep -q "audithelm_backlinks" skills/seo-migrate/SKILL.md || { echo "seo-migrate
 grep -q "audithelm_gsc_daily" skills/seo-migrate/SKILL.md || { echo "seo-migrate lacks audithelm_gsc_daily"; exit 1; }
 grep -q "pal-growth seo reach" skills/seo-migrate/SKILL.md || { echo "seo-migrate lacks seo reach"; exit 1; }
 grep -q "pal-growth seo indexnow" skills/seo-migrate/SKILL.md || { echo "seo-migrate lacks IndexNow submit"; exit 1; }
+
+# 18. Playbook SEO trim and skill merge (spec 51)
+test ! -d skills/seo-triage && test ! -d skills/seo-striking || { echo "retired skills present"; exit 1; }
+for f in audit-workflow.md technical.md content-eeat.md geo-ai-search.md; do test ! -f "skills/palbuilder-seo/references/$f" || { echo "deleted reference present: $f"; exit 1; }; done
+grep -q "Audit (merged triage" skills/growth-propose/SKILL.md || { echo "growth-propose lacks merged audit"; exit 1; }
+grep -q "never a separate report" skills/growth-propose/SKILL.md || { echo "growth-propose lacks DRAFT-only output rule"; exit 1; }
+grep -q "51-playbook-seo-trim" specs/51-playbook-seo-trim.md || { echo "spec 51 missing"; exit 1; }
+grep -q "51-playbook-seo-trim" specs/manifest.json || { echo "manifest lacks spec 51"; exit 1; }
 
 echo "SPEC 26 PASSED"
 ```

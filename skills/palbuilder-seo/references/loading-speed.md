@@ -1,7 +1,7 @@
 # Loading-speed head optimizations (verified live patterns)
 
 A correct `<head>` and a *fast* `<head>` are both this skill's job — Lighthouse perf score is
-part of SEO. In order of impact:
+part of SEO. Field-data Core Web Vitals verdicts follow `seo-rules.md`; this file covers only the PalBuilder head patterns below. In order of impact:
 
 1. **LCP hero image: render it as a real `<img>` in the initial HTML, not a CSS
    `background-image`.** Give it `fetchpriority="high"` and a `srcset`/`sizes` pair so the
@@ -31,7 +31,7 @@ part of SEO. In order of impact:
    stylesheet `<link>`,** if the page has enough custom CSS that the external sheet round-trip
    would delay first paint. Put it in its own fragment (e.g. `critical-styles.html`) and pull it
    in with `<c:head name="critical-styles"/>` so it's reusable across pages.
-5. **Defer everything that isn't needed for first paint:** icon fonts, analytics, non-critical
+5. **Defer everything that isn't needed for first paint:** icon fonts and non-critical
    JS all take `defer="true"` (or `defer="defer"` on a plain `<script>`). The page's own
    stylesheet and the font-swap preload above are the only render-path resources that load
    un-deferred.

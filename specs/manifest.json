@@ -51,7 +51,8 @@
     "47-growth-report",
     "48-audithelm-playbook-tools",
     "49-ai-visibility-panel",
-    "50-seo-migrate"
+    "50-seo-migrate",
+    "51-playbook-seo-trim"
   ],
   "specs": [
     {
@@ -1063,6 +1064,42 @@
         "AGENTS.md",
         "README.md",
         "specs/26-v3-verification.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "51-playbook-seo-trim",
+      "file": "specs/51-playbook-seo-trim.md",
+      "title": "Trim SEO References and Merge seo-triage/seo-striking into growth-propose",
+      "depends_on": [
+        "50-seo-migrate"
+      ],
+      "estimated_steps": 6,
+      "status": "passed",
+      "attempts": 0,
+      "deliverables": [
+        "specs/51-playbook-seo-trim.md",
+        "skills/palbuilder-seo/SKILL.md",
+        "skills/palbuilder-seo/references/loading-speed.md",
+        "skills/palbuilder-seo/references/images.md",
+        "skills/palbuilder-seo/references/international-local.md",
+        "skills/palbuilder-seo/references/structured-data.md",
+        "skills/palbuilder-seo/references/crawler-files.md",
+        "skills/seo-geo/SKILL.md",
+        "skills/growth-propose/SKILL.md",
+        "skills/seo-direction/SKILL.md",
+        "skills/growth-init/SKILL.md",
+        "skills/audithelm-init/SKILL.md",
+        "skills/palbuilder-seo/references/seo-rules.md",
+        "templates/STRATEGY.template.md",
+        "bin/install.sh",
+        "test/seoSkills.test.js",
+        "test/installScript.test.js",
+        "MASTER_PLAN.md",
+        "AGENTS.md",
+        "README.md",
+        "specs/26-v3-verification.md",
+        "specs/manifest.json"
       ],
       "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
     }

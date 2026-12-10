@@ -14,7 +14,7 @@ const { spawnSync } = require("node:child_process");
 const REPO = path.resolve(__dirname, "..");
 const SKILLS = [
     "growth-init", "seo-direction", "growth-propose", "growth-execute", "growth-measure", "growth-export", "growth-report",
-    "audithelm-init", "palbuilder-seo", "seo-autofix", "seo-fix", "seo-geo", "seo-migrate", "seo-striking", "seo-triage", "seo-verify"
+    "audithelm-init", "palbuilder-seo", "seo-autofix", "seo-fix", "seo-geo", "seo-migrate", "seo-verify"
 ];
 const TEMPLATES = ["CLAUDE.growth.md", "STRATEGY.template.md", "PROPOSAL.template.md", "BLUEPRINTS.md", "PLAYBOOKS.md", "CHECKLIST.template.md", "WORKSHEETS.template.md"];
 
@@ -210,5 +210,58 @@ test("install: the palsync check falls back to the global npm root", () => {
             testEnv(tmp, bin, { PAL_GROWTH_PROVIDERS: "claude", PAL_GROWTH_TEST_NPM_ROOT: globalRoot }));
         assert.notEqual(run.status, 0, "the npm root -g fallback must find the old palsync");
         assert.match(run.stderr, /palsync still ships the SEO skills/);
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test("install: retired seo-triage/seo-striking are not installed and pal-growth copies are removed on re-install", () => {
+    const tmp = tmpDir();
+    try {
+        const repo = makeRepo(tmp, { nodeModules: true });
+        const ws = path.join(tmp, "ws");
+        fs.mkdirSync(ws);
+        const bin = makeBin(tmp);
+        const env = testEnv(tmp, bin, { PAL_GROWTH_PROVIDERS: "claude" });
+        const run = runInstall(path.join(repo, "bin", "install.sh"), ws, env);
+        assert.equal(run.status, 0, run.stderr);
+        for (const skill of ["seo-triage", "seo-striking"]) {
+            assert.equal(fs.existsSync(path.join(ws, ".agents", "skills", skill)), false, skill + " not installed under .agents");
+            assert.equal(fs.existsSync(path.join(ws, ".claude", "skills", skill)), false, skill + " not installed under .claude");
+        }
+        // Seed a pal-growth-shaped retired install, then re-install: it must be removed.
+        for (const skill of ["seo-triage", "seo-striking"]) {
+            fs.mkdirSync(path.join(ws, ".agents", "skills", skill), { recursive: true });
+            fs.writeFileSync(path.join(ws, ".agents", "skills", skill, "SKILL.md"), "---\nname: " + skill + "\n---\n");
+            fs.mkdirSync(path.join(ws, ".claude", "skills"), { recursive: true });
+            fs.symlinkSync("../../.agents/skills/" + skill, path.join(ws, ".claude", "skills", skill));
+        }
+        const again = runInstall(path.join(repo, "bin", "install.sh"), ws, env);
+        assert.equal(again.status, 0, again.stderr);
+        for (const skill of ["seo-triage", "seo-striking"]) {
+            assert.equal(fs.existsSync(path.join(ws, ".agents", "skills", skill)), false, skill + " removed on re-install");
+            assert.equal(fs.existsSync(path.join(ws, ".claude", "skills", skill)), false, skill + " symlink removed on re-install");
+        }
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test("install: a palsync-shaped seo-triage copy is left alone on re-install", () => {
+    const tmp = tmpDir();
+    try {
+        const repo = makeRepo(tmp, { nodeModules: true });
+        const ws = path.join(tmp, "ws");
+        fs.mkdirSync(ws);
+        const bin = makeBin(tmp);
+        // Palsync shape: real dirs under both roots, no pal-growth symlink.
+        for (const root of [".agents", ".claude"]) {
+            const dir = path.join(ws, root, "skills", "seo-triage");
+            fs.mkdirSync(dir, { recursive: true });
+            fs.writeFileSync(path.join(dir, "SKILL.md"), "palsync copy\n");
+        }
+        const run = runInstall(path.join(repo, "bin", "install.sh"), ws,
+            testEnv(tmp, bin, { PAL_GROWTH_PROVIDERS: "claude" }));
+        assert.equal(run.status, 0, run.stderr);
+        assert.equal(fs.readFileSync(path.join(ws, ".agents", "skills", "seo-triage", "SKILL.md"), "utf8"), "palsync copy\n",
+            "palsync-owned copy must survive");
+        assert.equal(fs.readFileSync(path.join(ws, ".claude", "skills", "seo-triage", "SKILL.md"), "utf8"), "palsync copy\n",
+            "palsync-owned Claude copy must survive");
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });

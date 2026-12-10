@@ -9,7 +9,7 @@ const path = require("path");
 const SKILLS = path.join(__dirname, "..", "skills");
 const RULES_FILE = path.join(SKILLS, "palbuilder-seo", "references", "seo-rules.md");
 const CLASSES_FILE = path.join(SKILLS, "palbuilder-seo", "references", "seo-autofix-classes.md");
-const SEO_SKILLS = ["seo-triage", "seo-striking", "seo-fix", "seo-geo", "seo-verify", "seo-autofix"];
+const SEO_SKILLS = ["seo-fix", "seo-geo", "seo-verify", "seo-autofix"];
 const NEW_SKILLS = ["audithelm-init", ...SEO_SKILLS];
 // Skills allowed to queue the paid recheck (seo-autofix only after the user agrees).
 const RECHECK_SKILLS = ["seo-verify", "seo-autofix"];
@@ -187,4 +187,22 @@ test("audithelm-init covers every setup step and never asks for a secret in chat
     }
     assert.match(text, /never ask for a key, user, or password in chat/i);
     assert.doesNotMatch(text, /paste (your|the) (api )?key/i);
+});
+
+test("growth-propose holds the merged triage + striking-distance procedure (spec 51)", () => {
+    // Formerly skills/seo-triage/SKILL.md and skills/seo-striking/SKILL.md; assertions moved here.
+    const text = skillText("growth-propose");
+    for (const needle of ["audithelm_triage", "audithelm_striking_distance", "audithelm_dataforseo",
+        "audithelm_crawl_pages", "pal-growth seo lint", "groupedByPage", "keyword cannibalization",
+        "positions 8–20", "upsideClicks", "top 5 pages by `upsideClicks`", "labState === \"complete\"",
+        "fieldState", "findingId", "never a separate report", "never site edits",
+        "blocking technical issues", "E-E-A-T", "BOFU", "no keyword stuffing", "seo-geo", "/seo-fix <findingId>",
+        "audithelm_update_finding"]) {
+        assert.ok(text.includes(needle), "growth-propose must cover " + needle);
+    }
+    assert.match(text, /DRAFT/, "growth-propose writes DRAFT proposals");
+    assert.doesNotMatch(text, /seo-triage|seo-striking/, "growth-propose must not name the retired skills");
+    for (const name of ["seo-triage", "seo-striking"]) {
+        assert.equal(fs.existsSync(path.join(SKILLS, name, "SKILL.md")), false, name + " retired");
+    }
 });

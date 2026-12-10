@@ -218,7 +218,7 @@ done
 
 # 4b. Install the SEO/AuditHelm skills shipped with pal-growth (moved out of palsync)
 echo "==> Installing pal-growth SEO/AuditHelm skills..."
-for skill in audithelm-init palbuilder-seo seo-autofix seo-fix seo-geo seo-migrate seo-striking seo-triage seo-verify; do
+for skill in audithelm-init palbuilder-seo seo-autofix seo-fix seo-geo seo-migrate seo-verify; do
   if [ ! -f "$GROWTH_REPO/skills/$skill/SKILL.md" ]; then
     echo "Error: missing '$GROWTH_REPO/skills/$skill/SKILL.md'." >&2
     exit 1
@@ -227,6 +227,21 @@ for skill in audithelm-init palbuilder-seo seo-autofix seo-fix seo-geo seo-migra
   cp -R "$GROWTH_REPO/skills/$skill" ".agents/skills/$skill"
   rm -rf ".claude/skills/$skill"
   ln -s "../../.agents/skills/$skill" ".claude/skills/$skill"
+done
+
+# 4b-retired. seo-triage and seo-striking merged into growth-propose (spec 51): remove any
+# pal-growth-installed copies from earlier installs. Only the pal-growth install shape is
+# removed: a real .agents/skills/<name> dir plus a .claude/skills/<name> symlink pointing at
+# it. A palsync-owned copy (real dirs under both roots, no such symlink) is never touched.
+for skill in seo-triage seo-striking; do
+  if [ -d ".agents/skills/$skill" ] && [ ! -L ".agents/skills/$skill" ] && [ -L ".claude/skills/$skill" ]; then
+    case "$(readlink ".claude/skills/$skill")" in
+      ../../.agents/skills/"$skill"|../.agents/skills/"$skill"|./.agents/skills/"$skill")
+        rm -rf ".agents/skills/$skill" ".claude/skills/$skill"
+        echo "    removed retired pal-growth skill $skill"
+        ;;
+    esac
+  fi
 done
 
 # 4c. Register the pal-growth MCP server, merging into each provider config so other

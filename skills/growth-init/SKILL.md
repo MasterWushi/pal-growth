@@ -106,7 +106,7 @@ State file format (`.palsync/growth-init.md`):
 
 1. Load `seo-direction`. It runs keyword discovery and validation (`audithelm_keyword_ideas`, then `audithelm_keyword_metrics`), saves paid results in `.palsync/growth-keywords.json`, and writes `STRATEGY.md` with the `## Keyword Universe`.
 2. **Human checkpoint:** show the 80/20 tiers, the top keyword clusters (volume, KD, target URL), and `Do-Not-Chase`. Ask the owner to confirm. Record the answer in `.palsync/growth-init.md`.
-3. **`.palsync/seo-context.md`:** the `pal-growth` skills `seo-triage`, `seo-striking`, `seo-geo`, `seo-fix`, and `seo-autofix` read this file. If the file holds placeholders (the `audithelm-init` stub, for example `<what the site sells or does, one line>`), fill each line from `.agents/product-marketing.md` and `STRATEGY.md`: Product, Audience, Primary topics (top clusters), Competitors, Claims to avoid. Keep its format. If the file has real content, do not change it.
+3. **`.palsync/seo-context.md`:** the `pal-growth` skills `seo-geo`, `seo-fix`, `seo-autofix`, and `growth-propose` read this file. If the file holds placeholders (the `audithelm-init` stub, for example `<what the site sells or does, one line>`), fill each line from `.agents/product-marketing.md` and `STRATEGY.md`: Product, Audience, Primary topics (top clusters), Competitors, Claims to avoid. Keep its format. If the file has real content, do not change it.
 
 ---
 

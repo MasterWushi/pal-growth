@@ -15,10 +15,10 @@ robots.txt/sitemap.xml/llms.txt. Fix every ERROR it reports.
 |---|---|
 | Write or review a page `<head>` (title, description, canonical, og, JSON-LD) | the recipe below, then `references/structured-data.md` |
 | Serve robots.txt / sitemap.xml / llms.txt from the workflow | `references/crawler-files.md` |
-| Run a full-site audit and write the report | `references/audit-workflow.md` |
-| Fix crawlability, indexing, canonicals, redirects, URLs, 404s | `references/technical.md` |
-| Write page copy, fix thin content, add E-E-A-T signals | `references/content-eeat.md` |
-| Get cited by AI answer engines (GEO), tune llms.txt / AI crawler rules | `references/geo-ai-search.md` |
+| Run a full-site audit and write the report | `growth-propose` (`site-wide` scope) |
+| Fix crawlability, indexing, canonicals, redirects, URLs, 404s | the playbook checklist (`.agents/growth-templates/CHECKLIST.template.md`) |
+| Write page copy, fix thin content, add E-E-A-T signals | `growth-propose` / `growth-execute` Pass B; checklist |
+| Get cited by AI answer engines (GEO), tune llms.txt / AI crawler rules | the `seo-geo` skill |
 | Fix images (alt, dimensions, lazy loading, formats, weight) | `references/images.md` |
 | Add hreflang, or a local-business pal with a physical address | `references/international-local.md` |
 | Improve Lighthouse performance / Core Web Vitals | `references/loading-speed.md` |
@@ -120,56 +120,15 @@ Two valid ways to fill the head, pick by how your pal is built:
 
 ---
 
-## Heading & content discipline
+## Heading, content, JSON-LD, and uniqueness pointers
 
-- **Exactly ONE `<h1>` per page**, stating the page's primary topic — keyword first. Section
-  titles are `<h2>`; never skip from `<h1>` to `<h3>`.
-- The `<title>` and `<h1>` should agree (same topic, not necessarily identical words).
-- Every `<img>` gets `alt="what the image shows"` — or `alt=""` if purely decorative. No
-  exceptions; the audit counts them.
-- Use semantic structure: `<main>`, `<section>`, `<nav>`, `<footer>` — not div soup. (The
-  design skill's composition rules already produce this; keep it.)
-- One page = one topic = one primary keyword. Don't stuff; write the offer plainly (the design
-  skill's content-economy rules ARE good SEO — scannable, front-loaded, no filler).
+Generic head/copy/schema rules live in the playbook stack, not here: targeting and one-topic-per-page rules in `STRATEGY.template.md -> ## SEO Targeting Reference`, locked schema per blueprint in `BLUEPRINTS.md` (schema matrix: `WORKSHEETS.template.md` G2.6), and copy execution in `growth-execute` Pass A. This skill keeps only the PalBuilder substrate above: exactly one `<h1>` per page (the audit counts it), ONE JSON-LD block per page with absolute URLs (`references/structured-data.md`), and per-page title/description/canonical/og values — never copy the home page head onto a subpage.
 
 ---
 
-## JSON-LD structured data — match the @type to the page, not one block for the whole site
+## Loading-speed and crawler files
 
-Put ONE `<script type="application/ld+json">` block in the page `<head>` (or one `schemaText`
-payload var in the templated pattern) — never the same generic `Organization` block on every
-page. Every URL inside JSON-LD is absolute (trap 1 below applies here too); JSON-LD is real JSON
-(double quotes, no trailing commas/comments). The `@type`-per-page-kind table and a worked
-`@graph` example: **`references/structured-data.md`** — read it before writing any page's
-JSON-LD.
-
----
-
-## Loading-speed head optimizations
-
-A correct `<head>` and a *fast* `<head>` are both this skill's job — Lighthouse perf score is
-part of SEO. Highest-impact rule: render the LCP hero image as a real `<img fetchpriority="high"
-srcset=... />` in the initial HTML, never a CSS `background-image`. Full ordered list (font
-loading, critical CSS, defer discipline, speculation rules) with code: **`references/loading-speed.md`**.
-
----
-
-## robots.txt, sitemap.xml, and llms.txt — every WEB pal needs all three
-
-Test/stage instances route **every** path through the workflow, so without an explicit
-robots.txt/sitemap.xml intercept those URLs render the homepage HTML instead of the file (this
-exact bug caused 305 Lighthouse parse errors in production). Two verified patterns — direct
-workflow intercept (no manifest dependency) or data-driven via `pal.json` Pages/a sitemap
-datalist — plus the content checklist: **`references/crawler-files.md`**. Pick Pattern A unless
-you already have a `pages`/`datalists` structure that makes B's data-driven sitemap worth it.
-
----
-
-## Per-page uniqueness
-
-Every page gets its OWN title, description, canonical, og:title/og:description/og:url, and its
-own JSON-LD `@type` — never copy the home page's head onto a subpage and call it done. The
-canonical/og:url point at THAT page's URL.
+LCP hero as a real `<img fetchpriority="high">` in the initial HTML, never a CSS `background-image`: **`references/loading-speed.md`**. robots.txt/sitemap.xml intercepts (Pattern A/B): **`references/crawler-files.md`**.
 
 ---
 

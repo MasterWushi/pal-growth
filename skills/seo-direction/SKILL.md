@@ -1,11 +1,11 @@
 ---
 name: seo-direction
-description: Strategic SEO, keyword discovery and validation (AuditHelm keyword ideas + metrics), query qualification, competitor gap discovery, and multi-page tiering using AuditHelm (GSC + AI visibility + crawl) and web-research-mcp. Run BEFORE growth-propose, seo-striking, or cro. Writes or updates STRATEGY.md.
+description: Strategic SEO, keyword discovery and validation (AuditHelm keyword ideas + metrics), query qualification, competitor gap discovery, and multi-page tiering using AuditHelm (GSC + AI visibility + crawl) and web-research-mcp. Run BEFORE growth-propose or cro. Writes or updates STRATEGY.md.
 ---
 
 # `seo-direction` — Strategic SEO & Growth Direction
 
-Establish the site-wide SEO and growth strategy in `STRATEGY.md` before running `growth-propose`, `seo-striking`, or `cro`.
+Establish the site-wide SEO and growth strategy in `STRATEGY.md` before running `growth-propose` or `cro`.
 
 ## Hard Rules
 

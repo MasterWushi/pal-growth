@@ -57,7 +57,7 @@ parses `<url>`/`<loc>` as unknown HTML tags and shows bare text instead of a rea
 
 ### Pattern B — data-driven via pal.json page entries
 
-Register `robots.txt` (and optionally `llms.txt`) as **Pages** in `pal.json` with
+Register `robots.txt` as a **Page** in `pal.json` with
 `"palType": "palTypeRobots"`, `"contentType": "text/plain"`. Route to them with
 `c.getPage("robots")` / `c.getPage("llms")`. For the sitemap, register a **Fragment** with
 `"palType": "palTypeServiceRequest"` (e.g. `sitemap.html`) holding:
@@ -92,12 +92,7 @@ function getSitemap() {
 Use this pattern when pages/posts are added dynamically (e.g. a blog) — the datalist grows
 without touching workflow code, unlike Pattern A's hardcoded `names` array.
 
-### llms.txt (bonus — modern AI-crawler discovery file)
-
-Not required, but cheap and increasingly checked: a plain-text/markdown file at `/llms.txt`
-summarizing what the product is, its core pages, key features, and what it explicitly is NOT
-(scope-bounding helps LLM answers stay accurate). Serve it the same way as robots.txt in
-whichever pattern you chose above.
+Serve `/llms.txt` the same way as robots.txt in whichever pattern you chose above; content and AI-crawler rules live in the `seo-geo` skill.
 
 ### robots.txt content checklist
 

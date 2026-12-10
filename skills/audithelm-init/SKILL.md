@@ -5,8 +5,8 @@ description: "/audithelm-init: one-time AuditHelm login, site link, and SEO base
 
 # audithelm-init: one-time AuditHelm setup for this site
 
-Run once per pal workspace. After it, `/seo-triage`, `/seo-striking`, `/seo-fix`, `/seo-geo`, and
-`/seo-verify` work on this site. Rules: `../palbuilder-seo/references/seo-rules.md`.
+Run once per pal workspace. After it, `/seo-fix`, `/seo-geo`,
+`/seo-verify`, and `growth-propose` work on this site. Rules: `../palbuilder-seo/references/seo-rules.md`.
 
 **Secrets:** never ask for a key, user, or password in chat. Never echo a secret, and never write it
 to a file in the workspace. The saved login lives in the OS keychain.
@@ -69,4 +69,4 @@ Call one read-only pal-growth MCP tool (for example `pal_seo_check {check: "lint
 `audithelm_*` tools. Then run a read-only triage: `audithelm_triage`, or
 `pal-growth audithelm triage --json` if the tools are not listed. Summarize it in at most 5 lines:
 latest check, active findings count, top failing rules, Search Console totals, and the suggested next
-skill (`/seo-triage`). Do not update findings or recheck.
+skill (`growth-propose`). Do not update findings or recheck.

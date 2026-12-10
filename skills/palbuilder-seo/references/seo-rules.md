@@ -1,6 +1,6 @@
 # SEO operating rules (AuditHelm + PalSync)
 
-Shared by `seo-triage`, `seo-striking`, `seo-fix`, `seo-geo`, `seo-verify`, and `seo-autofix`. One site per
+Shared by `seo-fix`, `seo-geo`, `seo-verify`, `seo-autofix`, and `growth-propose`. One site per
 workspace: the site is this pal, and AuditHelm uses the client linked in `.palsync/audithelm.json`.
 
 ## Site files

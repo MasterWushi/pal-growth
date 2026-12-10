@@ -20,6 +20,7 @@ Follow `../palbuilder-seo/references/seo-rules.md`. Do not edit site files or pu
 6. **Answer blocks:** for the top pages (from striking distance or the brief), check for a
    self-contained 40–80 word answer near the top that names the product and states the fact without
    surrounding context. Propose rewrites where missing.
+   Use question-shaped H2s over vague labels, and keep each section self-contained so a reader who sees only that block still gets a complete answer. Attribute statistics and claims to a named source.
 7. **AI panel:** read the AuditHelm panel with `audithelm_ai_visibility` (`panelVersion` when you
    need one version; no `panel` key means the client has no panel). Report per engine
    (`run.panel.engines[]` with `engineState` `ok`, `failed`, `capped`, or `unsupported`): for each
