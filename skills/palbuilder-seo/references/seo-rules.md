@@ -34,11 +34,19 @@ tell the user to run `/audithelm-init`. Do not guess a clientId.
   `pal-growth seo drift --diff|--snapshot --baseline .palsync/seo-baseline.json --dir . --json`.
 - `audithelm_update_finding` and `audithelm_recheck` change live AuditHelm state. `audithelm_recheck`
   queues a paid check. Run them only in the skill that calls for them. Only `seo-verify` runs a recheck, and
-  `seo-autofix` after the user agrees.
+  `seo-autofix` after the user agrees. `audithelm_update_finding` runs only inside a `growth-execute`
+  run, only for finding ids named in the proposal's `- **AuditHelm Finding:**`, never `Dismissed` or
+  `Resolved` (`In progress` plus notes only; AuditHelm recheck resolves). `growth-propose` never calls it.
 
 ## Rule 1: fix-forward diff gating
 
-Never auto-push or bulk-edit a live PalBuilder site. One exception: items in the AUTO class of
+Never auto-push or bulk-edit a live PalBuilder site. `seo-fix` and `seo-autofix` run only inside a
+`growth-execute` run for one proposal whose `**Status:**` is `APPROVED`: their scope is that
+proposal's Pass A and its `Scoped Files`. Called any other way, they make no edits and no push and
+send the owner to `/growth-propose`, then approval, then `/growth-execute`. `growth-execute` owns
+the backup, the gates, the single test-instance push, and `SHIPPED_TEST` status; the sub-skills do
+the edits and their checks and return to `growth-execute` (no double push). Inside that scope, one
+exception: items in the AUTO class of
 `seo-autofix-classes.md` may be fixed and pushed without per-diff approval when all local checks
 (`seo lint`, `seo schema`, `seo drift --diff`, and `seo agentic` when relevant) pass. Every other
 change still needs explicit approval. Before any other `pal_push` / `palsync push`, show each change as:
@@ -109,4 +117,4 @@ Snapshot (`seo drift --snapshot`) only after an approved push is done, in `seo-v
 - IndexNow (`pal-growth seo indexnow`) is an external write: submit only changed URLs after an owner-approved production publish, never a test instance.
 - Do not stuff keywords. Proposals stay in line with `.palsync/seo-context.md`.
 - SEO skills propose and check. Only an explicit user approval leads to a push, except AUTO-class
-  fixes (Rule 1).
+  fixes inside a `growth-execute` run for an APPROVED proposal (Rule 1).

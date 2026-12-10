@@ -15,6 +15,8 @@ Execute **one** human-approved on-site proposal (`proposals/NNN-<slug>.md`) usin
 - **Retry Cap:** Each Step 2 gate allows at most 3 fix-and-recheck attempts. On the 3rd failure, restore the backup and stop with `Result: FAILED at gate <N>`.
 - **Sequential Write Lanes & NO-CLOBBER Rule:** Never blend SEO, Copy, and Design edits in one pass. Snapshot protected outputs after Pass A and Pass B, and verify Pass C never alters them.
 - **No Local Rendering:** PalBuilder workflows and JEXL evaluate server-side. Never trust local file inspection alone; always push to the test instance via `pal_push` and verify rendered output.
+- **Pass A sub-skills:** `seo-fix` and `seo-autofix` run only here, for this one APPROVED proposal's Pass A and `Scoped Files`; they never run standalone. This runner owns the backup, the Step 2 gates and 3-attempt cap, the single test-instance `pal_push`, and `SHIPPED_TEST` — the sub-skills edit and check, then return (no double push, no own backup or verify loop).
+- **AuditHelm finding writes:** Only inside this run, only for the finding ids named in the proposal's `- **AuditHelm Finding:**`, call `audithelm_update_finding` with status `In progress` plus notes only — never `Dismissed` or `Resolved` (AuditHelm recheck resolves). `growth-propose` never calls it.
 - **Measurement & Analytics Boundary:** Shared rules: AuditHelm limits are in `.agents/growth-templates/STRATEGY.template.md` (AuditHelm Telemetry Limits); analytics and profile rules are in the `pal-growth` block in `CLAUDE.md`. Never write to `.agents/product-marketing.md -> ## Tested Learnings` at ship time; `growth-measure` writes learnings only from measured production results.
 - **Banned Modes & Files:**
   - Ignore `palbuilder-frontend`'s `ui-replicate` and `anti-slop.md`.
@@ -77,7 +79,7 @@ For `new-page`, `tier1-page-optimize`, and `tier2-page-refresh` with copy change
 
 ### Pass A — SEO / GEO Lane
 
-Skip Pass A if the proposal marks Pass A `N/A` (e.g., `cro-update`). Otherwise run `pal-growth` `seo-fix` / `seo-autofix` to implement the proposal's Pass A scope:
+Skip Pass A if the proposal marks Pass A `N/A` (e.g., `cro-update`). Otherwise invoke the `pal-growth` sub-skills `seo-fix` / `seo-autofix` here (they refuse to run outside this APPROVED-proposal run) to implement the proposal's Pass A scope. They edit and run their local SEO checks, then return; this runner backs up first (above), then does the single Step 2 test-instance push and gates. Inside this run they may call `audithelm_update_finding` only for the finding ids named in `- **AuditHelm Finding:**`, `In progress` plus notes only:
 - `<title>` tag and meta description
 - Canonical URL tag
 - Exactly **one `<h1>`** and clean `H1 -> H2 -> H3` heading outline

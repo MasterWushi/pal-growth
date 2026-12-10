@@ -5,8 +5,9 @@ description: "/audithelm-init: one-time AuditHelm login, site link, and SEO base
 
 # audithelm-init: one-time AuditHelm setup for this site
 
-Run once per pal workspace. After it, `/seo-fix`, `/seo-geo`,
-`/seo-verify`, and `growth-propose` work on this site. Rules: `../palbuilder-seo/references/seo-rules.md`.
+Run once per pal workspace. After it, `/seo-geo`, `/seo-verify`, and `growth-propose` work on
+this site. `/seo-fix` and `/seo-autofix` have no standalone run: `growth-execute` invokes them
+inside an APPROVED proposal's Pass A only. Rules: `../palbuilder-seo/references/seo-rules.md`.
 
 **Secrets:** never ask for a key, user, or password in chat. Never echo a secret, and never write it
 to a file in the workspace. The saved login lives in the OS keychain.

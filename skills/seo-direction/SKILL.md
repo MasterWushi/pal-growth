@@ -85,7 +85,7 @@ Group crawled URLs (`audithelm_crawl_pages`) by PalBuilder template/archetype an
 
 - **Tier 1 (Max 5–10 Money Pages):** Core commercial and conversion pages per the playbook (`b2b-saas`: product, pricing, and the 5 BOFU types — comparisons, alternatives, integrations, use-case, pricing-adjacent; `local-service`: dedicated service and service-area pages; `ecommerce`: category/listing pages, then product pages, then buying guides; `professional-services`: practice/service and office/location pages plus partner bios; `publisher`: articles, topic/section hubs, and the subscription landing page; `other`: pages tied directly to `primaryConversion`). Full SEO + Copy + `/impeccable layout` + steering + `polish`.
 - **Tier 2 (Supporting Pages):** Secondary commercial, workflow, or supporting pages per the playbook. SEO + Copy + `/impeccable normalize` + `polish`.
-- **Tier 3 (Long-Tail & Guides/Blog):** Informational and AEO pages (`guide-aeo`). Template-level fixes + `seo-autofix`.
+- **Tier 3 (Long-Tail & Guides/Blog):** Informational and AEO pages (`guide-aeo`). Template-level fixes only via an APPROVED `tech-seo`/`template-update` proposal run by `growth-execute` (its Pass A invokes `seo-autofix`); never a standalone `seo-autofix` run.
 
 Record the breakdown in `STRATEGY.draft.md` -> `## 1. Site Template Map & 80/20 Tiers` (Step 4 checkpoint).
 

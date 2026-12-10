@@ -206,3 +206,34 @@ test("growth-propose holds the merged triage + striking-distance procedure (spec
         assert.equal(fs.existsSync(path.join(SKILLS, name, "SKILL.md")), false, name + " retired");
     }
 });
+
+test("seo-fix and seo-autofix run only from growth-execute for one APPROVED proposal (spec 52)", () => {
+    for (const name of ["seo-fix", "seo-autofix"]) {
+        const text = skillText(name);
+        assert.match(text, new RegExp("^description: \"/" + name, "m"), name + " description still names its slash command");
+        for (const needle of ["only when `growth-execute` invokes", "**Status:**` is `APPROVED`",
+            "no edits and no push", "/growth-propose"]) {
+            assert.ok(text.includes(needle), name + " entry gate must cover " + needle);
+        }
+        assert.doesNotMatch(text, /palsync: fix in progress|palsync autofix:/, name + " must not use the old palsync note prefix");
+    }
+    assert.ok(skillText("seo-fix").includes("pal-growth: fix in progress"), "seo-fix uses the pal-growth note prefix");
+    assert.ok(skillText("seo-autofix").includes("pal-growth: autofix:"), "seo-autofix uses the pal-growth note prefix");
+    const autofix = skillText("seo-autofix");
+    assert.ok(autofix.includes("Never run a site-wide autonomous pass outside a proposal"), "seo-autofix bans a site-wide standalone run");
+    assert.ok(autofix.includes("Do not push yourself"), "seo-autofix leaves the push to growth-execute");
+    assert.ok(skillText("seo-fix").includes("Do not push"), "seo-fix leaves the push to growth-execute");
+});
+
+test("PROPOSAL.template.md scopes audithelm_update_finding to growth-execute findings (spec 52)", () => {
+    const text = read(path.join(__dirname, "..", "templates", "PROPOSAL.template.md"));
+    assert.ok(text.includes("inside `growth-execute` only"), "template allows the call inside growth-execute only");
+    assert.ok(text.includes("- **AuditHelm Finding:**"), "template scopes the call to named finding ids");
+    assert.ok(text.includes("`In progress` plus notes only"), "template limits the write to In progress plus notes");
+    assert.doesNotMatch(text, /Banned commands\/writes:\*\*:[^\n]*audithelm_update_finding`\./, "template no longer bans the call outright on the banned line");
+});
+
+test("growth-propose still bans audithelm_update_finding (spec 52)", () => {
+    const text = skillText("growth-propose");
+    assert.ok(text.includes("Never call `audithelm_update_finding`"), "growth-propose keeps its ban");
+});

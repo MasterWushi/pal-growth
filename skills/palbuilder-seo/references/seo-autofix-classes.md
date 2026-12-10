@@ -1,6 +1,7 @@
 # SEO fix classes: AUTO vs HUMAN
 
-Used by `seo-autofix` and `seo-fix`, with `seo-rules.md`. Put every failing AuditHelm result and
+Used by `seo-autofix` and `seo-fix` inside a `growth-execute` run for one APPROVED proposal, with
+`seo-rules.md`. Never a standalone site-wide run. Put every failing AuditHelm result and
 active finding in exactly one class. **Unsure → HUMAN.** Anything that adds or changes a claim →
 HUMAN.
 

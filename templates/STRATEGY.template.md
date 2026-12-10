@@ -31,7 +31,7 @@ All work must raise search clicks or conversions from those clicks.
 Group crawled URLs (`audithelm_crawl_pages`) by PalBuilder template/archetype and assign 80/20 priority tiers. **Tiers come from `PLAYBOOKS.md -> <playbook> -> Tier 1 pages`.**
 - **Tier 1 (Max 5–10 Money Pages):** Highest revenue/conversion impact per `PLAYBOOKS.md`; receives full SEO + Copy + `/impeccable layout` + steering + `polish`.
 - **Tier 2 (Supporting Pages):** Secondary commercial, workflow, or supporting pages; receives SEO + Copy + `/impeccable normalize` + `polish`.
-- **Tier 3 (Long-Tail & Guides/Blog):** Informational and AEO pages; inherits template fixes + `seo-autofix`.
+- **Tier 3 (Long-Tail & Guides/Blog):** Informational and AEO pages; inherits template fixes only via an APPROVED `tech-seo`/`template-update` proposal run by `growth-execute` (its Pass A invokes `seo-autofix`).
 
 > Replace the example rows below with the site's actual templates/URLs matching `.agents/growth-templates/PLAYBOOKS.md` -> `<playbook>`:
 

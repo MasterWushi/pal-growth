@@ -52,7 +52,8 @@
     "48-audithelm-playbook-tools",
     "49-ai-visibility-panel",
     "50-seo-migrate",
-    "51-playbook-seo-trim"
+    "51-playbook-seo-trim",
+    "52-execute-only-seo-fixes"
   ],
   "specs": [
     {
@@ -1099,6 +1100,38 @@
         "AGENTS.md",
         "README.md",
         "specs/26-v3-verification.md",
+        "specs/manifest.json"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "52-execute-only-seo-fixes",
+      "file": "specs/52-execute-only-seo-fixes.md",
+      "title": "Run seo-fix and seo-autofix Only From growth-execute; Allow Scoped audithelm_update_finding",
+      "depends_on": [
+        "51-playbook-seo-trim"
+      ],
+      "estimated_steps": 6,
+      "status": "passed",
+      "attempts": 0,
+      "deliverables": [
+        "specs/52-execute-only-seo-fixes.md",
+        "skills/seo-fix/SKILL.md",
+        "skills/seo-autofix/SKILL.md",
+        "skills/seo-verify/SKILL.md",
+        "skills/growth-execute/SKILL.md",
+        "skills/growth-propose/SKILL.md",
+        "skills/seo-direction/SKILL.md",
+        "skills/audithelm-init/SKILL.md",
+        "skills/palbuilder-seo/references/seo-rules.md",
+        "skills/palbuilder-seo/references/seo-autofix-classes.md",
+        "templates/STRATEGY.template.md",
+        "templates/PROPOSAL.template.md",
+        "templates/CLAUDE.growth.md",
+        "test/seoSkills.test.js",
+        "MASTER_PLAN.md",
+        "AGENTS.md",
+        "README.md",
         "specs/manifest.json"
       ],
       "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."

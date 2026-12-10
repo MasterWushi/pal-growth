@@ -1,17 +1,30 @@
 ---
 name: seo-fix
-description: "/seo-fix <findingId>: one AuditHelm finding to a checked local fix; stops before push."
+description: "/seo-fix <findingId>: growth-execute Pass A sub-step only, for one APPROVED proposal; never run standalone."
 ---
 
-# seo-fix: one finding to a checked local fix
+# seo-fix: one finding to a checked local fix (growth-execute Pass A only)
+
+**Entry gate:** Run only when `growth-execute` invokes this skill for one proposal whose
+`**Status:**` is `APPROVED` (proposal id given). Scope is that proposal's Pass A and its
+`Scoped Files` only. If called any other way (the owner types `/seo-fix` directly), make
+no edits and no push: tell the owner to run `/growth-propose`, approve the proposal, then
+`/growth-execute`.
 
 Follow `../palbuilder-seo/references/seo-rules.md`. Argument: the AuditHelm `findingId`. The AUTO/HUMAN
-classes are in `../palbuilder-seo/references/seo-autofix-classes.md`; `/seo-autofix` fixes all AUTO items.
+classes are in `../palbuilder-seo/references/seo-autofix-classes.md`; inside the same `growth-execute`
+Pass A, `seo-autofix` handles the proposal's other AUTO items.
+
+`growth-execute` owns the backup, the gates, the single test-instance push, and `SHIPPED_TEST`
+status. This skill does the edits and the local checks below, then returns the diff and check
+results to `growth-execute`; it does not push, back up, or run `/seo-verify` itself.
 
 1. Linked-site check (rules file). If the site is not linked, stop and point to `/audithelm-init`.
 2. `audithelm_triage` and find the finding in it. If it is absent, stop and say so.
-3. `audithelm_update_finding {findingId, status: "In progress", note: "palsync: fix in progress"}`.
-   On `invalid_input` or `unknown_action`, report the error (rules file) and continue locally.
+3. Only inside this `growth-execute` run, and only when `findingId` matches the proposal's
+   `- **AuditHelm Finding:**`: `audithelm_update_finding {findingId, status: "In progress", note: "pal-growth: fix in progress"}`.
+   Never set `Dismissed` or `Resolved`; AuditHelm recheck resolves. On `invalid_input` or
+   `unknown_action`, report the error (rules file) and continue locally.
 4. Inspect the local files the finding concerns:
    - **JSON-LD** (`pal-growth seo schema --dir . --json`): fix syntax errors and missing required fields
      for `Organization`, `SoftwareApplication`, `FAQPage`, `BreadcrumbList`. JSON-LD describes only
@@ -32,6 +45,7 @@ classes are in `../palbuilder-seo/references/seo-autofix-classes.md`; `/seo-auto
    them. Block only on drift rows you did not intend (for example lost JSON-LD, title, canonical, or
    robots on pages you did not touch). If lint, schema, or agentic report `errors`, drift has an
    unintended row, or a push-gate BLOCK appears, fix or revert your local edit and report.
-7. **Stop.** Show the diff and check results, and ask for explicit approval to push. Do not push
-   before approval, and do not set the finding to `Resolved`. After approval and push, run
-   `/seo-verify <findingId>`.
+7. **Stop and return.** Show the diff and check results to `growth-execute`. Do not push, do not
+   set the finding to `Resolved`, and do not run `/seo-verify <findingId>` yourself:
+   `growth-execute` pushes once to the test instance (Step 2 gate 2) and runs `/seo-verify`
+   at its gate 4.

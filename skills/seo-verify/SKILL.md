@@ -14,10 +14,13 @@ only after the user approved and completed a push for this site. If that is not 
    route count.
 3. `audithelm_recheck` (CLI: `pal-growth audithelm recheck --json`). This queues a paid check. If it
    returns `state: "already_running"`, report that and continue; it is not an error.
-4. If a `findingId` is given:
-   `audithelm_update_finding {findingId, note: "<change summary: files, what changed, push date, recheck state>"}`.
-   Keep the status unchanged. Set `Resolved` only after the recheck shows the rule passing and the
-   user agrees.
+4. AuditHelm write scope: call `audithelm_update_finding` only inside a `growth-execute` run,
+   and only for a `findingId` named in that proposal's `- **AuditHelm Finding:**`. Outside
+   `growth-execute` (for example a standalone Stage 1 checklist tick), make no AuditHelm write
+   and report the note text to the owner instead. Inside that scope, if a `findingId` is given:
+   `audithelm_update_finding {findingId, note: "pal-growth: <change summary: files, what changed, push date, recheck state>"}`.
+   Keep the status unchanged (`In progress` plus notes only; never `Dismissed` or `Resolved`).
+   Set `Resolved` only after the recheck shows the rule passing and the user agrees.
 5. Reach and depth: run `pal-growth seo reach --origin <test instance URL> --json` and
    `pal-growth seo reach --origin <production URL> --json` (read-only; at most 60 requests each), and
    `pal-growth seo depth --json --dir .` after edits. Report blocked bots, redirect chains, certificate
