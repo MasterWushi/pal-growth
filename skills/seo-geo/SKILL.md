@@ -20,6 +20,17 @@ Follow `../palbuilder-seo/references/seo-rules.md`. Do not edit site files or pu
 6. **Answer blocks:** for the top pages (from striking distance or the brief), check for a
    self-contained 40–80 word answer near the top that names the product and states the fact without
    surrounding context. Propose rewrites where missing.
-7. Present the proposals as `FILE / ISSUE / PROPOSED DIFF / WHY` with the 4 rubric fields. Robots or
+7. **AI panel:** read the AuditHelm panel with `audithelm_ai_visibility` (`panelVersion` when you
+   need one version; no `panel` key means the client has no panel). Report per engine
+   (`run.panel.engines[]` with `engineState` `ok`, `failed`, `capped`, or `unsupported`): for each
+   `results[]` row (`promptId`, `engine`, `state`, `brandNamed`, `brandCited`, `citedUrls[]`,
+   `descriptionText`, `competitorsNamed[]`, `runAt`) report named, cited, and competitors named.
+   Compare `descriptionText` with the brand facts sheet and flag any fact it gets wrong. An engine
+   with `engineState: "unsupported"` prints `no data: engine not supported`. A `failed` or `capped`
+   engine, and any result whose `state` is not `ok`, prints `no data: <engineState or state>`.
+   Never compare results across panel versions. A manual panel run is a paid run (target at most
+   $2 per client per month inside the workspace cap): give the cost estimate first and run it only
+   after the owner approves; the monthly panel run needs no extra approval.
+8. Present the proposals as `FILE / ISSUE / PROPOSED DIFF / WHY` with the 4 rubric fields. Robots or
    llms changes need `seo agentic` before any push. Save to
    `.palsync/seo-reports/YYYY-MM-DD-seo-geo.md`.

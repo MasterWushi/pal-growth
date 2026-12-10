@@ -60,6 +60,16 @@ Purpose: the client's written approval of the update response rule ("wait one we
 | Item | Rule or target | Client approval (name) | Approval date | Where the approval is filed |
 |---|---|---|---|---|
 
+## AI panel prompts
+
+Purpose: the fixed prompt list for the AuditHelm AI visibility panel. Gates: Q5, G6.3 step 5. Reference for `seo-geo`; not part of a proposal or `STRATEGY.md`. Draft up to 20 prompts (brand, category, comparison, and problem prompts) from customer words in `.agents/product-marketing.md`. The owner approves the list before the panel runs. A change starts a new panel version; never compare results across versions. When the monthly panel runs, it asks each engine (ChatGPT, Perplexity, Gemini) every prompt.
+
+| # | Category (`brand` / `category` / `comparison` / `problem`) | Prompt | Owner approval | Date |
+|---|---|---|---|---|
+
+| Panel version | Approved by | Approval date | First run month |
+|---|---|---|---|
+
 ## Citation audit
 
 Purpose: one row for each directory listing. Gates: N-L8, Q7.
