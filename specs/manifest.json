@@ -58,7 +58,8 @@
     "54-growth-state-tools",
     "55-measure-noise-band",
     "56-skill-eval-harness",
-    "57-skill-rule-audit"
+    "57-skill-rule-audit",
+    "58-update-finding-guard"
   ],
   "specs": [
     {
@@ -1278,6 +1279,35 @@
         "README.md",
         "specs/manifest.json",
         "specs/57-skill-rule-audit.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "58-update-finding-guard",
+      "file": "specs/58-update-finding-guard.md",
+      "title": "Optional proposalId Guard on audithelm_update_finding",
+      "depends_on": [
+        "53-proposals-validate"
+      ],
+      "estimated_steps": 5,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "src/mcp/audithelmTools.js",
+        "src/cli/audithelmCommand.js",
+        "src/core/proposals.js",
+        "test/audithelm.test.js",
+        "test/seoSkills.test.js",
+        "skills/growth-execute/SKILL.md",
+        "skills/seo-fix/SKILL.md",
+        "skills/seo-autofix/SKILL.md",
+        "skills/seo-verify/SKILL.md",
+        "templates/PROPOSAL.template.md",
+        "MASTER_PLAN.md",
+        "AGENTS.md",
+        "README.md",
+        "specs/manifest.json",
+        "specs/58-update-finding-guard.md"
       ],
       "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
     }

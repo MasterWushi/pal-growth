@@ -29,7 +29,7 @@ Read `specs/COMMON_V4.md` first.
 
 ## Data limit (read before you build)
 
-`audithelm_gsc_daily` returns **site-wide** daily rows only: `date`, `clicks`, `impressions`, `ctr`, `position`. It has no page or query dimension. Page and query numbers come only from `audithelm_search_console` windows (period totals, top 25 pages and 25 queries). So code cannot measure the noise of one page directly. This spec uses two default estimates and states the limit in the output. A per-page daily series from AuditHelm is an external request to the AuditHelm builder. It is out of scope here.
+`audithelm_gsc_daily` returns **site-wide** daily rows only: `date`, `clicks`, `impressions`, `ctr`, `position`. It has no page or query dimension. Page and query numbers come only from `audithelm_search_console` windows (period totals, top 25 pages and 25 queries). So code cannot measure the noise of one page directly. This spec uses two default estimates and states the limit in the output. A per-page daily series from AuditHelm is an external request to the AuditHelm builder. The owner approved sending that request on 2026-12-11, and it is kept as a local working file. It is out of scope here. When AuditHelm ships per-page daily rows, a later spec can replace the site-wide estimate.
 
 ## Goal
 
