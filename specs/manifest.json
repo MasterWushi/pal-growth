@@ -53,7 +53,12 @@
     "49-ai-visibility-panel",
     "50-seo-migrate",
     "51-playbook-seo-trim",
-    "52-execute-only-seo-fixes"
+    "52-execute-only-seo-fixes",
+    "53-proposals-validate",
+    "54-growth-state-tools",
+    "55-measure-noise-band",
+    "56-skill-eval-harness",
+    "57-skill-rule-audit"
   ],
   "specs": [
     {
@@ -1133,6 +1138,146 @@
         "AGENTS.md",
         "README.md",
         "specs/manifest.json"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "53-proposals-validate",
+      "file": "specs/53-proposals-validate.md",
+      "title": "Deterministic Proposal Validator (pal-growth proposals validate and growth_proposals_validate)",
+      "depends_on": [
+        "52-execute-only-seo-fixes"
+      ],
+      "estimated_steps": 7,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "src/core/proposals.js",
+        "src/cli/proposalsCommand.js",
+        "src/mcp/growthTools.js",
+        "src/mcp/server.js",
+        "bin/pal-growth.js",
+        "test/proposals.test.js",
+        "test/cliCommands.test.js",
+        "test/seoSkills.test.js",
+        "skills/growth-propose/SKILL.md",
+        "skills/growth-execute/SKILL.md",
+        "templates/PROPOSAL.template.md",
+        "MASTER_PLAN.md",
+        "AGENTS.md",
+        "README.md",
+        "specs/manifest.json",
+        "specs/53-proposals-validate.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "54-growth-state-tools",
+      "file": "specs/54-growth-state-tools.md",
+      "title": "Code for the Profile Stamp, Due Reminder, and Calibration",
+      "depends_on": [
+        "53-proposals-validate"
+      ],
+      "estimated_steps": 7,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "src/core/growthState.js",
+        "src/cli/proposalsCommand.js",
+        "src/mcp/growthTools.js",
+        "src/mcp/server.js",
+        "test/growthState.test.js",
+        "test/seoSkills.test.js",
+        "skills/growth-propose/SKILL.md",
+        "skills/seo-direction/SKILL.md",
+        "skills/growth-execute/SKILL.md",
+        "skills/growth-measure/SKILL.md",
+        "skills/growth-init/SKILL.md",
+        "templates/PROPOSAL.template.md",
+        "templates/STRATEGY.template.md",
+        "MASTER_PLAN.md",
+        "AGENTS.md",
+        "README.md",
+        "specs/manifest.json",
+        "specs/54-growth-state-tools.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "55-measure-noise-band",
+      "file": "specs/55-measure-noise-band.md",
+      "title": "Calculated Noise Band for growth-measure Verdicts",
+      "depends_on": [
+        "54-growth-state-tools"
+      ],
+      "estimated_steps": 6,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "src/core/measureBand.js",
+        "src/cli/proposalsCommand.js",
+        "src/mcp/growthTools.js",
+        "src/mcp/server.js",
+        "test/measureBand.test.js",
+        "test/seoSkills.test.js",
+        "skills/growth-measure/SKILL.md",
+        "MASTER_PLAN.md",
+        "AGENTS.md",
+        "README.md",
+        "specs/manifest.json",
+        "specs/55-measure-noise-band.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "56-skill-eval-harness",
+      "file": "specs/56-skill-eval-harness.md",
+      "title": "Offline Skill Eval Harness (Sample Workspaces and Rule Checks)",
+      "depends_on": [
+        "53-proposals-validate"
+      ],
+      "estimated_steps": 8,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "eval/README.md",
+        "eval/cases.json",
+        "eval/fixtures/",
+        "eval/check.js",
+        "eval/run.sh",
+        "test/evalCheck.test.js",
+        "MASTER_PLAN.md",
+        "AGENTS.md",
+        "README.md",
+        "specs/manifest.json",
+        "specs/56-skill-eval-harness.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "57-skill-rule-audit",
+      "file": "specs/57-skill-rule-audit.md",
+      "title": "Skill Rule Audit (Protect the Owner in Code, Remove Rules That Do Not Help)",
+      "depends_on": [
+        "54-growth-state-tools",
+        "55-measure-noise-band",
+        "56-skill-eval-harness"
+      ],
+      "estimated_steps": 6,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "specs/RULE_AUDIT.md",
+        "skills/*/SKILL.md",
+        "templates/PROPOSAL.template.md",
+        "templates/STRATEGY.template.md",
+        "eval/cases.json",
+        "eval/fixtures/",
+        "test/seoSkills.test.js",
+        "MASTER_PLAN.md",
+        "README.md",
+        "specs/manifest.json",
+        "specs/57-skill-rule-audit.md"
       ],
       "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
     }
