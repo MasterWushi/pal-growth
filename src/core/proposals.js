@@ -1,0 +1,494 @@
+"use strict";
+// Pure parser + validator for proposals/*.md (spec 53). No network, no writes: loadProposals
+// only reads a proposals directory. The header labels are exactly the ones
+// templates/PROPOSAL.template.md writes (- **Status:**, - **Type:**, ...), per COMMON_V4 rule 3.
+const fs = require("fs");
+const path = require("path");
+
+const STATUSES = ["DRAFT", "APPROVED", "SHIPPED_TEST", "PUBLISHED", "OWNER_DONE", "MEASURED", "REJECTED"];
+const TYPES = ["template-update", "tier1-page-optimize", "tier2-page-refresh", "new-page", "tech-seo", "cro-update", "off-site", "tracker-task"];
+const OFF_SITE_TYPES = ["off-site", "tracker-task"];
+const GOAL_METRICS = ["clicks", "conversions", "none"];
+const TRACKER_TYPES = ["Bug", "Feature", "Improvement", "Suggestion", "Task"];
+const DONE_DEPENDENCY_STATUSES = ["SHIPPED_TEST", "PUBLISHED", "MEASURED", "OWNER_DONE"];
+const PUBLISHED_STATUSES = ["PUBLISHED", "OWNER_DONE", "MEASURED"];
+
+function cleanValue(value) {
+    let s = String(value === undefined || value === null ? "" : value).trim();
+    s = s.replace(/^`+/, "").replace(/`+$/, "").trim();
+    return s;
+}
+
+// Legacy files may repeat the Status label or carry a trailing lifecycle note
+// (see skills/growth-execute/SKILL.md Step 0). Normalize that away here, but keep
+// the value's case exactly: a lowercase "approved" is an invalid Status, not APPROVED.
+function cleanStatus(value) {
+    let s = cleanValue(value);
+    s = s.replace(/^Status:\s*/i, "");
+    s = s.replace(/\s*\*\(.*\)\*\s*$/, "");
+    return cleanValue(s);
+}
+
+// --- Reference tokens (Depends on / Supersedes / Reverts) -------------------
+// Every token is parsed, never silently dropped. A token is well formed only as
+// the word "none" (sole token) or a 3-digit id. Anything else is kept verbatim in
+// `raw` so validate and canExecute can flag it instead of ignoring it ("1000"
+// previously vanished and the gate passed a phantom dependency). Prose tokens
+// around a comma list are malformed too: only comma/space separated ids count.
+function parseRefTokens(value) {
+    const s = cleanValue(value);
+    if (!s) return { ids: [], malformed: [] };
+    if (/^none$/i.test(s)) return { ids: [], malformed: [] };
+    const ids = [];
+    const malformed = [];
+    for (const part of s.split(",")) {
+        for (const token of part.trim().split(/\s+/).filter(Boolean)) {
+            if (/^\d{3}$/.test(token)) ids.push(token);
+            else malformed.push(token);
+        }
+    }
+    return { ids, malformed };
+}
+
+function extractIds(value) {
+    return parseRefTokens(value).ids;
+}
+
+// --- Masking ---------------------------------------------------------------
+// Header fields inside HTML comments and fenced code blocks are examples, not
+// real fields. Blank them out (keeping line count and offsets for sections)
+// before header parsing so a commented-out `- **Status:**` never wins.
+function maskIgnored(lines) {
+    const out = [];
+    let inComment = false;
+    let inFence = false;
+    let fenceMark = "";
+    for (const rawLine of lines) {
+        let line = String(rawLine);
+        const fence = /^\s*```/.exec(line);
+        if (!inComment && !inFence && fence) {
+            // Opening fence: ``` or ```lang (capture the backtick run length).
+            const run = /^(\s*)(`{3,})/.exec(line);
+            inFence = true;
+            fenceMark = run[2];
+            out.push("");
+            continue;
+        }
+        if (inFence) {
+            const close = new RegExp("^\\s*" + fenceMark + "\\s*$").test(line) || /^\s*```\s*$/.test(line);
+            if (close) { inFence = false; fenceMark = ""; }
+            out.push("");
+            continue;
+        }
+        // Strip HTML comments, which may span lines or share a line with content.
+        let kept = "";
+        let i = 0;
+        while (i < line.length) {
+            if (inComment) {
+                const end = line.indexOf("-->", i);
+                if (end === -1) { i = line.length; break; }
+                inComment = false;
+                i = end + 3;
+            } else {
+                const start = line.indexOf("<!--", i);
+                if (start === -1) { kept += line.slice(i); break; }
+                kept += line.slice(i, start);
+                const end = line.indexOf("-->", start + 4);
+                if (end === -1) { inComment = true; i = line.length; break; }
+                i = end + 3;
+            }
+        }
+        out.push(kept);
+    }
+    return out;
+}
+
+function headerFields(lines) {
+    const fields = Object.create(null);
+    for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith("- **")) continue;
+        const matches = [...trimmed.matchAll(/\*\*([^*:\n]+):\*\*/g)];
+        for (let i = 0; i < matches.length; i++) {
+            const label = matches[i][1].trim();
+            if (!label || Object.prototype.hasOwnProperty.call(fields, label)) continue;
+            const start = matches[i].index + matches[i][0].length;
+            const end = i + 1 < matches.length ? matches[i + 1].index : trimmed.length;
+            let value = trimmed.slice(start, end).trim();
+            value = value.replace(/[\s—–-]+$/, "").trim();
+            fields[label] = cleanValue(value);
+        }
+    }
+    return fields;
+}
+
+function parseSections(lines) {
+    // Null-prototype object: a "## __proto__" heading must stay an ordinary key.
+    const sections = Object.create(null);
+    let current = null;
+    for (const line of lines) {
+        const heading = /^##\s+(.+?)\s*$/.exec(line);
+        if (heading) {
+            current = heading[1].trim();
+            if (!Object.prototype.hasOwnProperty.call(sections, current)) sections[current] = [];
+            continue;
+        }
+        if (current !== null) sections[current].push(line);
+    }
+    for (const key of Object.keys(sections)) {
+        sections[key] = sections[key].join("\n")
+            .replace(/<!--[\s\S]*?-->/g, "")
+            .replace(/^\s*---\s*$/gm, "")
+            .trim();
+    }
+    return sections;
+}
+
+function parseProposal(text, file) {
+    const source = String(text === undefined || text === null ? "" : text);
+    const lines = source.split(/\r?\n/);
+    const masked = maskIgnored(lines);
+    const firstSection = masked.findIndex(line => /^##\s+/.test(line));
+    const headerLines = firstSection === -1 ? masked : masked.slice(0, firstSection);
+    const fields = headerFields(headerLines);
+    if (Object.prototype.hasOwnProperty.call(fields, "Status")) fields.Status = cleanStatus(fields.Status);
+    const base = file ? path.basename(String(file)) : "";
+    const idMatch = /^(\d+)/.exec(base);
+    const sections = parseSections(masked);
+    const depends = parseRefTokens(fields["Depends on"]);
+    const supersedes = parseRefTokens(fields.Supersedes);
+    const reverts = parseRefTokens(fields.Reverts);
+    return {
+        file: file || null,
+        id: idMatch ? idMatch[1] : null,
+        fields,
+        sections,
+        status: fields.Status || "",
+        type: fields.Type || "",
+        goalMetric: fields["Goal Metric"] || "",
+        published: fields.Published || "",
+        dependsOn: depends.ids,
+        supersedes: supersedes.ids,
+        reverts: reverts.ids,
+        // Raw tokens that are not "none" and not a 3-digit id. Validate and
+        // canExecute flag every one; no dependency is ever silently dropped.
+        malformedRefs: [
+            ...depends.malformed.map(token => ({ field: "Depends on", token })),
+            ...supersedes.malformed.map(token => ({ field: "Supersedes", token })),
+            ...reverts.malformed.map(token => ({ field: "Reverts", token }))
+        ],
+        stale: Object.prototype.hasOwnProperty.call(fields, "Stale") ? fields.Stale : null,
+        summary: sections.Summary || ""
+    };
+}
+
+class ProposalsError extends Error {
+    constructor(message) {
+        super(message);
+        this.name = "ProposalsError";
+        this.code = "PROPOSALS_USAGE";
+    }
+}
+
+// Load a proposals directory. A missing/unreadable directory or an unreadable
+// file throws ProposalsError (callers report it as a usage error, exit 2) —
+// never a silent clean pass. An existing but empty directory loads as [].
+function loadProposals(dir) {
+    if (!dir || typeof dir !== "string") throw new ProposalsError("Proposals directory is missing; point --dir at the workspace root.");
+    let stat;
+    try {
+        stat = fs.statSync(dir);
+    } catch (err) {
+        throw new ProposalsError("Proposals directory does not exist or cannot be read: " + dir + " (" + (err && err.code ? err.code : err.message) + ")");
+    }
+    if (!stat.isDirectory()) throw new ProposalsError("Proposals path is not a directory: " + dir);
+    let entries;
+    try {
+        entries = fs.readdirSync(dir);
+    } catch (err) {
+        throw new ProposalsError("Proposals directory cannot be read: " + dir + " (" + (err && err.code ? err.code : err.message) + ")");
+    }
+    return entries
+        .filter(name => /\.md$/i.test(name) && !/^readme\.md$/i.test(name) && !name.startsWith("."))
+        .sort()
+        .map(name => {
+            const file = path.join(dir, name);
+            try {
+                return parseProposal(fs.readFileSync(file, "utf8"), file);
+            } catch (err) {
+                throw new ProposalsError("Proposal file cannot be read: " + file + " (" + (err && err.code ? err.code : err.message) + ")");
+            }
+        });
+}
+
+function validDate(value) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(cleanValue(value));
+    if (!m) return false;
+    const year = Number(m[1]), month = Number(m[2]), day = Number(m[3]);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+function countsById(list) {
+    const counts = new Map();
+    for (const p of list || []) {
+        if (p && p.id) counts.set(p.id, (counts.get(p.id) || 0) + 1);
+    }
+    return counts;
+}
+
+function byIdMap(list) {
+    const map = new Map();
+    for (const p of list || []) {
+        if (p && p.id && !map.has(p.id)) map.set(p.id, p);
+    }
+    return map;
+}
+
+function cycleFindings(list, push) {
+    const byId = byIdMap(list);
+    const state = new Map(); // id -> "visiting" | "done"
+    const stack = [];
+    const reported = new Set();
+    function visit(id) {
+        state.set(id, "visiting");
+        stack.push(id);
+        const proposal = byId.get(id);
+        for (const dep of (proposal && proposal.dependsOn) || []) {
+            if (!byId.has(dep)) continue;
+            if (state.get(dep) === "visiting") {
+                const cycle = stack.slice(stack.indexOf(dep)).concat(dep);
+                const key = cycle.slice(0, -1).sort().join(",");
+                if (!reported.has(key)) {
+                    reported.add(key);
+                    for (const member of new Set(cycle)) {
+                        const owner = byId.get(member);
+                        push(owner, "dependency-cycle", "Depends on cycle: " + cycle.join(" -> ") + ".");
+                    }
+                }
+            } else if (!state.has(dep)) {
+                visit(dep);
+            }
+        }
+        stack.pop();
+        state.set(id, "done");
+    }
+    for (const p of list || []) {
+        if (p && p.id && byId.get(p.id) === p && !state.has(p.id)) visit(p.id);
+    }
+}
+
+function validateProposals(list) {
+    const proposals = Array.isArray(list) ? list : [];
+    const findings = [];
+    const push = (p, rule, message) => findings.push({ file: (p && p.file) || null, id: (p && p.id) || null, rule, message });
+    const counts = countsById(proposals);
+    const idSet = new Set(counts.keys());
+
+    for (const p of proposals) {
+        if (!p) continue;
+        if (!p.id) {
+            push(p, "invalid-id", "File name must start with the numeric proposal id (NNN).");
+        } else if (counts.get(p.id) > 1) {
+            push(p, "duplicate-id", "Proposal id " + p.id + " is used by more than one file in proposals/.");
+        }
+
+        const status = p.status || "";
+        const type = p.type || "";
+        const statusValid = STATUSES.includes(status);
+        const typeValid = TYPES.includes(type);
+        if (!statusValid) {
+            push(p, "invalid-status", status
+                ? "Status \"" + status + "\" is not one of " + STATUSES.join(", ") + "."
+                : "Missing Status; it must be one of " + STATUSES.join(", ") + ".");
+        }
+        if (!typeValid) {
+            push(p, "invalid-type", type
+                ? "Type \"" + type + "\" is not one of the 8 valid types."
+                : "Missing Type; it must be one of the 8 valid types.");
+        }
+        if (statusValid && typeValid) {
+            if (OFF_SITE_TYPES.includes(type) && (status === "SHIPPED_TEST" || status === "PUBLISHED")) {
+                push(p, "status-type-mismatch", type + " proposals never use " + status + " (use OWNER_DONE when the owner steps are done).");
+            } else if (!OFF_SITE_TYPES.includes(type) && status === "OWNER_DONE") {
+                push(p, "status-type-mismatch", status + " is only for off-site and tracker-task proposals, not " + type + ".");
+            }
+        }
+
+        if (!GOAL_METRICS.includes(p.goalMetric || "")) {
+            push(p, "invalid-goal-metric", (p.goalMetric
+                ? "Goal Metric \"" + p.goalMetric + "\""
+                : "Missing Goal Metric") + " must be clicks, conversions, or none.");
+        }
+        // A Summary of only HTML tags (after comment masking) is empty.
+        const summaryText = String(p.summary || "").replace(/<[^>]*>/g, "").trim();
+        if (!summaryText) {
+            push(p, "empty-summary", "## Summary is missing or empty (HTML tags alone do not count).");
+        }
+
+        if (status === "REJECTED") {
+            const reason = p.fields && p.fields["Rejected Reason"] ? String(p.fields["Rejected Reason"]).trim() : "";
+            const ok = /^false positive:/i.test(reason) || /^duplicate of \d+:/i.test(reason) || /^out of scope:/i.test(reason);
+            if (!ok) {
+                push(p, "rejected-reason", "REJECTED needs a Rejected Reason starting with \"false positive:\", \"duplicate of NNN:\", or \"out of scope:\".");
+            }
+        }
+
+        if (type === "tracker-task") {
+            const trackerType = p.fields && p.fields["Tracker Type"] ? String(p.fields["Tracker Type"]).trim() : "";
+            const ok = TRACKER_TYPES.some(t => t.toLowerCase() === trackerType.toLowerCase());
+            if (!ok) {
+                push(p, "invalid-tracker-type", "tracker-task needs a valid Tracker Type (" + TRACKER_TYPES.join(", ") + ").");
+            }
+        }
+        if (OFF_SITE_TYPES.includes(type)) {
+            const scoped = p.fields && p.fields["Scoped Files"] ? String(p.fields["Scoped Files"]).trim() : "";
+            if (scoped.toUpperCase() !== "N/A") {
+                push(p, "scoped-files", type + " proposals must have Scoped Files: N/A.");
+            }
+            const ownerSteps = p.fields && p.fields["Owner steps"] ? String(p.fields["Owner steps"]).trim() : "";
+            if (!ownerSteps) {
+                push(p, "owner-steps", type + " proposals must have Owner steps.");
+            }
+        }
+
+        // Malformed reference tokens (e.g. "1000", "abc") are findings, and a
+        // well-formed id that does not exist is unknown. Nothing is dropped.
+        for (const bad of p.malformedRefs || []) {
+            push(p, "invalid-" + bad.field.toLowerCase().replace(/\s+/g, "-") + "-ref",
+                bad.field + " token \"" + bad.token + "\" is not a 3-digit proposal id (use \"none\" or NNN ids).");
+        }
+        const refs = [
+            ["Depends on", p.dependsOn || [], "unknown-depends-on"],
+            ["Supersedes", p.supersedes || [], "unknown-supersedes"],
+            ["Reverts", p.reverts || [], "unknown-reverts"]
+        ];
+        for (const [label, ids, rule] of refs) {
+            for (const ref of ids) {
+                if (!idSet.has(ref)) push(p, rule, label + " refers to proposal " + ref + ", which does not exist in proposals/.");
+            }
+        }
+
+        if (PUBLISHED_STATUSES.includes(status) && !validDate(p.published)) {
+            push(p, "published-date", status + " needs a Published date in YYYY-MM-DD form.");
+        }
+    }
+
+    cycleFindings(proposals, push);
+    return findings;
+}
+
+function normalizeId(id) {
+    const s = String(id === undefined || id === null ? "" : id).trim().replace(/^#/, "");
+    return /^\d+$/.test(s) ? s.padStart(3, "0") : s;
+}
+
+// The same rule as the growth-execute entry gate (AGENTS.md HITL lane 3).
+// Duplicate ids refuse: an id that resolves to more than one file can never be
+// executed or relied on as a dependency. Malformed reference tokens block too.
+function canExecute(list, id, profileConfirmedAt, strategyConfirmedAt) {
+    const want = normalizeId(id);
+    const proposals = Array.isArray(list) ? list : [];
+    const counts = countsById(proposals);
+    const byId = byIdMap(proposals);
+    const proposal = byId.get(want);
+    const reasons = [];
+    if (!proposal) {
+        return { ok: false, reasons: ["Proposal " + (want || "(empty)") + " not found in proposals/."] };
+    }
+    if (counts.get(want) > 1) {
+        reasons.push("Proposal " + want + " is duplicated in proposals/ (" + counts.get(want) + " files share id " + want + "); fix the duplicate ids first.");
+    }
+    if (proposal.status !== "APPROVED") {
+        reasons.push("Proposal " + want + " is " + (proposal.status || "missing its Status") + ", not APPROVED.");
+    }
+    if (OFF_SITE_TYPES.includes(proposal.type)) {
+        reasons.push("Proposal " + want + " is a " + proposal.type + " proposal; growth-execute only runs on-site proposals.");
+    } else if (!TYPES.includes(proposal.type)) {
+        reasons.push("Proposal " + want + " has a missing or invalid Type" + (proposal.type ? " \"" + proposal.type + "\"" : "") + ".");
+    }
+    if (proposal.stale !== null && proposal.stale !== undefined) {
+        reasons.push("Proposal " + want + " is stale" + (proposal.stale ? ": " + proposal.stale : "") + ".");
+    }
+    for (const bad of proposal.malformedRefs || []) {
+        reasons.push("Proposal " + want + " has a malformed " + bad.field + " token \"" + bad.token + "\" (use \"none\" or 3-digit proposal ids).");
+    }
+    for (const depId of proposal.dependsOn || []) {
+        if (counts.get(depId) > 1) {
+            reasons.push("Proposal " + want + " depends on " + depId + ", which is duplicated in proposals/ (" + counts.get(depId) + " files share id " + depId + ").");
+            continue;
+        }
+        const dep = byId.get(depId);
+        if (!dep) {
+            reasons.push("Proposal " + want + " depends on " + depId + ", which does not exist in proposals/.");
+        } else if (!DONE_DEPENDENCY_STATUSES.includes(dep.status)) {
+            reasons.push("Proposal " + want + " depends on " + depId + ", which is " + (dep.status || "missing its Status") +
+                " (must be SHIPPED_TEST, PUBLISHED, MEASURED, or OWNER_DONE).");
+        }
+    }
+    const profile = cleanValue(profileConfirmedAt);
+    const strategy = cleanValue(strategyConfirmedAt);
+    if (!profile) reasons.push("Profile confirmedAt is missing (.palsync/growth-profile.json).");
+    if (!strategy) reasons.push("Strategy confirmedAt is missing (STRATEGY.md Profile confirmedAt).");
+    if (profile && strategy && profile !== strategy) {
+        reasons.push("Profile confirmedAt " + profile + " does not match Strategy confirmedAt " + strategy + "; run seo-direction first.");
+    }
+    return { ok: reasons.length === 0, reasons };
+}
+
+function proposalsDirOf(workspaceDir) {
+    const ws = workspaceDir || process.cwd();
+    const direct = path.join(ws, "proposals");
+    try {
+        if (fs.statSync(direct).isDirectory()) return direct;
+    } catch (err) { /* fall through */ }
+    if (path.basename(ws) === "proposals") return ws;
+    return direct;
+}
+
+function readProfileConfirmedAt(workspaceDir) {
+    try {
+        const parsed = JSON.parse(fs.readFileSync(path.join(workspaceDir || process.cwd(), ".palsync", "growth-profile.json"), "utf8"));
+        const value = parsed && parsed.confirmedAt ? String(parsed.confirmedAt).trim() : "";
+        return value || null;
+    } catch (err) {
+        return null;
+    }
+}
+
+// The stamp lives in the header, before the first `## ` heading (see
+// templates/STRATEGY.template.md). Only those header lines are read: a mention
+// inside a later section (quoted, discussed, or inside a fence/comment) must
+// not satisfy the gate.
+function readStrategyConfirmedAt(workspaceDir) {
+    try {
+        const text = fs.readFileSync(path.join(workspaceDir || process.cwd(), "STRATEGY.md"), "utf8");
+        const lines = maskIgnored(text.split(/\r?\n/));
+        const firstSection = lines.findIndex(line => /^##\s+/.test(line));
+        const header = (firstSection === -1 ? lines : lines.slice(0, firstSection)).join("\n");
+        const labelled = /\*\*Profile confirmedAt:\*\*\s*`?([^\s`|(]+)`?/.exec(header);
+        if (labelled) return labelled[1];
+        const plain = /Profile confirmedAt:\s*`?([^\s`|(]+)`?/.exec(header);
+        return plain ? plain[1] : null;
+    } catch (err) {
+        return null;
+    }
+}
+
+module.exports = {
+    STATUSES,
+    TYPES,
+    OFF_SITE_TYPES,
+    GOAL_METRICS,
+    TRACKER_TYPES,
+    DONE_DEPENDENCY_STATUSES,
+    ProposalsError,
+    parseRefTokens,
+    parseProposal,
+    loadProposals,
+    validateProposals,
+    canExecute,
+    proposalsDirOf,
+    readProfileConfirmedAt,
+    readStrategyConfirmedAt
+};

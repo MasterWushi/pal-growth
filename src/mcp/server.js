@@ -16,13 +16,14 @@ const { McpServer } = require("@modelcontextprotocol/sdk/server/mcp.js");
 const { StdioServerTransport } = require("@modelcontextprotocol/sdk/server/stdio.js");
 const { ListToolsRequestSchema } = require("@modelcontextprotocol/sdk/types.js");
 const { SEO_TOOLS } = require("./seoTools");
+const { GROWTH_TOOLS } = require("./growthTools");
 const { audithelmTools } = require("./audithelmTools");
 const { buildContext } = require("palsync/src/mcp/context");
 const { stableStringify } = require("palsync/src/core/stableStringify");
 const { serializeToolDefinitions } = require("palsync/src/mcp/toolSchema");
 const pkg = require("../../package.json");
 
-const SERVER_INSTRUCTIONS = "pal-growth runtime tools act on the LAST PUSHED server version. Push local changes with pal_push before SEO audits. pal_seo_check is offline and needs only local files.";
+const SERVER_INSTRUCTIONS = "pal-growth runtime tools act on the LAST PUSHED server version. Push local changes with pal_push before SEO audits. pal_seo_check is offline and needs only local files. growth_proposals_validate and growth_can_execute are read-only checks over proposals/*.md in the workspace (no push, no network).";
 
 function byToolName(a, b) {
     // Code-point order, NOT localeCompare — locale/ICU dependent.
@@ -47,7 +48,7 @@ function createServer(getCtx, workspaceDir, { env = process.env, audithelmOption
     const audithelmOpts = Object.assign({ workspaceDir }, audithelmOptions);
     const startupAudithelm = audithelmTools(env, audithelmOpts);
     let audithelmRegistered = startupAudithelm.length > 0;
-    const pending = SEO_TOOLS.concat(startupAudithelm).map(t => ({ name: t.name, tool: t }));
+    const pending = SEO_TOOLS.concat(GROWTH_TOOLS, startupAudithelm).map(t => ({ name: t.name, tool: t }));
     pending.sort(byToolName);
     let definitions = [];
 
@@ -214,4 +215,4 @@ async function main() {
     logErr("serving for workspace " + workspaceDir);
 }
 
-module.exports = { createServer, createContextGetter, createSharedLockLifecycle, main, installProcessGuards, SEO_TOOLS, SERVER_INSTRUCTIONS };
+module.exports = { createServer, createContextGetter, createSharedLockLifecycle, main, installProcessGuards, SEO_TOOLS, GROWTH_TOOLS, SERVER_INSTRUCTIONS };

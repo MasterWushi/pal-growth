@@ -237,3 +237,12 @@ test("growth-propose still bans audithelm_update_finding (spec 52)", () => {
     const text = skillText("growth-propose");
     assert.ok(text.includes("Never call `audithelm_update_finding`"), "growth-propose keeps its ban");
 });
+
+test("growth-propose audit and growth-execute gate call the proposal validator (spec 53)", () => {
+    const propose = skillText("growth-propose");
+    assert.ok(propose.includes("growth_proposals_validate"), "growth-propose audit calls growth_proposals_validate");
+    assert.ok(propose.includes("pal-growth proposals validate"), "growth-propose audit names the CLI fallback");
+    const execute = skillText("growth-execute");
+    assert.ok(execute.includes("growth_can_execute"), "growth-execute entry gate calls growth_can_execute");
+    assert.ok(execute.includes("pal-growth proposals can-execute"), "growth-execute names the CLI fallback");
+});

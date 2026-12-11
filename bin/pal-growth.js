@@ -1,20 +1,22 @@
 #!/usr/bin/env node
 "use strict";
-// pal-growth — the CLI face of the pal-growth MCP server tools. Three subcommands:
+// pal-growth — the CLI face of the pal-growth MCP server tools. Four subcommands:
 //   pal-growth seo <lint|schema|drift|agentic|audit>   offline source checks + rendered audit
 //   pal-growth seo-audit                                rendered audit of the last push
 //   pal-growth audithelm <subcommand>                   AuditHelm API bridge
+//   pal-growth proposals <validate|can-execute>         proposals/*.md validator
 // The installer registers pal-growth-mcp with the agent; these commands are the headless
 // fallback when no MCP session exists.
 const pkg = require("../package.json");
 
-const SUBCOMMANDS = ["seo", "seo-audit", "audithelm"];
+const SUBCOMMANDS = ["seo", "seo-audit", "audithelm", "proposals"];
 
 function topLevelHelp() {
     return "pal-growth — growth and SEO tools for PalBuilder pals\n\n" +
         "  pal-growth seo <lint|schema|drift|agentic|audit> [--json] [--dir <ws>]   Offline SEO checks on local source; audit = rendered page\n" +
         "  pal-growth seo-audit [--release-lock] [--no-lighthouse] [--json] [--dir <ws>]  Rendered-page audit + advisory Lighthouse\n" +
         "  pal-growth audithelm <subcommand> [--json]    AuditHelm API bridge (pal-growth audithelm --help)\n" +
+        "  pal-growth proposals <validate|can-execute> [--json] [--dir <ws>]  Validate proposals/*.md and the growth-execute entry gate\n" +
         "  pal-growth --version                          Print the build\n";
 }
 
@@ -42,6 +44,7 @@ async function main(argv) {
     try {
         if (subcmd === "seo") return await require("../src/cli/seoCommand").run(argv.slice(1));
         if (subcmd === "seo-audit") return await require("../src/cli/seoAuditCommand").run(argv.slice(1));
+        if (subcmd === "proposals") return await require("../src/cli/proposalsCommand").run(argv.slice(1));
         return await require("../src/cli/audithelmCommand").run(argv.slice(1));
     } catch (err) {
         process.stderr.write("pal-growth " + subcmd + " failed: " + (err && err.message ? err.message : err) + "\n");

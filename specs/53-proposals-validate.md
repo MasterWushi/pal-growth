@@ -2,7 +2,7 @@
 
 ```yaml
 id: "53-proposals-validate"
-status: "pending"
+status: "passed"
 depends_on:
   - "52-execute-only-seo-fixes"
 estimated_steps: 7

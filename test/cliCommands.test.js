@@ -59,6 +59,81 @@ test("cli: seo-audit keeps the shared lock unless --release-lock is given", () =
     assert.equal(shouldRelease({ releaseLock: true }, { session: { lockInfo: {} } }), true);
 });
 
+test("cli: proposals validate/can-execute check proposals/*.md (spec 53)", () => {
+    const clean = [
+        "- **Status:** APPROVED",
+        "- **Type:** tech-seo",
+        "- **Goal Metric:** clicks",
+        "- **Scoped Files:** pages/home.html",
+        "- **Published:** ",
+        "- **Depends on:** 002",
+        "",
+        "## Summary",
+        "",
+        "Fix the title.",
+        ""
+    ].join("\n");
+    const done = [
+        "- **Status:** PUBLISHED",
+        "- **Type:** tech-seo",
+        "- **Goal Metric:** clicks",
+        "- **Scoped Files:** pages/home.html",
+        "- **Published:** 2026-01-02",
+        "- **Depends on:** none",
+        "",
+        "## Summary",
+        "",
+        "Shipped.",
+        ""
+    ].join("\n");
+    const dirty = clean.replace("APPROVED", "DONE");
+    const dir = tmpWorkspace({
+        "proposals/001-clean.md": clean,
+        "proposals/002-done.md": done,
+        ".palsync/growth-profile.json": JSON.stringify({ confirmedAt: "2026-01-01" }),
+        "STRATEGY.md": "- **Profile confirmedAt:** 2026-01-01 (from `.palsync/growth-profile.json`)\n"
+    });
+    try {
+        const ok = runCli(["proposals", "validate", "--json", "--dir", dir]);
+        assert.equal(ok.status, 0, ok.stderr + ok.stdout);
+        assert.deepEqual(JSON.parse(ok.stdout).findings, []);
+
+        const gate = runCli(["proposals", "can-execute", "001", "--json", "--dir", dir]);
+        assert.equal(gate.status, 0, gate.stderr + gate.stdout);
+        assert.equal(JSON.parse(gate.stdout).ok, true);
+
+        const blocked = runCli(["proposals", "can-execute", "002", "--json", "--dir", dir]);
+        assert.equal(blocked.status, 1, blocked.stdout);
+        assert.equal(JSON.parse(blocked.stdout).ok, false);
+
+        fs.writeFileSync(path.join(dir, "proposals", "001-clean.md"), dirty);
+        const bad = runCli(["proposals", "validate", "--json", "--dir", dir]);
+        assert.equal(bad.status, 1, bad.stdout);
+        assert.ok(JSON.parse(bad.stdout).findings.some(f => f.rule === "invalid-status"));
+
+        const help = runCli(["proposals", "--help"]);
+        assert.equal(help.status, 0, help.stderr);
+        assert.match(help.stdout, /proposals validate/);
+        assert.match(runCli(["--help"]).stdout, /proposals/);
+
+        // Arity: validate takes no positional; can-execute takes exactly one id.
+        assert.equal(runCli(["proposals", "validate", "extra", "--dir", dir]).status, 2, "validate extra must exit 2");
+        assert.equal(runCli(["proposals", "can-execute", "001", "002", "--dir", dir]).status, 2, "can-execute 001 002 must exit 2");
+
+        // Missing proposals dir is a usage error (exit 2), never a clean pass.
+        const bareDir = tmpWorkspace();
+        try {
+            const missing = runCli(["proposals", "validate", "--json", "--dir", bareDir]);
+            assert.equal(missing.status, 2, missing.stdout + missing.stderr);
+            assert.match(missing.stderr, /does not exist or cannot be read/);
+            fs.mkdirSync(path.join(bareDir, "proposals"));
+            const empty = runCli(["proposals", "validate", "--json", "--dir", bareDir]);
+            assert.equal(empty.status, 0, empty.stderr + empty.stdout);
+            assert.deepEqual(JSON.parse(empty.stdout).findings, []);
+        } finally { fs.rmSync(bareDir, { recursive: true, force: true }); }
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test("cli: large piped JSON output is complete (no truncation by process.exit)", () => {
     const files = {};
     const route = "<!doctype html><html lang='en'><head><title>Acme home " + "long ".repeat(20) + "</title>" +
