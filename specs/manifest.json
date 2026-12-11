@@ -59,7 +59,8 @@
     "55-measure-noise-band",
     "56-skill-eval-harness",
     "57-skill-rule-audit",
-    "58-update-finding-guard"
+    "58-update-finding-guard",
+    "59-playbook-generated-checklist"
   ],
   "specs": [
     {
@@ -1308,6 +1309,35 @@
         "README.md",
         "specs/manifest.json",
         "specs/58-update-finding-guard.md"
+      ],
+      "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "59-playbook-generated-checklist",
+      "file": "specs/59-playbook-generated-checklist.md",
+      "title": "Checklist Template Generated from the seo-playbook Repo",
+      "depends_on": [
+        "57-skill-rule-audit"
+      ],
+      "estimated_steps": 6,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "templates/CHECKLIST.template.md",
+        "test/checklist.test.js",
+        "skills/growth-init/SKILL.md",
+        "skills/growth-report/SKILL.md",
+        "skills/palbuilder-seo/SKILL.md",
+        "skills/palbuilder-seo/references/images.md",
+        "skills/palbuilder-seo/references/structured-data.md",
+        "skills/palbuilder-seo/references/international-local.md",
+        "templates/WORKSHEETS.template.md",
+        "src/core/seoReach.js",
+        "MASTER_PLAN.md",
+        "AGENTS.md",
+        "README.md",
+        "specs/manifest.json",
+        "specs/59-playbook-generated-checklist.md"
       ],
       "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
     }
