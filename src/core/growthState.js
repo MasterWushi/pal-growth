@@ -236,7 +236,7 @@ function latestCalibrationRows(ws) {
         return rows;
     }
     // Same masking as proposals.js (comments/fences blanked, lines kept).
-    const lines = maskIgnored(text.split(/\r?\n/));
+    const lines = maskIgnored(text.split(/\r\n|\r|\n/));
     let inLog = false;
     for (const line of lines) {
         if (/^##\s+/.test(line)) {

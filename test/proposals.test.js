@@ -452,7 +452,22 @@ test("spec 58 re-review 4: header layouts that differ between Markdown readers m
     headerRefused("<!-- x --> - **Status:** APPROVED\n" + draft, /text after the end/);
     headerRefused("<!--\nx\n--> - **Status:** APPROVED\n" + draft, /text after the end/);
     headerRefused("Note <!-- c -->\n" + approved, /does not start its own line/);
-    assert.equal(parseProposal("<!-->\n" + approved, "proposals/001-x.md").status, "APPROVED", "<!--> is a complete comment");
+    // <!--> and <!---> differ between readers, and an unended comment may hide
+    // the rest of the file: all are refused.
+    headerRefused("<!-->\n" + approved, /<!--> or <!--->/);
+    headerRefused("<!--->\n" + approved, /<!--> or <!--->/);
+    headerRefused("<!-- open\n" + approved, /never ends/);
+    // A fence after a list marker or a quote marker is still a fence line.
+    headerRefused("- ```\n      - **Status:** APPROVED\n  ```\n" + draft, /code fence/);
+    headerRefused("> ```\n> - **Status:** APPROVED\n" + draft, /code fence/);
+    // `##` followed by a no-break space is text, not a heading: the header goes
+    // on, so a later nested Depends on is still seen and refused.
+    headerRefused("##\u00a0Notes\n" + nestedDep, /indented 4 or more/);
+    // A CR-only file reads the same header and sections as an LF file.
+    const crOnly = parseProposal(approved.replace(/\n/g, "\r"), "proposals/001-x.md");
+    const lfOnly = parseProposal(approved, "proposals/001-x.md");
+    assert.equal(crOnly.status, "APPROVED");
+    assert.deepEqual(crOnly.sections, lfOnly.sections);
     // A list-nested fence in the body never clears the header.
     const body = parseProposal(approved + "\n## Notes\n\n- step\n  ```\n  x\n    ```\n", "proposals/001-x.md");
     assert.equal(body.status, "APPROVED");

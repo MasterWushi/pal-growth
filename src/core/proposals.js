@@ -162,14 +162,19 @@ function readHeader(source) {
             out.push("");
             continue;
         }
-        if (/^##\s+/.test(line)) break;
-        if (/^[ \t]*(`{3,}|~{3,})/.test(line)) return problemAt(n, "a code fence; move examples below the first ## heading");
+        // Heading syntax only: `##` then a space or tab (a no-break space is text).
+        if (/^##[ \t]/.test(line)) break;
+        // Any fence run anywhere on the line (also after a list marker or `>`).
+        if (/```|~~~/.test(line)) return problemAt(n, "a code fence; move examples below the first ## heading");
         const lead = /^[ \t]*/.exec(line)[0];
         const width = indentWidth(lead);
         const open = line.indexOf("<!--");
         if (open !== -1) {
             if (open !== lead.length || width > 3) return problemAt(n, "an HTML comment that does not start its own line");
-            const end = line.indexOf("-->", open + 2);
+            // `<!-->` and `<!--->` end at once in some readers and not in
+            // others, so they are refused; the end must follow the full opener.
+            if (/^<!---?>/.test(line.slice(open))) return problemAt(n, "an HTML comment written as <!--> or <!--->");
+            const end = line.indexOf("-->", open + 4);
             if (end === -1) inComment = true;
             else if (line.slice(end + 3).trim()) return problemAt(n, "text after the end of an HTML comment");
             out.push("");
@@ -178,6 +183,7 @@ function readHeader(source) {
         if (width > 3 && line.trim().startsWith("- **")) return problemAt(n, "a field line indented 4 or more columns");
         out.push(line);
     }
+    if (inComment) return { lines: [], problem: "an HTML comment in the header (before the first ## heading) that never ends." };
     return { lines: out, problem: null };
 }
 
@@ -224,7 +230,9 @@ function parseSections(lines) {
 
 function parseProposal(text, file) {
     const source = String(text === undefined || text === null ? "" : text);
-    const lines = source.split(/\r?\n/);
+    // One line-ending rule for the header, sections, and every reader: LF,
+    // CRLF, and bare CR all end a line (CommonMark).
+    const lines = source.split(/\r\n|\r|\n/);
     const masked = maskIgnored(lines);
     // An unreadable header yields no fields (fail closed): no Status, so no
     // gate or guard can pass on it, and the validator names the problem.
