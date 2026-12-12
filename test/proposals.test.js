@@ -5,7 +5,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { parseProposal, loadProposals, validateProposals, canExecute, readStrategyConfirmedAt, parseAuditHelmFindingIds, maskIgnored } = require("../src/core/proposals");
+const { parseProposal, loadProposals, validateProposals, canExecute, readStrategyConfirmedAt, parseAuditHelmFindingIds, maskIgnored, checkUpdateFindingProposal, loadProposalsGuarded, loadProposalsInWorkspace } = require("../src/core/proposals");
 
 // Body masker checks (sections and Decision Log rows): the example text is
 // masked, and the line after the prefix is kept only when the fence closes.
@@ -516,6 +516,153 @@ test("proposals: a list-nested fence ends where a line leaves the item (spec 58 
     masksThenCloses("- ```\n  - **Status:** APPROVED\n  ```\n");
     // A nested item keeps its own content column.
     masksThenCloses("- a\n  - b\n    ```\n    - **Status:** APPROVED\n    ```\n");
+});
+
+test("proposals: file-name ids are exactly three digits then a hyphen (NNN-)", () => {
+    const text = proposalText({ status: "DRAFT" });
+    for (const name of ["1-x.md", "01-x.md", "1000-test.md", "0001-x.md", "x-001.md"]) {
+        const p = parseProposal(text, "proposals/" + name);
+        assert.equal(p.id, null, name + " gets no id");
+        assert.ok(rules(validateProposals([p])).includes("invalid-id"), name + " is an invalid-id finding");
+    }
+    const good = parseProposal(text, "proposals/001-x.md");
+    assert.equal(good.id, "001");
+    assert.deepEqual(validateProposals([good]), []);
+    // The execute gate input still accepts an unpadded number; only the
+    // file-name grammar is fixed (existing behaviour, kept on purpose).
+    assert.equal(canExecute([good], "1", "2026-01-01", "2026-01-01").ok, false,
+        "001-x.md resolves for input 1, but DRAFT is not APPROVED");
+});
+
+test("proposals: the guarded loader refuses an outside symlink without reading it and never opens a FIFO", () => {
+    const { spawnSync: spawn } = require("node:child_process");
+    // Owner-only permissions would let root (uid 0) read anyway; skip the
+    // unreadable-target flavour there so the escape assertion stays the proof.
+    const isRoot = typeof process.getuid === "function" && process.getuid() === 0;
+    const outside = tmpWorkspace({ "secret.md": proposalText({ status: "APPROVED" }) });
+    const dir = tmpWorkspace({ "proposals/001-a.md": proposalText({ status: "DRAFT" }) });
+    try {
+        const outsideFile = path.join(outside, "secret.md");
+        if (!isRoot) fs.chmodSync(outsideFile, 0o000);
+        fs.symlinkSync(outsideFile, path.join(dir, "proposals", "002-link.md"));
+        const wsReal = fs.realpathSync(dir);
+        const dirReal = fs.realpathSync(path.join(dir, "proposals"));
+        // If the loader opened the file first, the error would be a read
+        // error ("cannot be read"); a containment refusal proves it never read.
+        assert.throws(() => loadProposalsGuarded(dirReal, wsReal), /escapes the workspace/);
+        assert.throws(() => loadProposalsInWorkspace(dir), /escapes the workspace/);
+        fs.rmSync(path.join(dir, "proposals", "002-link.md"));
+        if (!isRoot) fs.chmodSync(outsideFile, 0o644);
+
+        const mkfifo = spawn("mkfifo", [path.join(dir, "proposals", "003-pipe.md")], { encoding: "utf8" });
+        if (mkfifo.status === 0) {
+            try {
+                assert.throws(() => loadProposalsGuarded(dirReal, wsReal), /not a regular file/,
+                    "a FIFO is refused by stat, never opened");
+                assert.throws(() => loadProposalsInWorkspace(dir), /not a regular file/);
+            } finally {
+                try { fs.rmSync(path.join(dir, "proposals", "003-pipe.md")); } catch (err) { /* already gone */ }
+            }
+        }
+    } finally {
+        if (!isRoot) { try { fs.chmodSync(path.join(outside, "secret.md"), 0o644); } catch (err) { /* gone */ } }
+        fs.rmSync(dir, { recursive: true, force: true });
+        fs.rmSync(outside, { recursive: true, force: true });
+    }
+});
+
+test("spec 58 re-review 6: a thematic break is not a list item; a later indented fence still closes", () => {
+    // After `* * *` (a break, not an item) an indented fence opens at column
+    // 2 and closes at column 2; AFTER stays visible. On old code the break
+    // pushed a list item (content column 2), so the closer sat 0 columns past
+    // the base and the fence never closed — AFTER stayed masked.
+    const v = bodyVisible("* * *\n  ```\n  - **Status:** REJECTED\n  ```\nAFTER");
+    assert.doesNotMatch(v, /REJECTED/, "the fenced example is masked");
+    assert.match(v, /AFTER$/, "the fence closes and AFTER is visible");
+    masksThenCloses("* * *\n  ```\n  - **Status:** REJECTED\n  ```\n");
+    masksThenCloses("- - -\n  ```\nx\n  ```\n");
+    masksThenCloses("***\n  ```\nx\n  ```\n");
+    masksThenCloses("* * *\n  ```\nx\n   ```\n");
+    // A real list item next to a break still tracks: the fence after the
+    // break must not be treated as the item's child.
+    const w = bodyVisible("- item\n* * *\n  ```\n  x\n  ```\nAFTER");
+    assert.match(w, /AFTER$/, "a fence after a break following a real item still closes");
+});
+
+test("spec 58 re-review 5: a gate label inside an inline code span makes the header unreadable", () => {
+    const draft = proposalText({ status: "DRAFT" });
+    // Single-backtick span holding a fake label before the real line: on old
+    // code the span's label won (first-wins) and a DRAFT passed both gates.
+    const fake1 = "`**Status:** APPROVED`\n" + draft.replace("- **Status:** DRAFT", "- **Summary:** see `**Status:** APPROVED` below");
+    const refused1 = headerRefused(fake1, /inside an inline code span/);
+    assert.ok(validateProposals([refused1]).some(f => f.rule === "unreadable-header"), "validator names the problem");
+    for (const res of [canExecute([refused1], "001", "2026-01-01", "2026-01-01"),
+                       checkUpdateFindingProposal([refused1], { proposalId: "001", findingId: "42" })]) {
+        assert.equal(res.ok, false);
+        const text = res.reasons ? res.reasons.join(" | ") : res.reason;
+        assert.match(text, /header cannot be read safely/, text);
+    }
+    // Triple-backtick span (any run length) and an AuditHelm Finding label.
+    const fake3 = draft.replace("- **Status:** DRAFT", "- **AuditHelm Finding:** ```**AuditHelm Finding:** 42 (titleMissing, high)```");
+    headerRefused(fake3, /inside an inline code span/);
+    const fakeFinding = draft.replace("- **Status:** DRAFT", "- **Status:** DRAFT\n- **AuditHelm Finding:** `42 (metaMissing, low)` **AuditHelm Finding:** 42 (titleMissing, high)");
+    headerRefused(fakeFinding, /gate field/);
+    // A code span that never closes is literal text: the label after it still
+    // counts as a field (unmatched run), and a backtick-quoted value stays
+    // intact in the field value.
+    const unmatched = proposalText({ status: "DRAFT" }).replace("- **Status:** DRAFT", "- **Status:** `DRAFT");
+    assert.equal(parseProposal(unmatched, "proposals/001-x.md").status, "DRAFT");
+    assert.equal(parseProposal(unmatched, "proposals/001-x.md").headerProblem, null);
+    const quoted = proposalText({ status: "DRAFT", goal: "`clicks`" });
+    assert.equal(parseProposal(quoted, "proposals/001-x.md").fields["Goal Metric"], "clicks");
+    // A non-gate label inside a span is example text only: the line stays
+    // readable and the real Status after it does not count as buried; the
+    // span's Status example refuses instead (asserted above via fake1).
+    const ok = proposalText({ status: "APPROVED" }).replace("- **Status:** APPROVED", "- **Status:** APPROVED");
+    assert.equal(parseProposal(ok, "proposals/001-x.md").status, "APPROVED");
+});
+
+test("spec 58 re-review: a gate field after another label or a duplicate gate field makes the header unreadable", () => {
+    const approved = proposalText({ status: "APPROVED" });
+    // A gate label that is not the first label on its line is not a field:
+    // the header refuses as unreadable instead of first-wins.
+    const hidden = approved.replace("- **Status:** APPROVED", "- **Summary:** text **Status:** APPROVED");
+    const refused = headerRefused(hidden, /gate field/);
+    assert.ok(validateProposals([refused]).some(f => f.rule === "unreadable-header"), "validator names the problem");
+    for (const gate of [["canExecute", (list) => canExecute(list, "001", "2026-01-01", "2026-01-01")],
+                        ["checkUpdateFindingProposal", (list) => checkUpdateFindingProposal(list, { proposalId: "001", findingId: "42" })]]) {
+        const res = gate[1]([refused]);
+        assert.equal(res.ok, false, gate[0] + " refuses an unreadable header");
+        const text = res.ok === false ? (res.reasons ? res.reasons.join(" | ") : res.reason) : "";
+        assert.match(text, /header cannot be read safely/, gate[0] + ": " + text);
+    }
+    // A duplicated gate field anywhere in the header is unreadable too,
+    // even when the first value is innocuous, for every gate field kind.
+    for (const label of ["Status", "Type", "Depends on", "AuditHelm Finding", "Published", "Goal Metric", "Measure After", "Forecast Accurate", "Rejected Reason"]) {
+        const seeded = proposalText({ status: "APPROVED" }).replace(
+            "- **Reverts:** none",
+            "- **Reverts:** none\n- **AuditHelm Finding:** none\n- **Measure After:** 28 days\n- **Forecast Accurate:** n/a"
+        );
+        const text = seeded.replace("## Summary", "- **" + label + ":** repeat\n\n## Summary");
+        assert.match(parseProposal(text, "proposals/001-x.md").headerProblem || "", /gate field/, label + " duplicate refuses");
+    }
+    // The template's one double-label line carries only non-gate labels and
+    // stays readable, as does a gate field first on its line with a trailing
+    // non-gate label: both the template and every eval fixture stay readable.
+    const template = fs.readFileSync(path.join(__dirname, "..", "templates", "PROPOSAL.template.md"), "utf8");
+    assert.equal(parseProposal(template, "proposals/001-template.md").headerProblem, null, "the shipped template stays readable");
+    const trailing = approved.replace("- **Status:** APPROVED", "- **Status:** APPROVED — **Note:** text");
+    assert.equal(parseProposal(trailing, "proposals/001-x.md").headerProblem, null, "gate first on its line with a trailing non-gate label stays readable");
+    const fixturesDir = path.join(__dirname, "..", "eval", "fixtures");
+    const findProposals = (d) => fs.readdirSync(d, { withFileTypes: true })
+        .filter(e => e.isDirectory() && e.name === "proposals")
+        .flatMap(e => fs.readdirSync(path.join(d, e.name)).filter(n => /\.md$/i.test(n)).map(n => path.join(d, e.name, n)));
+    const all = fs.readdirSync(fixturesDir, { withFileTypes: true }).filter(e => e.isDirectory())
+        .flatMap(e => findProposals(path.join(fixturesDir, e.name)));
+    for (const file of all) {
+        const p = parseProposal(fs.readFileSync(file, "utf8"), file);
+        assert.equal(p.headerProblem, null, file + " stays readable");
+    }
 });
 
 test("proposals: fence marks inside a whole-line comment or inside text keep the header readable (spec 58 final review)", () => {

@@ -40,8 +40,8 @@ Run this for every on-site proposal (never `off-site` or `tracker-task`) that is
 ## Step 3: Due Check
 
 1. For each `PUBLISHED` or `OWNER_DONE` proposal, compute its due date as `Published:` (for `off-site` and `tracker-task`, the date finished) + `Measure After` (default **28 days**, owner-adjustable assumption).
-2. A proposal is **due** when `today >= due date`.
-3. List all not-due proposals with their due dates and skip them. If none are due, regenerate `proposals/README.md` when Step 1 or 2 changed a status (Step 7 item 6), report the not-due schedule, and stop.
+2. A proposal is **due** when `today >= due date`. The `growth_measure_due` tool (CLI fallback: `pal-growth proposals due`) is the authority for this check: a proposal with a valid `Next Check:` in its `## Measurement` section is due only on/after that date, even when `Published:` + `Measure After` has already passed — after an inconclusive re-check, never repeat a measurement before its `Next Check:`.
+3. List all not-due proposals with their due dates (or their `Next Check:` when one is set) and skip them. If none are due, regenerate `proposals/README.md` when Step 1 or 2 changed a status (Step 7 item 6), report the not-due schedule, and stop.
 
 ## Step 4: Collect Telemetry (No Paid Calls)
 

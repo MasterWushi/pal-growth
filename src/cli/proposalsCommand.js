@@ -10,7 +10,7 @@
 const fs = require("fs");
 const path = require("path");
 const {
-    loadProposals, validateProposals, canExecute,
+    loadProposalsGuarded, validateProposals, canExecute,
     proposalsDirOf, readProfileConfirmedAt, readStrategyConfirmedAt,
     ProposalsError
 } = require("../core/proposals");
@@ -130,8 +130,21 @@ function bandArgs(opts) {
     return out;
 }
 
+// Load through the one guarded loader: each proposal file's realpath is
+// confirmed inside the workspace and a regular file BEFORE it is opened, so
+// a symlinked proposal from outside is refused without being read and a FIFO
+// is never opened. A missing directory fails with the same "does not exist
+// or cannot be read" text as before (exit 2).
 function load(workspaceDir) {
-    return loadProposals(proposalsDirOf(workspaceDir));
+    const dir = proposalsDirOf(workspaceDir);
+    let wsReal = null;
+    let dirReal = null;
+    try { wsReal = fs.realpathSync(workspaceDir); } catch (err) { wsReal = null; }
+    try { dirReal = fs.realpathSync(dir); } catch (err) { dirReal = null; }
+    if (!dirReal) {
+        throw new ProposalsError("Proposals directory does not exist or cannot be read: " + dir + " (ENOENT)");
+    }
+    return loadProposalsGuarded(dirReal, wsReal);
 }
 
 async function run(argv, options = {}) {
