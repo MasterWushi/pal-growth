@@ -172,7 +172,7 @@ test("growthState: a wide gap after a list marker is indented code, not a fence;
             "## Measurement",
             "",
             "-     ```",
-            "Next Check: 2026-01-05",
+            "  Next Check: 2026-01-05",
             "  ```",
             ""
         ].join("\n")
@@ -189,7 +189,7 @@ test("growthState: calibration uses the real Decision Log row after a thematic b
         "STRATEGY.md": strategyLog([
             "- - -",
             "  ```",
-            "  | 2026-02-10 | Calibration | tech-seo: 0/9 forecasts accurate | - |",
+            "| 2026-02-10 | Calibration | tech-seo: 0/9 forecasts accurate | - |",
             "  ```",
             "| 2026-01-10 | Calibration | tech-seo: 3/4 forecasts accurate | - |"
         ])
