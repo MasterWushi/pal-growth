@@ -95,18 +95,20 @@ function maskIgnored(lines) {
             // Allowed layouts only. CommonMark lets a closer sit 0-3 columns past
             // its container's column C, and C is unknown here: for an opener at
             // indent N, C is somewhere in [max(0, N - 3), N].
-            //  - N = 0 (top level): a closer at 0-3 closes; deeper is content.
-            //  - N >= 1: a closer at N..max(3, N) closes for every possible C;
-            //    any other position keeps the fence open. This masker serves the
-            //    body sections only; the header has its own strict reader
-            //    (readHeader), so a body layout never changes a gated field.
+            //  - A closer at 0..max(3, N) closes. At 0-3 it is a top-level
+            //    closer; less indented than a nested opener, it also ends the
+            //    list item, which ends the fence in CommonMark too.
+            //  - Deeper than max(3, N) it stays fence content (a top-level fence
+            //    is never closed by a line indented 4+ columns).
+            // This masker serves the body sections and Decision Log rows only;
+            // the header has its own strict reader (readHeader), so a body
+            // layout never changes a gated field.
             const closeRun = fenceChar === "~" ? "~{" + fenceLen + ",}" : "`{" + fenceLen + ",}";
             const closeMatch = new RegExp("^([ \\t]*)" + closeRun + "[ \\t]*$").exec(line);
             let close = false;
             if (closeMatch) {
                 const ind = indentWidth(closeMatch[1]);
-                if (fenceIndent === 0) close = ind <= 3;
-                else close = ind >= fenceIndent && ind <= Math.max(3, fenceIndent);
+                close = ind <= Math.max(3, fenceIndent);
             }
             if (close) { inFence = false; fenceChar = ""; fenceLen = 0; fenceIndent = 0; }
             out.push("");

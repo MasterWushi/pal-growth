@@ -420,6 +420,11 @@ test("spec 58 re-review 3: a closer deeper than the opener's container never exp
     assert.doesNotMatch(bodyVisible("  ```\n    ```\n- **Status:** APPROVED\n```\n"), /APPROVED/);
     // A closer at the opener's indent up to column 3 closes.
     masksThenCloses("  ```\n  - **Status:** REJECTED\n   ```\n");
+    // A two-space top-level opener closed at column 0 closes, so later
+    // sections stay visible.
+    masksThenCloses("  ```\n- **Status:** REJECTED\n```\n");
+    const later = parseProposal(proposalText({ status: "APPROVED" }) + "\n## Notes\n\n  ```\nx\n```\n\n## Extra\n\nKept.\n", "proposals/001-x.md");
+    assert.equal(later.sections.Extra, "Kept.");
     // Tab stops: " \t" is 4 columns (not 5), so a five-space line never closes it.
     assert.doesNotMatch(bodyVisible(" \t```\n     ```\n- **Status:** APPROVED\n"), /APPROVED/);
     // "  \t" is 4 columns: it does not close a top-level fence.
