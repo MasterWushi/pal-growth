@@ -83,6 +83,20 @@ function indentWidth(ws) {
 // A list item line: indent, marker (`-`, `+`, `*`, `1.`, `1)`), then spaces
 // or the end of the line.
 const LIST_ITEM = /^([ \t]*)([-+*]|\d{1,9}[.)])([ \t]+|$)/;
+// A thematic break (after the indent): 3+ of the same `*`, `-`, or `_` with
+// optional spaces/tabs between, and nothing else.
+const THEMATIC_BREAK = /^([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
+
+// CommonMark thematic break: indent 0-3 columns, then 3+ of the same marker
+// character with optional spaces/tabs between, and nothing else. Checked
+// before the list-item test so `* * *` and `- - -` are not tracked as list
+// items; a pushed item would change how a later indented fence opens (its
+// content column becomes the fence base), hiding real rows after the fence.
+function isThematicBreak(line, indent) {
+    if (indent > 3) return false;
+    const rest = line.slice(/^[ \t]*/.exec(line)[0].length);
+    return THEMATIC_BREAK.test(rest);
+}
 // A fence opener after the indent (and after a list marker, if any).
 const FENCE_OPEN = /^(`{3,}|~{3,})([^]*)$/;
 
@@ -145,15 +159,20 @@ function maskIgnored(lines) {
         }
         if (!inComment && line.trim()) {
             while (items.length && ind < items[items.length - 1]) items.pop();
-            const li = LIST_ITEM.exec(line);
+            const li = !isThematicBreak(line, ind) ? LIST_ITEM.exec(line) : null;
             if (li) {
                 // Content column: after the marker and its spaces; one column
                 // past the marker when no text follows or the gap is 5+ columns.
                 const markerEnd = indentWidth(li[1]) + li[2].length;
                 let col = indentWidth(li[1] + li[2] + li[3]);
-                if (!li[3] || col - markerEnd > 4) col = markerEnd + 1;
+                const gap = col - markerEnd;
+                if (!li[3] || gap > 4) col = markerEnd + 1;
                 items.push(col);
-                const run = fenceOpener(line.slice(li[0].length));
+                // A fence right after the marker opens only when the gap is
+                // 1-4 columns: with a 5+ column gap the content is an indented
+                // code block, not a fence (so `-     ```` never hides the
+                // lines after it). The content column already encodes this.
+                const run = gap <= 4 && li[3] ? fenceOpener(line.slice(li[0].length)) : null;
                 if (run) {
                     // `- ```` opens a fence inside the new list item.
                     openFence(run, col, col);
@@ -165,9 +184,14 @@ function maskIgnored(lines) {
         const run = !inComment ? fenceOpener(line.slice(lead.length)) : null;
         if (run) {
             const top = items.length ? items[items.length - 1] : 0;
-            openFence(run, ind, ind >= top ? top : 0);
-            out.push("");
-            continue;
+            // A fence opener inside a list item opens only when its indent is
+            // 0-3 columns past the item's content column; deeper indent
+            // inside the item is indented code, not a fence.
+            if (!(top > 0 && ind - top > 3)) {
+                openFence(run, ind, ind >= top ? top : 0);
+                out.push("");
+                continue;
+            }
         }
         // Strip HTML comments, which may span lines or share a line with content.
         let kept = "";
@@ -247,21 +271,69 @@ function readHeader(source) {
     return { lines: out, problem: null };
 }
 
+// CommonMark inline code spans on one line: a run of N backticks opens a span
+// and the next run of exactly N backticks closes it; other-length runs inside
+// are literal; an unmatched run is literal text. Returns the [start, end)
+// ranges of closed spans (delimiters included). A label inside a span is
+// example text, never a field.
+function codeSpanRanges(text) {
+    const ranges = [];
+    let i = 0;
+    const s = String(text);
+    while (i < s.length) {
+        if (s[i] !== "`") { i++; continue; }
+        let j = i;
+        while (j < s.length && s[j] === "`") j++;
+        const n = j - i;
+        let k = j;
+        let closeEnd = -1;
+        while (k < s.length) {
+            if (s[k] !== "`") { k++; continue; }
+            let m = k;
+            while (m < s.length && s[m] === "`") m++;
+            if (m - k === n) { closeEnd = m; break; }
+            k = m;
+        }
+        if (closeEnd === -1) { i = j; continue; }
+        ranges.push([i, closeEnd]);
+        i = closeEnd;
+    }
+    return ranges;
+}
+
+function inRanges(ranges, index) {
+    return ranges.some(([a, b]) => index >= a && index < b);
+}
+
 function headerFields(lines) {
     const fields = Object.create(null);
     for (let n = 0; n < lines.length; n++) {
         const trimmed = String(lines[n]).trim();
         if (!trimmed.startsWith("- **")) continue;
+        const spans = codeSpanRanges(trimmed);
         const matches = [...trimmed.matchAll(/\*\*([^*:\n]+):\*\*/g)];
-        for (let i = 0; i < matches.length; i++) {
-            const label = matches[i][1].trim();
+        // Labels inside an inline code span are examples, not fields. A gate
+        // label there refuses the header (fail closed) instead of being
+        // silently ignored: the same label shape would otherwise be readable
+        // by a naive reader and could authorize a gate.
+        for (const m of matches) {
+            const label = m[1].trim();
+            if (label && GATE_FIELDS.has(label) && inRanges(spans, m.index)) {
+                return { fields: Object.create(null), problem: "line " + (n + 1) + " of the header (before the first ## heading) has a gate field (" + label + ") inside an inline code span; write gate fields as plain bold labels outside code spans." };
+            }
+        }
+        // Only labels outside code spans count, in order. `first` is whether
+        // this is the first counted label on the line.
+        const outside = matches.filter(m => !inRanges(spans, m.index));
+        for (let i = 0; i < outside.length; i++) {
+            const label = outside[i][1].trim();
             if (!label) continue;
             if (GATE_FIELDS.has(label) && (i > 0 || Object.prototype.hasOwnProperty.call(fields, label))) {
                 return { fields: Object.create(null), problem: "line " + (n + 1) + " of the header (before the first ## heading) has a gate field (" + label + ") that is not alone as the first label on its line, or is repeated; do not put a second bold label or a duplicate gate field in the header." };
             }
             if (Object.prototype.hasOwnProperty.call(fields, label)) continue;
-            const start = matches[i].index + matches[i][0].length;
-            const end = i + 1 < matches.length ? matches[i + 1].index : trimmed.length;
+            const start = outside[i].index + outside[i][0].length;
+            const end = i + 1 < outside.length ? outside[i + 1].index : trimmed.length;
             let value = trimmed.slice(start, end).trim();
             value = value.replace(/[\s—–-]+$/, "").trim();
             fields[label] = cleanValue(value);

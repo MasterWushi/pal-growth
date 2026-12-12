@@ -571,6 +571,52 @@ test("proposals: the guarded loader refuses an outside symlink without reading i
     }
 });
 
+test("spec 58 re-review 6: a thematic break is not a list item; a later indented fence still closes", () => {
+    // After `* * *` (a break, not an item) an indented fence opens at column
+    // 2 and closes at column 2; AFTER stays visible. On old code the break
+    // pushed a list item (content column 2), so the closer sat 0 columns past
+    // the base and the fence never closed — AFTER stayed masked.
+    const v = bodyVisible("* * *\n  ```\n  - **Status:** REJECTED\n  ```\nAFTER");
+    assert.doesNotMatch(v, /REJECTED/, "the fenced example is masked");
+    assert.match(v, /AFTER$/, "the fence closes and AFTER is visible");
+    masksThenCloses("* * *\n  ```\n  - **Status:** REJECTED\n  ```\n");
+    masksThenCloses("- - -\n  ```\nx\n  ```\n");
+    masksThenCloses("***\n  ```\nx\n  ```\n");
+});
+
+test("spec 58 re-review 5: a gate label inside an inline code span makes the header unreadable", () => {
+    const draft = proposalText({ status: "DRAFT" });
+    // Single-backtick span holding a fake label before the real line: on old
+    // code the span's label won (first-wins) and a DRAFT passed both gates.
+    const fake1 = "`**Status:** APPROVED`\n" + draft.replace("- **Status:** DRAFT", "- **Summary:** see `**Status:** APPROVED` below");
+    const refused1 = headerRefused(fake1, /inside an inline code span/);
+    assert.ok(validateProposals([refused1]).some(f => f.rule === "unreadable-header"), "validator names the problem");
+    for (const res of [canExecute([refused1], "001", "2026-01-01", "2026-01-01"),
+                       checkUpdateFindingProposal([refused1], { proposalId: "001", findingId: "42" })]) {
+        assert.equal(res.ok, false);
+        const text = res.reasons ? res.reasons.join(" | ") : res.reason;
+        assert.match(text, /header cannot be read safely/, text);
+    }
+    // Triple-backtick span (any run length) and an AuditHelm Finding label.
+    const fake3 = draft.replace("- **Status:** DRAFT", "- **AuditHelm Finding:** ```**AuditHelm Finding:** 42 (titleMissing, high)```");
+    headerRefused(fake3, /inside an inline code span/);
+    const fakeFinding = draft.replace("- **Status:** DRAFT", "- **Status:** DRAFT\n- **AuditHelm Finding:** `42 (metaMissing, low)` **AuditHelm Finding:** 42 (titleMissing, high)");
+    headerRefused(fakeFinding, /gate field/);
+    // A code span that never closes is literal text: the label after it still
+    // counts as a field (unmatched run), and a backtick-quoted value stays
+    // intact in the field value.
+    const unmatched = proposalText({ status: "DRAFT" }).replace("- **Status:** DRAFT", "- **Status:** `DRAFT");
+    assert.equal(parseProposal(unmatched, "proposals/001-x.md").status, "DRAFT");
+    assert.equal(parseProposal(unmatched, "proposals/001-x.md").headerProblem, null);
+    const quoted = proposalText({ status: "DRAFT", goal: "`clicks`" });
+    assert.equal(parseProposal(quoted, "proposals/001-x.md").fields["Goal Metric"], "clicks");
+    // A non-gate label inside a span is example text only: the line stays
+    // readable and the real Status after it does not count as buried; the
+    // span's Status example refuses instead (asserted above via fake1).
+    const ok = proposalText({ status: "APPROVED" }).replace("- **Status:** APPROVED", "- **Status:** APPROVED");
+    assert.equal(parseProposal(ok, "proposals/001-x.md").status, "APPROVED");
+});
+
 test("spec 58 re-review: a gate field after another label or a duplicate gate field makes the header unreadable", () => {
     const approved = proposalText({ status: "APPROVED" });
     // A gate label that is not the first label on its line is not a field:

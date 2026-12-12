@@ -154,6 +154,51 @@ test("growthState: invalid today is an error; a missing proposals dir is a fresh
     } finally { fs.rmSync(empty, { recursive: true, force: true }); }
 });
 
+test("growthState: a wide gap after a list marker is indented code, not a fence; a later Next Check still counts (re-review 7)", () => {
+    const dir = tmpWorkspace({
+        "proposals/001-a.md": [
+            "# Proposal",
+            "",
+            "- **Status:** PUBLISHED",
+            "- **Type:** tech-seo",
+            "- **Goal Metric:** clicks",
+            "- **Measure After:** 28 days",
+            "- **Published:** 2026-01-01",
+            "",
+            "## Summary",
+            "",
+            "Fix the title.",
+            "",
+            "## Measurement",
+            "",
+            "-     ```",
+            "Next Check: 2026-01-05",
+            ""
+        ].join("\n")
+    });
+    try {
+        const res = dueForMeasurement(dir, "2026-01-15");
+        assert.deepEqual(res.due, ["001"],
+            "the `-     ```` ```` line is indented code, so the Next Check after it is visible and makes the proposal due");
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("growthState: calibration uses the real Decision Log row after a thematic break and an indented fence (re-review 6)", () => {
+    const dir = tmpWorkspace({
+        "STRATEGY.md": strategyLog([
+            "* * *",
+            "  ```",
+            "  | 2026-02-10 | Calibration | tech-seo: 0/9 forecasts accurate | - |",
+            "  ```",
+            "| 2026-01-10 | Calibration | tech-seo: 3/4 forecasts accurate | - |"
+        ])
+    });
+    try {
+        assert.deepEqual(calibration(dir).byType["tech-seo"], { accurate: 3, measured: 4, adjust: 0, source: "decision-log" },
+            "the break is not a list item, the indented fence masks only the fake row, and the real row counts");
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test("growthState: calibration counts Forecast Accurate labels; adjust -1 only at Y>=3 and X/Y<50%", () => {
     const mk = (id, accurate, type = "tech-seo") => proposalText({
         status: "MEASURED", type, published: "2026-01-01", forecastAccurate: accurate
