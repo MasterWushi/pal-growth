@@ -184,6 +184,43 @@ test("growthState: a wide gap after a list marker is indented code, not a fence;
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test("growthState: an indented-code Next Check example cannot change the due result (review fix 1)", () => {
+    const example = indented => [
+        "# Proposal",
+        "",
+        "- **Status:** PUBLISHED",
+        "- **Type:** tech-seo",
+        "- **Goal Metric:** clicks",
+        "- **Measure After:** 7 days",
+        "- **Published:** 2026-01-01",
+        "",
+        "## Summary",
+        "",
+        "Fix the title.",
+        "",
+        "## Measurement",
+        "",
+        indented,
+        ""
+    ].join("\n");
+    const dir = tmpWorkspace({
+        // Indented code example (4 columns, no list item): must be ignored, so
+        // the date rule decides. On 2026-01-20 the proposal IS due (7 days
+        // after 2026-01-01); the old matcher read the example anywhere and
+        // wrongly held it until 2099.
+        "proposals/001-a.md": example("    Next Check: 2099-01-01"),
+        // A real top-level field line still counts in both directions.
+        "proposals/002-b.md": example("Next Check: 2099-01-01").replace("## Summary", "## Summary"),
+        // An early indented example must not make a not-yet-due proposal due.
+        "proposals/003-c.md": example("    Next Check: 2026-01-02").replace("- **Measure After:** 7 days", "- **Measure After:** 28 days")
+    });
+    try {
+        const res = dueForMeasurement(dir, "2026-01-20");
+        assert.deepEqual(res.due, ["001"],
+            "only the real field line (002, future date) is held; the indented examples (001 past date rule, 003 before 28 days) never override");
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test("growthState: calibration uses the real Decision Log row after a thematic break and an indented fence (re-review 6)", () => {
     const dir = tmpWorkspace({
         "STRATEGY.md": strategyLog([

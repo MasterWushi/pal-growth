@@ -80,12 +80,80 @@ function parseMeasureAfterDays(value) {
     return m ? Number(m[1]) : null;
 }
 
-function nextCheckOf(proposal) {
-    // `## Measurement` is masked (comments stripped) by parseProposal.
+// Indent width in columns (tab stops of 4), mirroring proposals.js so a tab
+// and spaces measure the same way indented code is written. A `Next Check`
+// on a line indented 4+ columns outside a list item is indented code (an
+// example), never the real field; list-item content is exempt because list
+// items legitimately carry content at 2+ columns and the marker plus its
+// content live together on the field line itself.
+function indentColumns(line) {
+    const lead = /^[ \t]*/.exec(line)[0];
+    let col = 0;
+    for (const ch of lead) col += ch === "\t" ? 4 - (col % 4) : 1;
+    return col;
+}
+
+// The raw masked lines of a proposal's `## Measurement` section, with their
+// real indentation. parseProposal's sections are trimmed as a whole string,
+// which strips the indent of the section's first line, so an indented-code
+// example on that line is indistinguishable from a real field there. When the
+// proposal carries its file (every guarded load does), re-read that file
+// (realpath inside `ws` when given, regular file only — never a FIFO) and
+// mask it again exactly as the parser does, giving the untrimmed lines. A
+// proposal without a readable file (synthetic or already-loaded fixtures)
+// falls back to the parsed section.
+function measurementLinesOf(proposal, ws) {
+    if (proposal && proposal.file) {
+        try {
+            const fileReal = ws ? assertFileInside(ws, proposal.file, "Proposal file") : realpathOf(proposal.file);
+            if (fileReal && fs.statSync(fileReal).isFile()) {
+                const masked = maskIgnored(fs.readFileSync(fileReal, "utf8").split(/\r\n|\r|\n/));
+                const lines = [];
+                let inside = false;
+                for (const line of masked) {
+                    const heading = /^##[ \t]+(.+?)[ \t]*$/.exec(line);
+                    if (heading) {
+                        inside = heading[1].trim() === "Measurement";
+                        continue;
+                    }
+                    if (inside) lines.push(line);
+                }
+                return lines;
+            }
+        } catch (err) {
+            // An escape refusal is a usage error, never a silent fallback.
+            if (err instanceof ProposalsError) throw err;
+        }
+    }
     const section = proposal && proposal.sections ? proposal.sections.Measurement : null;
-    if (!section) return null;
-    const m = /Next Check:\s*`?(\d{4}-\d{2}-\d{2})`?/.exec(section);
-    return m && validDate(m[1]) ? m[1] : null;
+    return section ? String(section).split("\n") : null;
+}
+
+function nextCheckOf(proposal, ws) {
+    // The section lines are masked (fenced code and HTML comments blanked).
+    // Read `Next Check` only as a real field line: the label starts the line
+    // (optionally after a list marker), never mid-sentence. A line indented
+    // 4+ columns that is not inside a list item is indented code, so an
+    // example there (for example `Next Check: 2099-01-01`) can never override
+    // the date rule, in either direction.
+    const lines = measurementLinesOf(proposal, ws);
+    if (!lines) return null;
+    let inList = false;
+    for (const line of lines) {
+        if (!line.trim()) continue;
+        const ind = indentColumns(line);
+        const list = /^[-+*]|\d{1,9}[.)]/.test(line.trimStart());
+        // A non-blank line shallower than the item text ends the list. Item
+        // text starts two columns past the marker; a continuation indented to
+        // that column stays inside the item, anything shallower leaves it.
+        if (inList && !list && ind < 2) inList = false;
+        if (list) inList = true;
+        if (!inList && ind >= 4) continue;
+        const text = line.trimStart();
+        const field = /^(?:[-+*]\s+|\d{1,9}[.)]\s+)?(?:\*\*)?Next Check(?:\*\*)?:\s*`?(\d{4}-\d{2}-\d{2})`?/.exec(text);
+        if (field && validDate(field[1])) return field[1];
+    }
+    return null;
 }
 
 // Load through the one guarded loader: every proposal file's realpath is
@@ -204,7 +272,7 @@ function dueForMeasurement(ws, today, listOverride) {
     if (loaded.missingWarning) warnings.push(loaded.missingWarning);
     for (const p of list) {
         if (!p || !p.id) continue;
-        const nextCheck = nextCheckOf(p);
+        const nextCheck = nextCheckOf(p, ws);
         const isDueByNextCheck = nextCheck !== null && dateMs(nextCheck) <= todayMs;
         let isDue = false;
         if (p.status === "PUBLISHED" || p.status === "OWNER_DONE") {
