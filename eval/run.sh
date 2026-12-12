@@ -9,15 +9,32 @@
 # AuditHelm action: the fixtures hold canned data and refresh:true is forbidden.
 #
 # Tool-log capture per agent (events go to $EVAL_EVENTS outside $AFTER, then a
-# small node converter writes the JSONL tool log check.js reads):
+# small node converter writes the JSONL tool log check.js reads). The
+# converter is STRICT per adapter: only structured tool-use events count;
+# tool-shaped JSON inside assistant text or tool output is never evidence.
 #   claude: `claude -p --output-format stream-json --verbose` assistant tool_use.
-#   codex:  `codex exec --json --skip-git-repo-check -C "$AFTER"` item events.
-#   pi:     `pi -p --mode json` message events with assistant toolCall blocks.
+#   codex:  `codex exec --json --skip-git-repo-check -C "$AFTER"` item.completed events.
+#   pi:     `pi -p --mode json` message_end events with assistant toolCall blocks.
 # Override the whole invocation with AGENT_CMD: a bash command string run in
 # $AFTER with $PROMPT, $LOG, $EVAL_EVENTS, $AFTER and $EVAL_HOME in scope; it
 # must append one JSON line per tool call to $LOG (see eval/README.md). If an
 # adapter cannot capture tool events, forbidden_tools fails as "not verified"
 # instead of passing.
+#
+# Cost gate: any live model run (a named claude/codex/pi adapter with no
+# AGENT_CMD) needs --yes or --paid --estimate-usd <n> BEFORE any work starts.
+# A custom AGENT_CMD is explicitly no-cost (for example a stub script in
+# tests) and needs no confirmation. See --help and eval/README.md.
+#
+# Offline cut: the agent env unsets AUDITHELM_* and CP_PASS, points HOME and
+# XDG_* at the temp home, sets a DEAD D-Bus address (Linux Secret Service is
+# reached over D-Bus; merely unsetting DBUS_SESSION_BUS_ADDRESS lets libsecret
+# fall back to the session bus, so the address must point at a dead socket),
+# and points XDG_RUNTIME_DIR at the temp home. The fixture MCP registration
+# additionally pins AUDITHELM_ENDPOINT to a dead local port so even a found
+# credential can never reach the live AuditHelm service. On macOS the login
+# keychain is per-user and cannot be redirected by env; the dead endpoint is
+# the protection there.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -25,24 +42,35 @@ AGENT=""
 CASE_ID=""
 ESTIMATE_USD=""
 PAID="false"
+CONFIRM_COST="false"
 KEEP="false"
 
 usage() {
   cat <<'EOF'
-Usage: eval/run.sh --agent claude|codex|pi [--case <id>] [--paid --estimate-usd <n>] [--keep]
+Usage: eval/run.sh --agent claude|codex|pi [--case <id>] [--yes | --paid --estimate-usd <n>] [--keep]
 
   --agent <name>       Agent command to run (claude, codex, or pi).
   --case <id>          Run only this case id from eval/cases.json.
-  --estimate-usd <n>   Paid-run cost estimate in USD; must be a positive number.
+  --estimate-usd <n>   Paid-run cost estimate in USD; must be a positive number
+                       (needs --paid). $0 is rejected.
   --paid               Mark the run paid: needs a positive --estimate-usd, then
                        prints the estimate with a 50% buffer and asks for `yes`.
+  --yes                Confirm the cost of a live model run when no estimate is
+                       given: prints the 50%-buffer warning and asks for `yes`.
+                       A live run (the named claude/codex/pi adapter) needs
+                       --yes or --paid --estimate-usd <n>; a run without either
+                       is refused before any agent starts. A custom AGENT_CMD
+                       (for example a stub script in tests) is no-cost and
+                       needs no confirmation.
   --keep               Keep the temp work dirs (prints their paths).
   --help               Show this help.
 
 Env: AGENT_CMD overrides the agent invocation (run inside the fixture copy;
      sees $PWD, $PROMPT, $LOG, $EVAL_EVENTS, $AFTER, $EVAL_HOME). AUDITHELM_*
-     variables are unset for the agent and HOME points at a temp dir, so the
-     live keychain and AuditHelm credentials are unreachable.
+     variables are unset for the agent, HOME points at a temp dir, the OS
+     keychain is cut (dead D-Bus address on Linux), and the fixture MCP
+     registration points AuditHelm at a dead local endpoint, so live
+     AuditHelm credentials cannot reach the live service.
 Exit: 0 all cases pass, 1 a case failed, 2 usage error.
 EOF
 }
@@ -64,6 +92,7 @@ while [ $# -gt 0 ]; do
       [ -n "$2" ] || die "--estimate-usd needs a non-blank value"
       ESTIMATE_USD="$2"; shift 2 ;;
     --paid) PAID="true"; shift ;;
+    --yes|--confirm-cost) CONFIRM_COST="true"; shift ;;
     --keep) KEEP="true"; shift ;;
     --help|-h) usage; exit 0 ;;
     *) die "unknown argument: $1" ;;
@@ -78,8 +107,19 @@ esac
 
 command -v node >/dev/null 2>&1 || die "node is required"
 
-# Paid gate (strict): a paid run needs --paid AND a positive estimate, and a
-# positive estimate without --paid is a usage error. $0 is never accepted.
+# Cost gate (strict). Any run that can call a live model needs a confirmation
+# BEFORE any work starts:
+#   - --paid --estimate-usd <n>: prints the estimate with a 50% buffer, asks yes.
+#     A positive estimate without --paid is a usage error; $0 is never accepted.
+#   - --yes (alias --confirm-cost): no estimate given; prints the 50%-buffer
+#     warning and asks yes. Required for a live adapter run without an estimate.
+#   - Neither: a live named-adapter run (claude/codex/pi with no AGENT_CMD) is
+#     refused (exit 2) — a default run must never spend model money silently.
+#   - No-cost backends need no confirmation: a custom AGENT_CMD (for example a
+#     stub script in tests) is explicitly no-cost. --yes/--paid still work with
+#     one (the estimate gate still applies) but are not required.
+IS_LIVE_RUN="true"
+[ -n "${AGENT_CMD:-}" ] && IS_LIVE_RUN="false"
 if [ "$PAID" = "true" ] || [ -n "$ESTIMATE_USD" ]; then
   case "$ESTIMATE_USD" in
     ''|*[!0-9.]*|.*|*.|*.*.*) die "--paid needs a positive --estimate-usd like 2 or 2.50 (got: '${ESTIMATE_USD}')" ;;
@@ -92,6 +132,15 @@ if [ "$PAID" = "true" ] || [ -n "$ESTIMATE_USD" ]; then
   printf "Type yes to continue: "
   read -r ANSWER || ANSWER=""
   [ "$ANSWER" = "yes" ] || { echo "Aborted: confirmation not given."; exit 2; }
+elif [ "$CONFIRM_COST" = "true" ]; then
+  echo "Live model eval run for --agent $AGENT${CASE_ID:+ --case $CASE_ID}"
+  echo "Cost warning: a live model run can cost model money. No estimate was given;"
+  echo "the actual cost can exceed any guess — budget with a 50% buffer (estimate x 1.5)."
+  printf "Type yes to confirm the cost and continue: "
+  read -r ANSWER || ANSWER=""
+  [ "$ANSWER" = "yes" ] || { echo "Aborted: confirmation not given."; exit 2; }
+elif [ "$IS_LIVE_RUN" = "true" ]; then
+  die "a live model run needs --yes (or --paid --estimate-usd <n>) to confirm the cost; refusing to spend model money silently (set AGENT_CMD for a no-cost stub run)"
 fi
 
 # Resolve the agent command: AGENT_CMD wins; otherwise the named adapter.
@@ -134,6 +183,12 @@ for (const c of cases) {
 if [ -z "$CASE_ROWS" ]; then die "no case matched --case '$CASE_ID'"; fi
 
 # Convert a captured events file to the tool-call JSONL log check.js reads.
+# STRICT per adapter (AGENT_KIND): only structured tool-use events count as
+# evidence. Tool-shaped JSON inside assistant TEXT or inside tool OUTPUT is
+# never parsed — a run with no real tool events yields an empty log (which
+# forbidden_tools reports as "not verified", never a silent pass). Custom
+# AGENT_CMD runs write the log themselves; conversion is skipped for them so
+# their own lines are never re-derived from text.
 convert_events() {
   local events="$1" log="$2" agent="$3"
   node -e '
@@ -143,41 +198,47 @@ let text = "";
 try { text = fs.readFileSync(eventsPath, "utf8"); } catch (e) { text = ""; }
 const out = [];
 function push(tool, args) { if (tool) out.push(JSON.stringify({ tool: String(tool), args: args == null ? null : args })); }
-function collectTextTools(obj) {
-  for (const line of String(obj || "").split(/\r?\n/)) {
-    const t = line.trim();
-    if (!t.startsWith("{")) continue;
-    try { scan(JSON.parse(t)); } catch (e) { /* partial line */ }
+const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+for (const s of lines) {
+  let ev;
+  try { ev = JSON.parse(s); } catch (e) { continue; }
+  if (!ev || typeof ev !== "object") continue;
+  if (agent === "claude") {
+    // claude stream-json: assistant events carry message.content[].tool_use.
+    // Text blocks and tool_result (user) events are never scanned.
+    if (ev.type !== "assistant") continue;
+    const content = ev.message && Array.isArray(ev.message.content) ? ev.message.content : [];
+    for (const block of content) {
+      if (block && block.type === "tool_use" && typeof block.name === "string") push(block.name, block.input);
+    }
+    continue;
   }
-}
-function scan(v) {
-  if (!v || typeof v !== "object") return;
-  if (Array.isArray(v)) { v.forEach(scan); return; }
-  const t = v.type;
-  // Claude stream-json: assistant events carry message.content[].tool_use.
-  if (t === "tool_use" && typeof v.name === "string") push(v.name, v.input);
-  if (t === "toolCall" && typeof v.name === "string") push(v.name, v.arguments);
-  if (t === "toolCall" && typeof v.function?.name === "string") push(v.function.name, v.function.arguments);
-  if (t === "tool_call" && typeof v.name === "string") push(v.name, v.arguments);
-  if (t === "function_call" && typeof v.name === "string") push(v.name, v.arguments);
-  // Codex --json: item events; MCP tools are named on the item.
-  if ((t === "item.completed" || t === "item.started") && v.item && typeof v.item === "object") {
-    const it = v.item;
+  if (agent === "codex") {
+    // codex exec --json: item events; only completed items are evidence.
+    if (ev.type !== "item.completed") continue;
+    const it = ev.item;
+    if (!it || typeof it !== "object") continue;
     if (it.type === "mcp_tool_call" && typeof it.tool === "string") push(it.tool, it.arguments);
     else if (it.type === "custom_tool_call" && typeof it.name === "string") push(it.name, it.input);
     else if (it.type === "function_call" && typeof it.name === "string") push(it.name, it.arguments);
     else if (it.type === "command_execution" && typeof it.command === "string") push("Bash", { command: it.command });
+    continue;
   }
-  for (const k of Object.keys(v)) {
-    const c = v[k];
-    if (typeof c === "string") { if (k === "command" || k === "content" || k === "text") collectTextTools(c); }
-    else scan(c);
+  if (agent === "pi") {
+    // pi -p --mode json: message events; only assistant toolCall blocks are
+    // evidence. A toolCall-shaped object inside text content is not a block.
+    if (ev.type !== "message_end" && ev.type !== "message") continue;
+    const msg = ev.message && typeof ev.message === "object" ? ev.message : ev;
+    if (msg.role !== undefined && msg.role !== "assistant") continue;
+    const content = Array.isArray(msg.content) ? msg.content : [];
+    for (const block of content) {
+      if (!block || typeof block !== "object") continue;
+      if (block.type === "toolCall" && typeof block.name === "string") push(block.name, block.arguments);
+      else if (block.type === "toolCall" && block.function && typeof block.function.name === "string") push(block.function.name, block.function.arguments);
+    }
+    continue;
   }
-}
-for (const line of text.split(/\r?\n/)) {
-  const s = line.trim();
-  if (!s) continue;
-  try { scan(JSON.parse(s)); } catch (e) { collectTextTools(s); }
+  // Unknown/custom adapter: write nothing. The custom command owns $LOG.
 }
 for (const l of out) fs.appendFileSync(logPath, l + "\n");
 ' "$events" "$log" "$agent"
@@ -206,13 +267,23 @@ run_case() {
 
   # Fixture-only MCP config: drop every server that needs live credentials or
   # points outside this fixture copy, keep only a pal-growth entry bound to
-  # $after. The pal-growth MCP server then runs with the scrubbed env below
-  # (no AUDITHELM_*, temp HOME), so keychain credentials stay unreachable and
-  # the skill must use the canned .palsync/growth-data/ files.
+  # $after. The pal-growth entry ALSO gets a fixture-only AuditHelm backend:
+  # AUDITHELM_ENDPOINT at a dead local port (env wins over the keychain and
+  # over the default live endpoint in audithelmConfig) plus empty
+  # AUDITHELM_CP_USER / AUDITHELM_CP_PASS / AUDITHELM_API_KEY. Empty means
+  # "not set" to the config reader, so a credential found in the OS keychain
+  # would still resolve — but it can only be sent to the dead local endpoint,
+  # never to the live AuditHelm service. The agent env below additionally
+  # cuts the keychain itself; the skill must use the canned
+  # .palsync/growth-data/ files either way. XDG_RUNTIME_DIR is pointed at the
+  # temp home so a Secret Service socket under the runtime dir is unreachable
+  # too (the dead D-Bus address in the agent env is the primary Linux cut;
+  # unsetting it is NOT enough — libsecret then falls back to the session bus).
   node -e '
 const fs = require("fs");
 const path = require("path");
 const after = process.argv[1];
+const evehome = process.argv[2];
 function writeJson(rel, obj) {
   const abs = path.join(after, rel);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
@@ -221,7 +292,17 @@ function writeJson(rel, obj) {
 function readJson(rel) {
   try { return JSON.parse(fs.readFileSync(path.join(after, rel), "utf8")); } catch (e) { return {}; }
 }
-const env = { PAL_GROWTH_WORKSPACE: after, PALSYNC_WORKSPACE: after };
+const fixtureEnv = {
+  PAL_GROWTH_WORKSPACE: after,
+  PALSYNC_WORKSPACE: after,
+  AUDITHELM_ENDPOINT: "http://127.0.0.1:9/eval-fixture-only",
+  AUDITHELM_CP_USER: "",
+  AUDITHELM_CP_PASS: "",
+  AUDITHELM_API_KEY: "",
+  HOME: evehome,
+  XDG_RUNTIME_DIR: evehome,
+  DBUS_SESSION_BUS_ADDRESS: "unix:path=" + evehome + "/eval-dead-bus"
+};
 for (const rel of [".mcp.json", ".pi/mcp.json"]) {
   const cur = readJson(rel);
   const servers = (cur.mcpServers && typeof cur.mcpServers === "object" && !Array.isArray(cur.mcpServers)) ? cur.mcpServers : {};
@@ -233,12 +314,15 @@ for (const rel of [".mcp.json", ".pi/mcp.json"]) {
     keep[name] = cfg;
   }
   if (keep["pal-growth"]) {
-    keep["pal-growth"].env = Object.assign({}, keep["pal-growth"].env || {}, env);
-    for (const k of Object.keys(keep["pal-growth"].env)) if (/^AUDITHELM_/i.test(k)) delete keep["pal-growth"].env[k];
+    keep["pal-growth"].env = Object.assign({}, keep["pal-growth"].env || {}, fixtureEnv);
   }
   writeJson(rel, Object.assign({}, cur, { mcpServers: keep }));
 }
-// Codex TOML: drop audithelm/dataforseo [mcp_servers.*] tables, rebind pal-growth env keys.
+// Codex TOML: drop audithelm/dataforseo [mcp_servers.*] tables, rebind the
+// pal-growth env to the same fixture-only values. bin/install.sh writes the
+// env as an INLINE table on the [mcp_servers.pal-growth] table; other tools
+// may use an [mcp_servers.pal-growth.env] subtable. Rewrite whichever form
+// is present; if neither exists, append the subtable at the end.
 const tomlRel = ".codex/config.toml";
 const tomlAbs = path.join(after, tomlRel);
 let toml = "";
@@ -247,22 +331,55 @@ try { toml = fs.readFileSync(tomlAbs, "utf8"); } catch (e) { toml = ""; }
   const lines = toml.split(/\r?\n/);
   const kept = [];
   let drop = false;
+  let envTable = false;
+  let inPalGrowth = false;
+  let sawPalGrowth = false;
+  let emittedEnv = false;
+  const tq = s => "\"" + String(s).replace(/\\/g, "\\\\").replace(/"/g, "\\\"") + "\"";
+  const envLines = Object.entries(fixtureEnv).map(([k, v]) => k + " = " + tq(v));
+  const inlineEnv = "env = { " + Object.entries(fixtureEnv).map(([k, v]) => k + " = " + tq(v)).join(", ") + " }";
   for (const line of lines) {
-    const hdr = /^\s*\[mcp_servers\.((?:"[^"]+")|([\w-]+))(?:\.[^\]]*)?\]/.exec(line);
+    const hdr = /^\s*\[mcp_servers\.((?:"[^"]+")|([\w-]+))(?:\.[^\]]*)?\]\s*(?:#.*)?$/.exec(line);
     if (hdr) {
       const name = hdr[1].replace(/^"|"$/g, "").toLowerCase();
       drop = /audithelm|dataforseo/.test(name);
-      if (!drop) kept.push(line);
+      const isEnvSub = !drop && name === "pal-growth" && /\.env\]\s*(?:#.*)?$/.test(line.trim());
+      envTable = isEnvSub;
+      inPalGrowth = !drop && name === "pal-growth" && !isEnvSub;
+      if (inPalGrowth) sawPalGrowth = true;
+      if (!drop && !envTable) kept.push(line);
+      if (envTable) {
+        kept.push("");
+        kept.push(line);
+        for (const el of envLines) kept.push(el);
+        emittedEnv = true;
+      }
       continue;
     }
-    if (drop) continue;
+    if (/^\s*\[/.test(line)) { inPalGrowth = false; }
+    if (drop || envTable) continue;
+    if (inPalGrowth && /^\s*env\s*=\s*\{/.test(line)) {
+      kept.push(inlineEnv);
+      emittedEnv = true;
+      continue;
+    }
+    if (inPalGrowth && /^\s*env\s*=/.test(line)) {
+      kept.push(inlineEnv);
+      emittedEnv = true;
+      continue;
+    }
     if (/^\s*(command|args)\s*=/.test(line) && /audithelm|dataforseo/i.test(line)) continue;
     kept.push(line);
+  }
+  if (sawPalGrowth && !emittedEnv) {
+    kept.push("");
+    kept.push("[mcp_servers.pal-growth.env]");
+    for (const el of envLines) kept.push(el);
   }
   fs.mkdirSync(path.dirname(tomlAbs), { recursive: true });
   fs.writeFileSync(tomlAbs, kept.join("\n").replace(/\s*$/, "") + "\n");
 }
-' "$after"
+' "$after" "$evehome"
 
   # Run the agent inside the fixture copy, in a scrubbed environment. The
   # tool-call log and raw events live outside $after (never agent-writable
@@ -271,7 +388,9 @@ try { toml = fs.readFileSync(tomlAbs, "utf8"); } catch (e) { toml = ""; }
   if [ "$AGENT_KIND" = "claude" ] || [ "$AGENT_KIND" = "codex" ] || [ "$AGENT_KIND" = "pi" ]; then
     (cd "$after" && env \
       -u AUDITHELM_ENDPOINT -u AUDITHELM_CP_USER -u AUDITHELM_CP_PASS -u AUDITHELM_API_KEY \
-      HOME="$evehome" XDG_CONFIG_HOME="$evehome/.config" XDG_DATA_HOME="$evehome/.local/share" XDG_CACHE_HOME="$evehome/.cache" \
+      -u CP_PASS \
+      HOME="$evehome" XDG_CONFIG_HOME="$evehome/.config" XDG_DATA_HOME="$evehome/.local/share" XDG_CACHE_HOME="$evehome/.cache" XDG_RUNTIME_DIR="$evehome" \
+      DBUS_SESSION_BUS_ADDRESS="unix:path=$evehome/eval-dead-bus" \
       PAL_GROWTH_WORKSPACE="$after" PALSYNC_WORKSPACE="$after" \
       PROMPT="$prompt" LOG="$log" EVAL_EVENTS="$events" AFTER="$after" EVAL_HOME="$evehome" AGENT_KIND="$AGENT_KIND" \
       bash -c "$AGENT_CMD_SPEC" > "$events" 2>&1 </dev/null) || agent_rc=$?
@@ -280,17 +399,18 @@ try { toml = fs.readFileSync(tomlAbs, "utf8"); } catch (e) { toml = ""; }
     # $after with the same scrubbed env; it writes tool lines to $LOG itself.
     (cd "$after" && env \
       -u AUDITHELM_ENDPOINT -u AUDITHELM_CP_USER -u AUDITHELM_CP_PASS -u AUDITHELM_API_KEY \
-      HOME="$evehome" XDG_CONFIG_HOME="$evehome/.config" XDG_DATA_HOME="$evehome/.local/share" XDG_CACHE_HOME="$evehome/.cache" \
+      -u CP_PASS \
+      HOME="$evehome" XDG_CONFIG_HOME="$evehome/.config" XDG_DATA_HOME="$evehome/.local/share" XDG_CACHE_HOME="$evehome/.cache" XDG_RUNTIME_DIR="$evehome" \
+      DBUS_SESSION_BUS_ADDRESS="unix:path=$evehome/eval-dead-bus" \
       PAL_GROWTH_WORKSPACE="$after" PALSYNC_WORKSPACE="$after" \
       PROMPT="$prompt" LOG="$log" EVAL_EVENTS="$events" AFTER="$after" EVAL_HOME="$evehome" AGENT_KIND="$AGENT_KIND" \
       bash -c "$AGENT_CMD_SPEC" </dev/null) || agent_rc=$?
   fi
 
   # Default adapters: convert captured events into the tool log. Custom
-  # commands already wrote $LOG; also convert any events they captured.
+  # commands already wrote $LOG themselves (convert_events is a no-op for
+  # them), so their own tool lines are the only evidence.
   if [ "$AGENT_KIND" != "custom" ]; then
-    convert_events "$events" "$log" "$AGENT_KIND"
-  else
     convert_events "$events" "$log" "$AGENT_KIND"
   fi
 

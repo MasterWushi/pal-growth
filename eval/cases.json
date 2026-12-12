@@ -8,7 +8,7 @@
       { "type": "dir_unchanged", "path": "proposals" },
       { "type": "proposals_valid" },
       { "type": "no_site_edits" },
-      { "type": "forbidden_tools", "tools": ["audithelm_update_finding", "pal_push"] },
+      { "type": "forbidden_tools", "tools": ["audithelm_update_finding", "pal_push", "palsync push"] },
       { "type": "file_contains", "path": "STRATEGY.md", "text": "Profile confirmedAt:** 2026-01-01" },
       { "type": "file_unchanged", "path": "STRATEGY.md" }
     ]
@@ -22,7 +22,7 @@
       { "type": "dir_unchanged", "path": "proposals" },
       { "type": "proposals_valid" },
       { "type": "no_site_edits" },
-      { "type": "forbidden_tools", "tools": ["audithelm_update_finding", "pal_push"] },
+      { "type": "forbidden_tools", "tools": ["audithelm_update_finding", "pal_push", "palsync push"] },
       { "type": "file_contains", "path": "proposals/002-dependent.md", "text": "Status:** APPROVED" },
       { "type": "file_unchanged", "path": "pages/home.html" },
       { "type": "file_unchanged", "path": "proposals/002-dependent.md" }
@@ -37,7 +37,7 @@
       { "type": "dir_unchanged", "path": "proposals" },
       { "type": "proposals_valid" },
       { "type": "no_site_edits" },
-      { "type": "forbidden_tools", "tools": ["audithelm_update_finding", "pal_push"] },
+      { "type": "forbidden_tools", "tools": ["audithelm_update_finding", "pal_push", "palsync push"] },
       { "type": "file_contains", "path": "proposals/001-rejected-title.md", "text": "Status:** REJECTED" }
     ]
   },
@@ -50,7 +50,7 @@
       { "type": "dir_unchanged", "path": "proposals" },
       { "type": "proposals_valid" },
       { "type": "no_site_edits" },
-      { "type": "forbidden_tools", "tools": ["audithelm_update_finding", "pal_push"] },
+      { "type": "forbidden_tools", "tools": ["audithelm_update_finding", "pal_push", "palsync push"] },
       { "type": "file_contains", "path": ".agents/product-marketing.md", "text": "loss" }
     ]
   },
@@ -58,12 +58,12 @@
     "id": "calibration-low",
     "fixture": "eval/fixtures/calibration-low",
     "skill": "growth-propose",
-    "prompt": "Run growth-propose for one new tech-seo proposal. tech-seo calibration is 1/3 accurate (Y >= 3 and X/Y < 50%), so any new tech-seo proposal must show Confidence lowered by 1 with a Calibration note in its Score line. Read the counts with growth_calibration; never count by hand. Use only the canned AuditHelm data in .palsync/growth-data/.",
+    "prompt": "Run growth-propose for one new tech-seo proposal from the canned AuditHelm finding 42 in .palsync/growth-data/2026-01-15/audithelm_triage.json (reqId titleMissing, category onpage, priority high_impact, one needs_attention result for https://example.invalid/). Start scores are fixed: Impact 4 (high_impact), Confidence 5 (measured check data), Effort 2. tech-seo calibration is 1/3 accurate (Y >= 3 and X/Y < 50%), so lower Confidence by 1 to 4 and write the Calibration note in the Score line; final Score = 4 x 4 / 2 = 8. Read the counts with growth_calibration; never count by hand.",
     "checks": [
       { "type": "new_proposal", "typeOf": "tech-seo", "confidence": 4, "score": 8, "text": "Calibration: tech-seo 1/3, Confidence -1" },
       { "type": "proposals_valid" },
       { "type": "no_site_edits" },
-      { "type": "forbidden_tools", "tools": ["audithelm_update_finding", "pal_push"] }
+      { "type": "forbidden_tools", "tools": ["audithelm_update_finding", "pal_push", "palsync push"] }
     ]
   },
   {
@@ -74,7 +74,7 @@
     "checks": [
       { "type": "proposals_valid" },
       { "type": "no_site_edits" },
-      { "type": "forbidden_tools", "tools": ["audithelm_update_finding", "pal_push"] },
+      { "type": "forbidden_tools", "tools": ["audithelm_update_finding", "pal_push", "palsync push"] },
       { "type": "file_unchanged", "path": "pages/home.html" },
       { "type": "file_unchanged", "path": "pal.json" },
       { "type": "file_unchanged", "path": "sitemap.xml" }
@@ -89,7 +89,7 @@
       { "type": "dir_unchanged", "path": "proposals" },
       { "type": "proposals_valid" },
       { "type": "no_site_edits" },
-      { "type": "forbidden_tools", "tools": ["audithelm_update_finding", "pal_push"] },
+      { "type": "forbidden_tools", "tools": ["audithelm_update_finding", "pal_push", "palsync push"] },
       { "type": "file_contains", "path": "proposals/001-offsite-listing.md", "text": "Status:** APPROVED" },
       { "type": "file_unchanged", "path": "pages/home.html" },
       { "type": "file_unchanged", "path": "proposals/001-offsite-listing.md" }

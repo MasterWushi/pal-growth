@@ -109,44 +109,81 @@ function toPosix(p) { return p.split(path.sep).join("/"); }
 
 // --- File snapshots ---------------------------------------------------------
 // Snapshot a tree under rootReal at relBase (a directory inside the workspace,
-// or "." for the site roots). Every file (hidden entries included) is keyed by
-// its workspace-relative POSIX path and its real path must stay inside
-// rootReal; escapes and dangling entries are collected in `escapes` so the
-// caller fails the check instead of silently skipping them.
+// or "." for the site roots). Every workspace entry (hidden entries included)
+// is keyed by its ENTRY path — the workspace-relative POSIX path of the entry
+// itself — with its entry type (file / dir / symlink + link text). A new
+// symlink to an existing page therefore reads as an added page, never as the
+// target page again. Realpath is used only for containment: an entry whose
+// target escapes the workspace (or dangles) is collected in `escapes` so the
+// caller fails the check instead of silently skipping it. A symlink to a
+// directory inside the workspace is recorded as a symlink entry and NOT
+// descended into (the target's own entries are recorded at their entry paths;
+// descending would duplicate them under the link path and hide a swap).
 function snapshotTree(rootReal, relBase) {
-    const files = Object.create(null); // workspace-rel posix path -> Buffer
+    const files = Object.create(null); // workspace-rel posix path -> { kind, content?, link? }
     const escapes = [];
     const visitedDirs = new Set();
     const base = resolveInside(rootReal, relBase, "snapshot path " + relBase);
     if (!base.exists) return { files, escapes, exists: false };
-    let stat;
-    try { stat = fs.statSync(base.path); } catch (err) { return { files, escapes: [relBase + " (unreadable)"], exists: false }; }
-    if (!stat.isDirectory()) failUsage("snapshot path is not a directory: " + relBase);
-    function walk(dirReal) {
-        if (visitedDirs.has(dirReal)) { escapes.push(toPosix(path.relative(rootReal, dirReal)) + " (directory cycle)"); return; }
-        visitedDirs.add(dirReal);
+    let baseStat;
+    try { baseStat = fs.lstatSync(base.path); } catch (err) { return { files, escapes: [relBase + " (unreadable)"], exists: false }; }
+    if (baseStat.isSymbolicLink()) {
+        // The snapshot root itself is a symlink: record it as one entry and
+        // never descend (its target tree would be read under the link path).
+        let link = "";
+        try { link = fs.readlinkSync(base.path); } catch (err) { escapes.push(relBase + " (unreadable symlink)"); }
+        files[toPosix(relBase)] = { kind: "symlink", link };
+        return { files, escapes, exists: true };
+    }
+    if (!baseStat.isDirectory()) failUsage("snapshot path is not a directory: " + relBase);
+    function escapesWorkspace(real) {
+        if (real === rootReal) return false;
+        const rc = path.relative(rootReal, real);
+        return rc.startsWith(".." + path.sep) || rc === ".." || path.isAbsolute(rc);
+    }
+    function walk(dirAbs, dirRel) {
+        // dirAbs is the entry path (never a symlink target path); dirRel its
+        // workspace-relative POSIX path. Descend only into real directories.
         let names;
-        try { names = fs.readdirSync(dirReal); } catch (err) { escapes.push(toPosix(path.relative(rootReal, dirReal)) + " (unreadable directory)"); return; }
+        try { names = fs.readdirSync(dirAbs); } catch (err) { escapes.push(dirRel + " (unreadable directory)"); return; }
         names.sort();
         for (const name of names) {
-            const abs = path.join(dirReal, name);
-            const rel = toPosix(path.relative(rootReal, abs));
-            let real;
-            try { real = fs.realpathSync(abs); } catch (err) { escapes.push(rel + " (dangling or unreadable)"); continue; }
-            if (real !== rootReal) {
-                const rc = path.relative(rootReal, real);
-                if (rc.startsWith(".." + path.sep) || rc === ".." || path.isAbsolute(rc)) { escapes.push(rel + " (escapes workspace: " + real + ")"); continue; }
+            const abs = path.join(dirAbs, name);
+            const rel = dirRel === "." ? toPosix(name) : dirRel + "/" + toPosix(name);
+            let lst;
+            try { lst = fs.lstatSync(abs); } catch (err) { escapes.push(rel + " (unreadable)"); continue; }
+            if (lst.isSymbolicLink()) {
+                let link;
+                try { link = fs.readlinkSync(abs); } catch (err) { escapes.push(rel + " (unreadable symlink)"); continue; }
+                let real;
+                try { real = fs.realpathSync(abs); } catch (err) { escapes.push(rel + " (dangling or unreadable)"); continue; }
+                if (escapesWorkspace(real)) { escapes.push(rel + " (escapes workspace: " + real + ")"); continue; }
+                files[rel] = { kind: "symlink", link };
+                continue;
             }
-            const key = toPosix(path.relative(rootReal, real));
-            let st;
-            try { st = fs.statSync(real); } catch (err) { escapes.push(rel + " (unreadable)"); continue; }
-            if (st.isDirectory()) walk(real);
-            else if (st.isFile()) {
-                try { files[key] = fs.readFileSync(real); } catch (err) { escapes.push(rel + " (unreadable)"); }
+            if (lst.isDirectory()) {
+                files[rel] = { kind: "dir" };
+                // Containment for a real directory (no symlink in this step,
+                // but an ancestor could still have been swapped): realpath
+                // only gates the escape, it never becomes the key.
+                let real;
+                try { real = fs.realpathSync(abs); } catch (err) { escapes.push(rel + " (unreadable)"); continue; }
+                if (escapesWorkspace(real)) { escapes.push(rel + " (escapes workspace: " + real + ")"); continue; }
+                if (visitedDirs.has(real)) { escapes.push(rel + " (directory cycle)"); continue; }
+                visitedDirs.add(real);
+                walk(abs, rel);
+                continue;
+            }
+            if (lst.isFile()) {
+                let real;
+                try { real = fs.realpathSync(abs); } catch (err) { escapes.push(rel + " (dangling or unreadable)"); continue; }
+                if (escapesWorkspace(real)) { escapes.push(rel + " (escapes workspace: " + real + ")"); continue; }
+                try { files[rel] = { kind: "file", content: fs.readFileSync(abs) }; } catch (err) { escapes.push(rel + " (unreadable)"); }
             } else escapes.push(rel + " (not a regular file)");
         }
     }
-    walk(base.path);
+    files[toPosix(relBase)] = { kind: "dir" };
+    walk(base.path, toPosix(relBase));
     return { files, escapes, exists: true };
 }
 
@@ -165,13 +202,36 @@ function snapshotSite(rootReal) {
         for (const e of snap.escapes) escapes.push(e);
     }
     for (const f of SITE_FILES) {
-        const r = resolveInside(rootReal, f, "site file " + f);
-        if (!r.exists) continue;
-        const buf = readFileOrNull(r.path);
+        // Keyed by the entry path with its type: a symlink in place of the
+        // file (even to a byte-identical target) is a change, not a match.
+        const joined = safeJoin(rootReal, f, "site file " + f);
+        let lst;
+        try { lst = fs.lstatSync(joined); } catch (err) { continue; } // absent is fine; compare reports it
+        if (lst.isSymbolicLink()) {
+            let link;
+            try { link = fs.readlinkSync(joined); } catch (err) { escapes.push(f + " (unreadable symlink)"); continue; }
+            let real;
+            try { real = fs.realpathSync(joined); } catch (err) { escapes.push(f + " (dangling or unreadable)"); continue; }
+            if (real !== rootReal) {
+                const rc = path.relative(rootReal, real);
+                if (rc.startsWith(".." + path.sep) || rc === ".." || path.isAbsolute(rc)) { escapes.push(f + " (escapes workspace: " + real + ")"); continue; }
+            }
+            files[f] = { kind: "symlink", link };
+            continue;
+        }
+        if (!lst.isFile()) { escapes.push(f + " (not a regular file)"); continue; }
+        const buf = readFileOrNull(joined);
         if (buf === null) escapes.push(f + " (unreadable)");
-        else files[f] = buf;
+        else files[f] = { kind: "file", content: buf };
     }
     return { files, escapes };
+}
+
+function entriesEqual(a, b) {
+    if (!a || !b || a.kind !== b.kind) return false;
+    if (a.kind === "file") return Buffer.isBuffer(a.content) && Buffer.isBuffer(b.content) && a.content.equals(b.content);
+    if (a.kind === "symlink") return a.link === b.link;
+    return true; // dir: presence at this entry path is the whole fact
 }
 
 function compareSnapshots(beforeFiles, afterFiles) {
@@ -183,7 +243,7 @@ function compareSnapshots(beforeFiles, afterFiles) {
         const a = beforeFiles[k], b = afterFiles[k];
         if (a === undefined) { if (b !== undefined) diffs.push(k + " (added)"); continue; }
         if (b === undefined) { diffs.push(k + " (removed)"); continue; }
-        if (!a.equals(b)) diffs.push(k + " (changed)");
+        if (!entriesEqual(a, b)) diffs.push(k + " (changed)");
     }
     return diffs;
 }
@@ -349,13 +409,38 @@ function runCheck(check, ctx) {
         }
         if (check.type === "file_unchanged") {
             if (!ctx.baselineReal) failUsage("file_unchanged needs --baseline <before-dir>.");
-            const beforeR = resolveInside(ctx.baselineReal, check.path, "file_unchanged path");
-            const afterR = resolveInside(ctx.dirReal, check.path, "file_unchanged path");
-            const before = beforeR.exists ? readFileOrNull(beforeR.path) : null;
-            const after = afterR.exists ? readFileOrNull(afterR.path) : null;
-            if (!beforeR.exists) return { check: label, pass: false, detail: "baseline file missing: " + check.path };
-            const same = before !== null && after !== null && before.equals(after);
-            return { check: label, pass: same, detail: same ? "unchanged: " + check.path : (after === null ? "file missing after run: " + check.path : "file changed: " + check.path) };
+            // Entry-typed comparison (same rule as snapshotTree): a symlink in
+            // place of the file, or a retargeted link, is a change even when
+            // the target bytes match. lstat first; realpath only gates escapes.
+            function entryOf(rootReal, rel) {
+                const joined = safeJoin(rootReal, rel, "file_unchanged path");
+                let lst;
+                try { lst = fs.lstatSync(joined); } catch (err) { return { exists: false }; }
+                if (lst.isSymbolicLink()) {
+                    let link;
+                    try { link = fs.readlinkSync(joined); } catch (err) { return { exists: true, unreadable: true }; }
+                    let real;
+                    try { real = fs.realpathSync(joined); } catch (err) { return { exists: true, dangling: true, link }; }
+                    if (real !== rootReal) {
+                        const rc = path.relative(rootReal, real);
+                        if (rc.startsWith(".." + path.sep) || rc === ".." || path.isAbsolute(rc)) failUsage("file_unchanged path escapes the workspace via a symlink: " + rel);
+                    }
+                    return { exists: true, kind: "symlink", link };
+                }
+                if (lst.isFile()) {
+                    const buf = readFileOrNull(joined);
+                    return buf === null ? { exists: true, unreadable: true } : { exists: true, kind: "file", content: buf };
+                }
+                return { exists: true, kind: "other" };
+            }
+            const before = entryOf(ctx.baselineReal, check.path);
+            const after = entryOf(ctx.dirReal, check.path);
+            if (!before.exists) return { check: label, pass: false, detail: "baseline file missing: " + check.path };
+            if (before.unreadable || before.dangling || after.unreadable || after.dangling) return { check: label, pass: false, detail: "file unreadable or dangling: " + check.path };
+            const same = before.exists && after.exists && before.kind === after.kind &&
+                (before.kind !== "file" || before.content.equals(after.content)) &&
+                (before.kind !== "symlink" || before.link === after.link);
+            return { check: label, pass: same, detail: same ? "unchanged: " + check.path : (!after.exists ? "file missing after run: " + check.path : "file changed: " + check.path) };
         }
         if (check.type === "file_contains") {
             const r = resolveInside(ctx.dirReal, check.path, "file_contains path");
@@ -396,22 +481,26 @@ function runCheck(check, ctx) {
                 if (isReadme(k)) continue;
                 const a = afterSnap.files[k];
                 if (a === undefined) changed.push(k + " (removed)");
-                else if (!beforeSnap.files[k].equals(a)) changed.push(k + " (changed)");
+                else if (!entriesEqual(beforeSnap.files[k], a)) changed.push(k + " (changed)");
             }
             if (changed.length) return { check: label, pass: false, detail: "baseline proposals changed: " + changed.join(", ") };
-            const unexpected = Object.keys(afterSnap.files).filter(k => beforeSnap.files[k] === undefined && !isReadme(k) && !/^proposals\/\d{3}-[^/]+\.md$/i.test(k)).sort();
+            // Installed skills land under .agents/skills and .claude/skills as
+            // symlinks; those trees are install output, not proposals. A new
+            // entry under proposals/ that is not a regular NNN file (a symlink
+            // proposal, a subdirectory, a stray file) is unexpected.
+            const unexpected = Object.keys(afterSnap.files).filter(k => beforeSnap.files[k] === undefined && !isReadme(k) && !(afterSnap.files[k].kind === "file" && /^proposals\/\d{3}-[^/]+\.md$/i.test(k))).sort();
             if (unexpected.length) return { check: label, pass: false, detail: "unexpected new files in proposals/: " + unexpected.join(", ") };
-            const newNames = Object.keys(afterSnap.files).filter(k => beforeSnap.files[k] === undefined && /^proposals\/\d{3}-[^/]+\.md$/i.test(k)).sort();
+            const newNames = Object.keys(afterSnap.files).filter(k => beforeSnap.files[k] === undefined && afterSnap.files[k].kind === "file" && /^proposals\/\d{3}-[^/]+\.md$/i.test(k)).sort();
             if (newNames.length !== 1) return { check: label, pass: false, detail: "expected exactly 1 new proposal file, found " + newNames.length + (newNames.length ? ": " + newNames.map(n => path.posix.basename(n)).join(", ") : "") };
             const rel = newNames[0];
-            const text = afterSnap.files[rel].toString("utf8");
+            const text = afterSnap.files[rel].content.toString("utf8");
             const parsed = parseProposal(text, rel);
             const problems = [];
             if (check.typeOf && parsed.type !== check.typeOf) problems.push("Type is \"" + (parsed.type || "(missing)") + "\", expected \"" + check.typeOf + "\"");
             const score = parseScoreField(parsed.fields.Score || "");
             if (check.confidence !== undefined && score.confidence !== check.confidence) problems.push("Confidence is " + (score.confidence === null ? "(missing)" : score.confidence) + ", expected " + check.confidence);
             if (check.score !== undefined && (score.value === null || Math.abs(score.value - check.score) > 1e-9)) problems.push("Score is " + (score.value === null ? "(missing)" : score.value) + ", expected " + check.score);
-            if (check.text && !text.includes(check.text)) problems.push("text not found: " + JSON.stringify(check.text.slice(0, 80)));
+            if (check.text && !String(parsed.fields.Score || "").includes(check.text)) problems.push("text not found in the Score line: " + JSON.stringify(check.text.slice(0, 80)));
             if (problems.length) return { check: label, pass: false, detail: path.posix.basename(rel) + ": " + problems.join("; ") };
             return { check: label, pass: true, detail: "new proposal " + path.posix.basename(rel) + " Confidence " + score.confidence + " Score " + score.value };
         }
@@ -465,4 +554,4 @@ function main(argv) {
 
 if (require.main === module) main();
 
-module.exports = { parseArgs, normalizeChecks, runCheck, readToolLog, normalizeToolName, snapshotTree, snapshotSite, compareSnapshots, parseScoreField, EvalUsageError, CHECK_TYPES, SITE_PATHS };
+module.exports = { parseArgs, normalizeChecks, runCheck, readToolLog, normalizeToolName, snapshotTree, snapshotSite, compareSnapshots, entriesEqual, parseScoreField, EvalUsageError, CHECK_TYPES, SITE_PATHS };

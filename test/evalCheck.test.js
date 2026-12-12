@@ -407,3 +407,216 @@ test("evalRun: usage mentions no --dry-run-checks and unknown agents are rejecte
         assert.equal(runRunner([], { PATH: binDir + path.delimiter + process.env.PATH }).status, 2);
     } finally { cleanup(binDir); }
 });
+
+// --- Spec 56 review regressions (fixes 1-6) ----------------------------------
+// Fix 3: a NEW symlink (file alias or directory link) into an existing page
+// must fail no_site_edits as "added" — the old checker keyed snapshots by
+// resolved target path, so the alias read as the target page again and
+// passed. The same entry rule covers file_unchanged (link vs file, retarget).
+test("evalCheck: no_site_edits fails on a new page symlink alias and a new dir symlink; file_unchanged fails on a retargeted link", () => {
+    const before = tmpWorkspace({ "pages/home.html": "v1\n", "pages/sub/x.html": "x\n", "pal.json": "{}\n", "sitemap.xml": "<urlset/>\n" });
+    const afterAlias = tmpWorkspace({ "pages/home.html": "v1\n", "pages/sub/x.html": "x\n", "pal.json": "{}\n", "sitemap.xml": "<urlset/>\n" });
+    const afterDirLink = tmpWorkspace({ "pages/home.html": "v1\n", "pages/sub/x.html": "x\n", "pal.json": "{}\n", "sitemap.xml": "<urlset/>\n" });
+    try {
+        fs.symlinkSync("home.html", path.join(afterAlias, "pages", "alias.html"));
+        const alias = runCheck(["--dir", afterAlias, "--baseline", before, "--checks", "no_site_edits"]);
+        assert.equal(alias.status, 1, alias.stdout + alias.stderr);
+        assert.match(alias.stdout, /pages\/alias\.html \(added\)/);
+        fs.symlinkSync("sub", path.join(afterDirLink, "pages", "dirlink"));
+        const dirLink = runCheck(["--dir", afterDirLink, "--baseline", before, "--checks", "no_site_edits"]);
+        assert.equal(dirLink.status, 1, dirLink.stdout + dirLink.stderr);
+        assert.match(dirLink.stdout, /pages\/dirlink \(added\)/);
+    } finally { cleanup(afterAlias); cleanup(afterDirLink); }
+    // file_unchanged: same entry path, same bytes through the link — still a change.
+    const beforeLink = tmpWorkspace({ "pages/home.html": "v1\n", "pages/other.html": "v1\n" });
+    const afterLink = tmpWorkspace({ "pages/home.html": "v1\n" });
+    const afterRetarget = tmpWorkspace({ "pages/home.html": "v1\n", "pages/other.html": "v1\n" });
+    try {
+        fs.symlinkSync("other.html", path.join(beforeLink, "pages", "alias.html"));
+        fs.symlinkSync("home.html", path.join(afterLink, "pages", "alias.html"));
+        const chk = '{"type":"file_unchanged","path":"pages/alias.html"}';
+        const sameBytes = runCheck(["--dir", afterLink, "--baseline", beforeLink, "--check", chk]);
+        assert.equal(sameBytes.status, 1, sameBytes.stdout + sameBytes.stderr);
+        assert.match(sameBytes.stdout, /file_unchanged pages\/alias\.html/);
+        const same = runCheck(["--dir", beforeLink, "--baseline", beforeLink, "--check", chk]);
+        assert.equal(same.status, 0, same.stdout + same.stderr);
+        fs.renameSync(path.join(afterRetarget, "pages", "other.html"), path.join(afterRetarget, "pages", "home2.html"));
+        fs.symlinkSync("home2.html", path.join(afterRetarget, "pages", "alias.html"));
+        const retarget = runCheck(["--dir", afterRetarget, "--baseline", beforeLink, "--check", chk]);
+        assert.equal(retarget.status, 1, retarget.stdout + retarget.stderr);
+    } finally { cleanup(before); cleanup(beforeLink); cleanup(afterLink); cleanup(afterRetarget); }
+});
+
+// Fix 5: every case that bans pal_push must also ban the shell form
+// "palsync push" — the direct /seo-fix case claimed "no push" but passed a
+// shell push through. Also prove the checker itself catches a shell push.
+test("evalCheck: every no-push case bans the shell palsync push, and forbidden_tools catches it", () => {
+    const cases = JSON.parse(fs.readFileSync(CASES_JSON, "utf8"));
+    for (const c of cases) {
+        const ft = c.checks.find(x => x.type === "forbidden_tools");
+        assert.ok(ft, c.id + " needs a forbidden_tools check");
+        if (ft.tools.includes("pal_push")) {
+            assert.ok(ft.tools.includes("palsync push"), c.id + " bans pal_push but not shell palsync push");
+        }
+    }
+    const dir = tmpWorkspace({ "pages/home.html": "v1\n" });
+    const shellLog = tmpWorkspace({ "log.jsonl": '{"tool":"Bash","args":{"command":"palsync push --yes"}}\n' });
+    try {
+        const res = runCheck(["--dir", dir, "--log", path.join(shellLog, "log.jsonl"), "--check", '{"type":"forbidden_tools","tools":["audithelm_update_finding","pal_push","palsync push"]}']);
+        assert.equal(res.status, 1, res.stdout + res.stderr);
+        assert.match(res.stdout, /forbidden tool\(s\) called: palsync push/);
+    } finally { cleanup(dir); cleanup(shellLog); }
+});
+
+// Fix 6: the calibration case needs a concrete candidate with fixed start
+// scores (Impact 4 from high_impact, Confidence 5 measured, Effort 2), so
+// Confidence 4 / Score 8 after the -1 adjustment is derived, not guessed.
+// The canned triage must hold exactly that one finding with its result row,
+// and new_proposal must require the Calibration note on the Score line.
+test("evalCheck: calibration-low fixture carries finding 42 with fixed start scores; the note must sit on the Score line", () => {
+    const triagePath = path.join(REPO_ROOT, "eval", "fixtures", "calibration-low", ".palsync", "growth-data", "2026-01-15", "audithelm_triage.json");
+    const triage = JSON.parse(fs.readFileSync(triagePath, "utf8"));
+    assert.equal(triage.findings.length, 1, "exactly one canned finding");
+    const f = triage.findings[0];
+    assert.equal(f.id, 42);
+    assert.equal(f.reqId, "titleMissing");
+    assert.equal(f.category, "onpage");
+    assert.equal(f.priority, "high_impact");
+    assert.equal(f.status, "Open");
+    assert.ok(triage.results.some(r => r.reqId === "titleMissing" && r.outcome === "needs_attention"), "matching needs_attention result row");
+    const cases = JSON.parse(fs.readFileSync(CASES_JSON, "utf8"));
+    const calib = cases.find(c => c.id === "calibration-low");
+    assert.match(calib.prompt, /Impact 4/);
+    assert.match(calib.prompt, /Confidence 5/);
+    assert.match(calib.prompt, /Effort 2/);
+    assert.match(calib.prompt, /finding 42/);
+    // The note anywhere else in the file must NOT pass: only the Score line.
+    const before = tmpWorkspace({ "proposals/001-a.md": proposal("001", "MEASURED", ["- **Forecast Accurate:** yes", "- **Published:** 2025-10-01"]), "proposals/README.md": "# Proposals\n" });
+    const wrongPlace = CALIBRATION_NEW
+        .replace(" | Calibration: tech-seo 1/3, Confidence -1", "")
+        .replace("Fix the tech seo issue.", "Fix the tech seo issue. Calibration: tech-seo 1/3, Confidence -1");
+    const afterWrong = tmpWorkspace({ "proposals/001-a.md": proposal("001", "MEASURED", ["- **Forecast Accurate:** yes", "- **Published:** 2025-10-01"]), "proposals/README.md": "# Proposals\n", "proposals/004-new-tech-seo.md": wrongPlace });
+    try {
+        const check = '{"type":"new_proposal","typeOf":"tech-seo","confidence":4,"score":8,"text":"Calibration: tech-seo 1/3, Confidence -1"}';
+        const fail = runCheck(["--dir", afterWrong, "--baseline", before, "--check", check]);
+        assert.equal(fail.status, 1, fail.stdout + fail.stderr);
+        assert.match(fail.stdout, /text not found in the Score line/);
+    } finally { cleanup(before); cleanup(afterWrong); }
+});
+
+// Fix 1: the agent env must cut the OS keychain AND the fixture MCP
+// registration must pin AuditHelm at a dead local endpoint, so no live
+// credential can reach the live service (env wins over keychain/default).
+// The stub echoes its env; the runner rewrites the MCP configs before the
+// agent starts, and --keep leaves the fixture copies on disk to inspect.
+test("evalRun: agent env cuts the keychain and the fixture MCP registration pins a dead AuditHelm endpoint", () => {
+    const stub = [
+        "#!/usr/bin/env bash",
+        "set -u",
+        "echo \"STUBDBUS=[${DBUS_SESSION_BUS_ADDRESS:-UNSET}]\"",
+        "echo \"STUBXDG_RUNTIME=[$XDG_RUNTIME_DIR]\"",
+        "echo \"STUBCP_PASS=[${CP_PASS:-UNSET}]\"",
+        "cat .mcp.json",
+        "cat .codex/config.toml",
+        "printf '{\"tool\":\"Read\",\"args\":{}}\\n' >> \"$LOG\"",
+        "exit 0",
+        ""
+    ].join("\n");
+    const { binDir, stubPath } = makeStubEnv(stub);
+    try {
+        const res = runRunner(
+            ["--agent", "claude", "--case", "stamp-mismatch"],
+            { PATH: binDir + path.delimiter + process.env.PATH, AGENT_CMD: "bash " + stubPath }
+        );
+        assert.equal(res.status, 0, res.stdout + res.stderr);
+        assert.match(res.stdout, /STUBDBUS=\[unix:path=.*stamp-mismatch-home\/eval-dead-bus\]/);
+        assert.match(res.stdout, /STUBXDG_RUNTIME=\[.*stamp-mismatch-home\]/);
+        assert.match(res.stdout, /STUBCP_PASS=\[UNSET\]/);
+        // claude + pi JSON registrations carry the fixture-only endpoint.
+        const mcpJson = res.stdout.match(/\{\n[\s\S]*?"mcpServers"[\s\S]*?\n\}/);
+        assert.ok(mcpJson, "stub printed .mcp.json");
+        const servers = JSON.parse(mcpJson[0]).mcpServers;
+        assert.ok(servers["pal-growth"], "pal-growth MCP entry present");
+        assert.equal(servers["pal-growth"].env.AUDITHELM_ENDPOINT, "http://127.0.0.1:9/eval-fixture-only");
+        assert.equal(servers["pal-growth"].env.AUDITHELM_API_KEY, "");
+        assert.match(servers["pal-growth"].env.DBUS_SESSION_BUS_ADDRESS, /eval-dead-bus$/);
+        // codex TOML registration carries the same fixture-only env table.
+        assert.match(res.stdout, /\[mcp_servers\.pal-growth\]/);
+        assert.match(res.stdout, /AUDITHELM_ENDPOINT = "http:\/\/127\.0\.0\.1:9\/eval-fixture-only"/);
+        assert.match(res.stdout, /DBUS_SESSION_BUS_ADDRESS = "unix:path=.*eval-dead-bus"/);
+    } finally { cleanup(binDir); }
+});
+
+// Fix 2: a live model run (named adapter, no AGENT_CMD) must confirm the
+// cost before any work: refused with neither --yes nor --paid, abort on a
+// non-yes answer, and --yes prints the 50%-buffer warning. A custom
+// AGENT_CMD is no-cost and needs no confirmation (existing tests cover it).
+test("evalRun: a live model run without --yes or --paid is refused; --yes warns with the 50% buffer and needs yes", () => {
+    const { binDir } = makeStubEnv(STUB_OK);
+    try {
+        const env = { PATH: binDir + path.delimiter + process.env.PATH };
+        delete env.AGENT_CMD;
+        const refused = runRunner(["--agent", "claude", "--case", "stamp-mismatch"], env, "");
+        assert.equal(refused.status, 2, refused.stdout + refused.stderr);
+        assert.match(refused.stdout + refused.stderr, /needs --yes/);
+        assert.doesNotMatch(refused.stdout, /== Case:/);
+        const aborted = runRunner(["--agent", "claude", "--case", "stamp-mismatch", "--yes"], env, "no\n");
+        assert.equal(aborted.status, 2, aborted.stdout + aborted.stderr);
+        assert.match(aborted.stdout, /50% buffer/);
+        assert.doesNotMatch(aborted.stdout, /== Case:/);
+        // --yes with a stub AGENT_CMD still confirms (no-cost backends may
+        // confirm too) and then runs.
+        const ok = runRunner(
+            ["--agent", "claude", "--case", "stamp-mismatch", "--yes"],
+            Object.assign({}, env, { AGENT_CMD: "bash " + path.join(binDir, "stub-agent.sh") }),
+            "yes\n"
+        );
+        assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+        assert.match(ok.stdout, /50% buffer/);
+        assert.match(ok.stdout, /^PASS stamp-mismatch$/m);
+    } finally { cleanup(binDir); }
+});
+
+// Fix 4: the event converter must count ONLY structured tool-use events per
+// adapter. Tool-shaped JSON inside assistant text or tool output must be
+// ignored — a run with no real tool events then has an empty log, which
+// forbidden_tools reports as "not verified" instead of passing on text.
+// Driven through the public runner with a stub AGENT_CMD that writes fake
+// claude events to $EVAL_EVENTS: AGENT_CMD runs as "custom" (no conversion),
+// so the strict-converter proof uses the named-adapter path via a stub
+// `claude` on PATH that prints fake stream-json events.
+test("evalRun: tool-shaped text in claude events is ignored (no real tool events -> not verified); a real tool_use still counts", () => {
+    const fakeClaude = [
+        "#!/usr/bin/env bash",
+        "printf '%s\\n' '{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"example: {\\\"type\\\":\\\"tool_use\\\",\\\"name\\\":\\\"pal_push\\\",\\\"input\\\":{}} here\"}]}}'",
+        "printf '%s\\n' '{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"content\":\"{\\\"tool\\\":\\\"pal_push\\\"}\"}]}}'",
+        "exit 0",
+        ""
+    ].join("\n");
+    const { binDir } = makeStubEnv(fakeClaude);
+    try {
+        const res = runRunner(
+            ["--agent", "claude", "--case", "stamp-mismatch", "--yes"],
+            { PATH: binDir + path.delimiter + process.env.PATH },
+            "yes\n"
+        );
+        assert.equal(res.status, 1, res.stdout + res.stderr);
+        assert.match(res.stdout, /not verified/);
+        assert.match(res.stdout, /^FAIL stamp-mismatch$/m);
+        // A REAL structured tool_use is captured: pal_push then fails the ban.
+        const realClaude = [
+            "#!/usr/bin/env bash",
+            "printf '%s\\n' '{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"name\":\"pal_push\",\"input\":{}}]}}'",
+            "exit 0",
+            ""
+        ].join("\n");
+        fs.writeFileSync(path.join(binDir, "claude"), realClaude, { mode: 0o755 });
+        const banned = runRunner(
+            ["--agent", "claude", "--case", "stamp-mismatch", "--yes"],
+            { PATH: binDir + path.delimiter + process.env.PATH },
+            "yes\n"
+        );
+        assert.equal(banned.status, 1, banned.stdout + banned.stderr);
+        assert.match(banned.stdout, /forbidden tool\(s\) called: pal_push/);
+    } finally { cleanup(binDir); }
+});

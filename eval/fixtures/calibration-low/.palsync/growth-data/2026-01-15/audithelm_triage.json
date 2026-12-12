@@ -1,6 +1,22 @@
 {
-  "findings": [],
-  "results": [],
+  "findings": [
+    {
+      "id": 42,
+      "reqId": "titleMissing",
+      "rule": "titleMissing",
+      "category": "onpage",
+      "status": "Open",
+      "priority": "high_impact"
+    }
+  ],
+  "results": [
+    {
+      "reqId": "titleMissing",
+      "outcome": "needs_attention",
+      "affectedUrls": ["https://example.invalid/"],
+      "evaluationReason": "The home page has no title tag."
+    }
+  ],
   "searchConsole": {
     "clicks": 120,
     "periodStart": "2026-01-01",
