@@ -28,4 +28,4 @@ only after the user approved and completed a push for this site. If that is not 
 6. Append the change summary to `.palsync/seo-reports/YYYY-MM-DD-seo-verify.md`.
 7. Checklist: in `.palsync/growth-checklist.md`, set a Stage 1 item to `done` only when a check in this run
    proves its playbook "Done when" test. Write the command or tool result and the date. Never tick an item
-   from inspection alone.
+   from inspection alone. A row whose ID is in `## Retired items` of `.agents/growth-templates/CHECKLIST.template.md` is set to `N/A` with Evidence `retired, see <ID>`; its replacement ID (`Replaced by`, or nothing when `-`) is ticked only when its own Done-when evidence and stage ownership are met.

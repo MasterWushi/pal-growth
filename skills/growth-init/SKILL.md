@@ -72,7 +72,7 @@ State file format (`.palsync/growth-init.md`):
    {"version":1,"businessType":"b2b-saas","salesMotion":"sales-led","primaryConversion":"book-demo","market":{"level":"country","value":"United States"},"dealSize":"unknown","confirmedAt":"YYYY-MM-DD"}
    ```
 4. If `businessType` is `other`, tell the owner it maps to the `generic` playbook (no type-specific evidence yet). The other values map to their own `PLAYBOOKS.md` sections.
-5. **Checklist:** if `.palsync/growth-checklist.md` is missing, copy `.agents/growth-templates/CHECKLIST.template.md` there. Keep Phase A, B, and C, and only the Appendix A section whose `Profile:` line names the `businessType` (for `other` or `ecommerce`, the types the owner picks with the A.6 worksheet), plus A.7 for a multi-language or multi-region site. Never overwrite an existing file.
+5. **Checklist:** if `.palsync/growth-checklist.md` is missing, copy `.agents/growth-templates/CHECKLIST.template.md` there. Keep Phase A, B, and C, and only the Appendix A section whose `Profile:` line names the `businessType` (for `other` or `ecommerce`, the types the owner picks with the A.6 worksheet; an Appendix A section is kept by its `Profile:` line or the A.6 worksheet), plus A.7 for a multi-language or multi-region site. Never overwrite an existing file. A `type:` token in `Applies` never drops a row from a kept section: `type:` tokens are labels only. Copy a `growth` row with Status `N/A` and Evidence `optional (growth tier)` — `growth` wins when a row also has an `if:` token; copy every `core` row as `open`, regardless of any `if:` token. Do not copy `## Retired items` rows as checklist rows; copy that table as it is.
 6. Record the Step 0b row in `.palsync/growth-init.md`.
 
 ---
