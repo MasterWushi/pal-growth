@@ -582,6 +582,11 @@ test("spec 58 re-review 6: a thematic break is not a list item; a later indented
     masksThenCloses("* * *\n  ```\n  - **Status:** REJECTED\n  ```\n");
     masksThenCloses("- - -\n  ```\nx\n  ```\n");
     masksThenCloses("***\n  ```\nx\n  ```\n");
+    masksThenCloses("* * *\n  ```\nx\n   ```\n");
+    // A real list item next to a break still tracks: the fence after the
+    // break must not be treated as the item's child.
+    const w = bodyVisible("- item\n* * *\n  ```\n  x\n  ```\nAFTER");
+    assert.match(w, /AFTER$/, "a fence after a break following a real item still closes");
 });
 
 test("spec 58 re-review 5: a gate label inside an inline code span makes the header unreadable", () => {

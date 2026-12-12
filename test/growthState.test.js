@@ -173,20 +173,21 @@ test("growthState: a wide gap after a list marker is indented code, not a fence;
             "",
             "-     ```",
             "Next Check: 2026-01-05",
+            "  ```",
             ""
         ].join("\n")
     });
     try {
         const res = dueForMeasurement(dir, "2026-01-15");
         assert.deepEqual(res.due, ["001"],
-            "the `-     ```` ```` line is indented code, so the Next Check after it is visible and makes the proposal due");
+            "the `-     ```` ```` line is indented code, not a fence, so the Next Check after it still counts");
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test("growthState: calibration uses the real Decision Log row after a thematic break and an indented fence (re-review 6)", () => {
     const dir = tmpWorkspace({
         "STRATEGY.md": strategyLog([
-            "* * *",
+            "- - -",
             "  ```",
             "  | 2026-02-10 | Calibration | tech-seo: 0/9 forecasts accurate | - |",
             "  ```",
