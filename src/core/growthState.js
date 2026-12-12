@@ -12,7 +12,7 @@
 const fs = require("fs");
 const path = require("path");
 const {
-    loadProposals,
+    loadProposalsGuarded,
     proposalsDirOf,
     readProfileConfirmedAt,
     readStrategyConfirmedAt,
@@ -88,8 +88,20 @@ function nextCheckOf(proposal) {
     return m && validDate(m[1]) ? m[1] : null;
 }
 
+// Load through the one guarded loader: every proposal file's realpath is
+// confirmed inside the workspace and a regular file BEFORE it is opened, so
+// a symlinked proposal from outside is refused without being read and a FIFO
+// is never opened. A missing directory still fails with the "does not exist
+// or cannot be read" text loadForState matches on.
 function loadWorkspaceProposals(ws) {
-    return loadProposals(proposalsDirOf(ws || process.cwd()));
+    const workspaceDir = ws || process.cwd();
+    const dir = proposalsDirOf(workspaceDir);
+    const wsReal = realpathOf(workspaceDir);
+    const dirReal = realpathOf(dir);
+    if (!dirReal) {
+        throw new ProposalsError("Proposals directory does not exist or cannot be read: " + dir + " (ENOENT)");
+    }
+    return loadProposalsGuarded(dirReal, wsReal);
 }
 
 function realpathOf(p) {
@@ -147,8 +159,9 @@ function isMissingProposalsDir(ws) {
 // Missing proposals directory (fresh workspace): due lists nothing and
 // calibration counts nothing, with one warning, instead of throwing. Only a
 // genuinely missing directory is tolerated; an unreadable/invalid path still
-// surfaces through loadProposals. `listOverride` lets callers that already
-// loaded a resolved `dir` (MCP) pass it in instead of rescanning the root.
+// surfaces through the guarded loader. `listOverride` lets callers that
+// already loaded a resolved `dir` (MCP) pass it in instead of rescanning the
+// root.
 function missingDirWarning(ws) {
     return {
         id: null,
@@ -156,6 +169,10 @@ function missingDirWarning(ws) {
     };
 }
 
+// A pre-loaded list (listOverride, from the MCP resolver) was already loaded
+// through the guarded loader inside the workspace. The post-load
+// assertListFilesInside calls in dueForMeasurement/calibration stay as a
+// second line of defence for any other caller.
 function loadForState(ws, listOverride) {
     if (Array.isArray(listOverride)) return { list: listOverride, missingWarning: null };
     try {
@@ -171,6 +188,9 @@ function loadForState(ws, listOverride) {
 // Returns { due: [ids], warnings: [{id, message}], today } — `due` is the ids
 // list the reminder prints; warnings cover unparseable Measure After values,
 // missing/malformed Published dates, and a missing proposals directory.
+// A proposal with a valid `## Measurement` `Next Check:` date is due only
+// on/after that date (it overrides the Published + Measure After rule in both
+// directions); without one, the date rule decides.
 // `listOverride` (a pre-loaded proposals list) takes precedence over `ws`.
 function dueForMeasurement(ws, today, listOverride) {
     const todayDate = todayString(today);
@@ -214,7 +234,11 @@ function dueForMeasurement(ws, today, listOverride) {
                 });
             }
         }
-        if (isDue || isDueByNextCheck) due.push(p.id);
+        // A valid Next Check date overrides the date rule in both directions:
+        // after an inconclusive re-check, a proposal is due only on/after its
+        // Next Check, never earlier just because Published + Measure After
+        // has passed. Without a valid Next Check the date rule decides.
+        if (nextCheck !== null ? isDueByNextCheck : isDue) due.push(p.id);
     }
     return { due, warnings, today: todayDate };
 }

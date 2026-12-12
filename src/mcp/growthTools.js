@@ -27,7 +27,7 @@ const fs = require("fs");
 const path = require("path");
 const { z } = require("zod");
 const {
-    loadProposals, validateProposals, canExecute,
+    loadProposalsGuarded, validateProposals, canExecute,
     proposalsDirOf, readProfileConfirmedAt, readStrategyConfirmedAt,
     ProposalsError
 } = require("../core/proposals");
@@ -100,17 +100,18 @@ function resolveLoad(ctx, args, opts) {
         if (tolerateMissingDir && !explicit) {
             return { workspaceDir: wsReal, list: [], missingDir: true };
         }
-        // Explicit (or non-tolerating) missing dir: loadProposals raises the
-        // precise error — never silently fall back to the workspace root.
-        return { workspaceDir: wsReal, list: loadProposals(dir) };
+        // Explicit (or non-tolerating) missing dir: the guarded loader raises
+        // the precise error — never silently fall back to the workspace root.
+        throw new ProposalsError("Proposals directory does not exist or cannot be read: " + dir + " (ENOENT)");
     }
     if (!isInside(wsReal, dirReal)) {
         throw new ProposalsError("Proposals dir escapes the workspace: " + dir + " resolves outside " + workspaceDir);
     }
-    const list = loadProposals(dirReal);
-    // Symlinked proposal files must resolve inside the workspace too, not
-    // only the directory (each file's realpath is checked).
-    assertListFilesInside(wsReal, list);
+    // The guarded loader confirms each file's realpath inside the workspace
+    // and that it is a regular file BEFORE opening it, so a symlinked
+    // proposal from outside is refused without being read and a FIFO is
+    // never opened.
+    const list = loadProposalsGuarded(dirReal, wsReal);
     return { workspaceDir: wsReal, list };
 }
 
@@ -223,7 +224,7 @@ const GROWTH_TOOLS = [
     {
         name: "growth_measure_due",
         title: "List proposals due for measurement",
-        description: "Read-only due reminder for the configured workspace: returns { due: [ids], warnings, today } for proposals that are due for measurement. A proposal is due when it is PUBLISHED or OWNER_DONE and today >= Published + Measure After (complete non-negative integer token before 'day'; unparseable or missing values fall back to 28 days with a warning, and a missing/malformed Published date also warns), or when its ## Measurement Next Check is on or before today. Optional today (YYYY-MM-DD) overrides the current date. The proposals list is the one resolved from `dir` (never a rescan of the workspace root). A workspace with no proposals directory yet (fresh workspace) returns no due ids plus a warning in warnings; an explicit nonexistent `dir` is a tool error.",
+        description: "Read-only due reminder for the configured workspace: returns { due: [ids], warnings, today } for proposals that are due for measurement. A proposal is due when it is PUBLISHED or OWNER_DONE and today >= Published + Measure After (complete non-negative integer token before 'day'; unparseable or missing values fall back to 28 days with a warning, and a missing/malformed Published date also warns). A valid ## Measurement Next Check date overrides that date rule in both directions: the proposal is due only on/after its Next Check (and also becomes due at Next Check even before the date rule, or with a malformed Published date). Optional today (YYYY-MM-DD) overrides the current date. The proposals list is the one resolved from `dir` (never a rescan of the workspace root). A workspace with no proposals directory yet (fresh workspace) returns no due ids plus a warning in warnings; an explicit nonexistent `dir` is a tool error.",
         annotations: READ_ONLY,
         needsCtx: false,
         inputShape: { dir: z.string().optional(), today: z.string().optional() },

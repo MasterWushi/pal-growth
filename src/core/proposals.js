@@ -12,6 +12,20 @@ const GOAL_METRICS = ["clicks", "conversions", "none"];
 const TRACKER_TYPES = ["Bug", "Feature", "Improvement", "Suggestion", "Task"];
 const DONE_DEPENDENCY_STATUSES = ["SHIPPED_TEST", "PUBLISHED", "MEASURED", "OWNER_DONE"];
 const PUBLISHED_STATUSES = ["PUBLISHED", "OWNER_DONE", "MEASURED"];
+// Header labels that gate execution, the AuditHelm write guard, validation, or
+// the growthState tools. A gate label counts only as the FIRST label on its
+// line (templates/PROPOSAL.template.md writes one field per line; the one
+// double-label template line, Target Keyword Cluster then Do-Not-Chase Check,
+// carries only non-gate labels). A gate label later on a line, or a duplicated
+// gate field anywhere in the header, makes the header unreadable instead of
+// silently first-wins — otherwise a line like
+// `- **Summary:** text **Status:** APPROVED` would set Status.
+const GATE_FIELDS = new Set([
+    "Status", "Type", "Goal Metric", "Published", "Stale",
+    "Depends on", "Supersedes", "Reverts", "AuditHelm Finding",
+    "Measure After", "Forecast Accurate", "Rejected Reason",
+    "Tracker Type", "Scoped Files", "Owner steps"
+]);
 
 function cleanValue(value) {
     let s = String(value === undefined || value === null ? "" : value).trim();
@@ -235,13 +249,17 @@ function readHeader(source) {
 
 function headerFields(lines) {
     const fields = Object.create(null);
-    for (const line of lines) {
-        const trimmed = line.trim();
+    for (let n = 0; n < lines.length; n++) {
+        const trimmed = String(lines[n]).trim();
         if (!trimmed.startsWith("- **")) continue;
         const matches = [...trimmed.matchAll(/\*\*([^*:\n]+):\*\*/g)];
         for (let i = 0; i < matches.length; i++) {
             const label = matches[i][1].trim();
-            if (!label || Object.prototype.hasOwnProperty.call(fields, label)) continue;
+            if (!label) continue;
+            if (GATE_FIELDS.has(label) && (i > 0 || Object.prototype.hasOwnProperty.call(fields, label))) {
+                return { fields: Object.create(null), problem: "line " + (n + 1) + " of the header (before the first ## heading) has a gate field (" + label + ") that is not alone as the first label on its line, or is repeated; do not put a second bold label or a duplicate gate field in the header." };
+            }
+            if (Object.prototype.hasOwnProperty.call(fields, label)) continue;
             const start = matches[i].index + matches[i][0].length;
             const end = i + 1 < matches.length ? matches[i + 1].index : trimmed.length;
             let value = trimmed.slice(start, end).trim();
@@ -249,7 +267,7 @@ function headerFields(lines) {
             fields[label] = cleanValue(value);
         }
     }
-    return fields;
+    return { fields, problem: null };
 }
 
 function parseSections(lines) {
@@ -283,10 +301,14 @@ function parseProposal(text, file) {
     // An unreadable header yields no fields (fail closed): no Status, so no
     // gate or guard can pass on it, and the validator names the problem.
     const header = readHeader(source);
-    const fields = header.problem ? Object.create(null) : headerFields(header.lines);
+    const parsed = header.problem ? { fields: Object.create(null), problem: header.problem } : headerFields(header.lines);
+    const fields = parsed.fields;
     if (Object.prototype.hasOwnProperty.call(fields, "Status")) fields.Status = cleanStatus(fields.Status);
     const base = file ? path.basename(String(file)) : "";
-    const idMatch = /^(\d+)/.exec(base);
+    // File-name id grammar: exactly three digits, then a hyphen (NNN-). A
+    // short or long digit run (1-x.md, 1000-test.md) is not an id; the
+    // validator reports invalid-id instead of guessing an id for it.
+    const idMatch = /^(\d{3})-/.exec(base);
     const sections = parseSections(masked);
     const depends = parseRefTokens(fields["Depends on"]);
     const supersedes = parseRefTokens(fields.Supersedes);
@@ -310,7 +332,7 @@ function parseProposal(text, file) {
             ...supersedes.malformed.map(token => ({ field: "Supersedes", token })),
             ...reverts.malformed.map(token => ({ field: "Reverts", token }))
         ],
-        headerProblem: header.problem,
+        headerProblem: parsed.problem,
         stale: Object.prototype.hasOwnProperty.call(fields, "Stale") ? fields.Stale : null,
         summary: sections.Summary || ""
     };
@@ -324,9 +346,80 @@ class ProposalsError extends Error {
     }
 }
 
+function realpathOf(p) {
+    try { return fs.realpathSync(p); } catch (err) { return null; }
+}
+
+function isPathInsideDir(parent, child) {
+    const rel = path.relative(parent, child);
+    return rel === "" || (!rel.startsWith(".." + path.sep) && rel !== ".." && !path.isAbsolute(rel));
+}
+
+// One guarded loader for every workspace path (MCP growth tools, the proposals
+// CLI, growthState, and the AuditHelm finding guard): the proposals directory
+// and every file must resolve inside the workspace by realpath, and a file is
+// opened only after its realpath is confirmed inside AND stat confirms a
+// regular file — so a symlinked proposal from outside is refused without
+// being read, and a FIFO/device/socket is never opened (it would block a
+// read forever). `dirReal` is the realpath of the proposals directory and
+// `workspaceReal` the realpath of the workspace. A missing/unreadable
+// directory or file throws ProposalsError (callers report it as a usage
+// error, exit 2) — never a silent clean pass. An existing but empty
+// directory loads as []. The returned proposals keep the lexical `file`
+// path (dirReal-joined), so findings name the same paths as before.
+function loadProposalsGuarded(dirReal, workspaceReal) {
+    const dir = dirReal;
+    const wsReal = workspaceReal;
+    if (!dir || typeof dir !== "string") throw new ProposalsError("Proposals directory is missing; point --dir at the workspace root.");
+    if (!wsReal || !isPathInsideDir(wsReal, dir)) {
+        throw new ProposalsError("Proposals directory escapes the workspace: " + dir + " resolves outside " + workspaceReal + ".");
+    }
+    let stat;
+    try {
+        stat = fs.statSync(dir);
+    } catch (err) {
+        throw new ProposalsError("Proposals directory does not exist or cannot be read: " + dir + " (" + (err && err.code ? err.code : err.message) + ")");
+    }
+    if (!stat.isDirectory()) throw new ProposalsError("Proposals path is not a directory: " + dir);
+    let entries;
+    try {
+        entries = fs.readdirSync(dir);
+    } catch (err) {
+        throw new ProposalsError("Proposals directory cannot be read: " + dir + " (" + (err && err.code ? err.code : err.message) + ")");
+    }
+    return entries
+        .filter(name => /\.md$/i.test(name) && !/^readme\.md$/i.test(name) && !name.startsWith("."))
+        .sort()
+        .map(name => {
+            const file = path.join(dir, name);
+            const fileReal = realpathOf(file);
+            if (!fileReal || !isPathInsideDir(wsReal, fileReal)) {
+                throw new ProposalsError("Proposal file escapes the workspace: " + file + " resolves outside " + workspaceReal + ".");
+            }
+            let fileStat;
+            try {
+                fileStat = fs.statSync(fileReal);
+            } catch (err) {
+                throw new ProposalsError("Proposal file cannot be read: " + file + " (" + (err && err.code ? err.code : err.message) + ")");
+            }
+            if (!fileStat.isFile()) {
+                throw new ProposalsError("Proposal file is not a regular file: " + file + ".");
+            }
+            try {
+                return parseProposal(fs.readFileSync(fileReal, "utf8"), file);
+            } catch (err) {
+                throw new ProposalsError("Proposal file cannot be read: " + file + " (" + (err && err.code ? err.code : err.message) + ")");
+            }
+        });
+}
+
 // Load a proposals directory. A missing/unreadable directory or an unreadable
 // file throws ProposalsError (callers report it as a usage error, exit 2) —
 // never a silent clean pass. An existing but empty directory loads as [].
+// This raw loader is for direct callers that already hold a trusted path
+// (tests, the eval harness after its own snapshot guard); workspace entry
+// points must use loadProposalsGuarded / loadProposalsInWorkspace so a file
+// is never opened before its realpath is confirmed inside the workspace.
 function loadProposals(dir) {
     if (!dir || typeof dir !== "string") throw new ProposalsError("Proposals directory is missing; point --dir at the workspace root.");
     let stat;
@@ -422,7 +515,7 @@ function validateProposals(list) {
     for (const p of proposals) {
         if (!p) continue;
         if (!p.id) {
-            push(p, "invalid-id", "File name must start with the numeric proposal id (NNN).");
+            push(p, "invalid-id", "File name must start with exactly three digits and a hyphen (NNN-).");
         } else if (counts.get(p.id) > 1) {
             push(p, "duplicate-id", "Proposal id " + p.id + " is used by more than one file in proposals/.");
         }
@@ -608,70 +701,26 @@ function parseAuditHelmFindingIds(value) {
     return ids.length ? ids : [];
 }
 
-function realpathOf(p) {
-    try { return fs.realpathSync(p); } catch (err) { return null; }
-}
-
-function isPathInsideDir(parent, child) {
-    const rel = path.relative(parent, child);
-    return rel === "" || (!rel.startsWith(".." + path.sep) && rel !== ".." && !path.isAbsolute(rel));
-}
-
-// Load a workspace's proposals with realpath containment: the proposals
-// directory and every loaded file must resolve inside the workspace, so a
-// symlinked proposal from outside cannot satisfy the guard. A missing
-// directory still fails in loadProposals (never a silent clean pass).
+// Load a workspace's proposals with realpath containment via the one guarded
+// loader: the proposals directory and every loaded file must resolve inside
+// the workspace, so a symlinked proposal from outside cannot satisfy the
+// guard. A missing directory still fails (never a silent clean pass) — the
+// guarded loader reports it with the same "does not exist or cannot be read"
+// text callers match on, using the lexical proposals dir.
 function loadProposalsInWorkspace(workspaceDir) {
     const ws = workspaceDir || process.cwd();
     const dir = proposalsDirOf(ws);
     const wsReal = realpathOf(ws);
     const dirReal = realpathOf(dir);
-    if (dirReal) {
-        if (!wsReal || !isPathInsideDir(wsReal, dirReal)) {
-            throw new ProposalsError("Proposals directory escapes the workspace: " + dir + " resolves outside " + ws + ".");
-        }
+    if (!dirReal) {
+        // Missing directory: let the guarded loader produce the precise
+        // missing-dir error (its containment check passes lexically inside).
+        throw new ProposalsError("Proposals directory does not exist or cannot be read: " + dir + " (ENOENT)");
     }
-    // Load with per-file containment: verify the realpath is inside the
-    // workspace and the entry is a regular file BEFORE reading it, so a
-    // symlinked or special file (FIFO/device/socket) can never be read.
-    if (!dir || typeof dir !== "string") throw new ProposalsError("Proposals directory is missing; point --dir at the workspace root.");
-    let stat;
-    try {
-        stat = fs.statSync(dir);
-    } catch (err) {
-        throw new ProposalsError("Proposals directory does not exist or cannot be read: " + dir + " (" + (err && err.code ? err.code : err.message) + ")");
+    if (!wsReal || !isPathInsideDir(wsReal, dirReal)) {
+        throw new ProposalsError("Proposals directory escapes the workspace: " + dir + " resolves outside " + ws + ".");
     }
-    if (!stat.isDirectory()) throw new ProposalsError("Proposals path is not a directory: " + dir);
-    let entries;
-    try {
-        entries = fs.readdirSync(dir);
-    } catch (err) {
-        throw new ProposalsError("Proposals directory cannot be read: " + dir + " (" + (err && err.code ? err.code : err.message) + ")");
-    }
-    return entries
-        .filter(name => /\.md$/i.test(name) && !/^readme\.md$/i.test(name) && !name.startsWith("."))
-        .sort()
-        .map(name => {
-            const file = path.join(dir, name);
-            const fileReal = realpathOf(file);
-            if (!fileReal || !wsReal || !isPathInsideDir(wsReal, fileReal)) {
-                throw new ProposalsError("Proposal file escapes the workspace: " + file + " resolves outside " + ws + ".");
-            }
-            let fileStat;
-            try {
-                fileStat = fs.statSync(fileReal);
-            } catch (err) {
-                throw new ProposalsError("Proposal file cannot be read: " + file + " (" + (err && err.code ? err.code : err.message) + ")");
-            }
-            if (!fileStat.isFile()) {
-                throw new ProposalsError("Proposal file is not a regular file: " + file + ".");
-            }
-            try {
-                return parseProposal(fs.readFileSync(fileReal, "utf8"), file);
-            } catch (err) {
-                throw new ProposalsError("Proposal file cannot be read: " + file + " (" + (err && err.code ? err.code : err.message) + ")");
-            }
-        });
+    return loadProposalsGuarded(dirReal, wsReal);
 }
 
 // The optional `proposalId` guard on `audithelm_update_finding` (spec 58):
@@ -771,6 +820,7 @@ module.exports = {
     parseProposal,
     parseAuditHelmFindingIds,
     loadProposals,
+    loadProposalsGuarded,
     loadProposalsInWorkspace,
     checkUpdateFindingProposal,
     validateProposals,

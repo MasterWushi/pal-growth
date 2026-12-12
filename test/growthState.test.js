@@ -121,6 +121,20 @@ test("growthState: due by Measurement Next Check even before the date rule", () 
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test("growthState: a future Next Check suppresses a date-rule due proposal (re-review 3)", () => {
+    const dir = tmpWorkspace({
+        "proposals/001-a.md": proposalText({ published: "2026-01-01", measureAfter: "7 days", nextCheck: "2026-02-15" }),
+        "proposals/002-b.md": proposalText({ published: "2026-01-01", measureAfter: "7 days" })
+    });
+    try {
+        const beforeNextCheck = dueForMeasurement(dir, "2026-01-20");
+        assert.deepEqual(beforeNextCheck.due, ["002"],
+            "on 2026-01-20 both are past Published+7 days, but 001 waits for its Next Check");
+        const onNextCheck = dueForMeasurement(dir, "2026-02-15");
+        assert.deepEqual(onNextCheck.due, ["001", "002"], "at its Next Check, 001 becomes due");
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test("growthState: invalid today is an error; a missing proposals dir is a fresh workspace (review item 6)", () => {
     const dir = tmpWorkspace({ "proposals/001-a.md": proposalText({}) });
     try {
@@ -461,6 +475,44 @@ test("growthState: symlinked profile, STRATEGY, and proposal files escaping the 
         assert.equal(ce.toolError, true, ce.message);
         assert.match(ce.error, /escapes the workspace/);
     } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+        fs.rmSync(outside, { recursive: true, force: true });
+    }
+});
+
+test("growthState: MCP and CLI loaders refuse an outside symlink without reading it and never open a FIFO (re-review 2)", async () => {
+    const { GROWTH_TOOLS } = require("../src/mcp/growthTools");
+    const validate = GROWTH_TOOLS.find(t => t.name === "growth_proposals_validate");
+    const due = GROWTH_TOOLS.find(t => t.name === "growth_measure_due");
+    const isRoot = typeof process.getuid === "function" && process.getuid() === 0;
+    const outside = tmpWorkspace({ "secret.md": proposalText({ status: "APPROVED", published: "2026-01-01" }) });
+    const dir = tmpWorkspace({ "proposals/001-a.md": proposalText({ published: "2026-01-01" }) });
+    try {
+        const outsideFile = path.join(outside, "secret.md");
+        if (!isRoot) fs.chmodSync(outsideFile, 0o000);
+        fs.symlinkSync(outsideFile, path.join(dir, "proposals", "002-link.md"));
+        // The escape refusal (not a read error) proves the file was never opened.
+        for (const [tool, args] of [[validate, {}], [due, { today: "2026-01-29" }]]) {
+            const res = await tool.run({ workspaceDir: dir }, args);
+            assert.equal(res.toolError, true, tool.name + ": " + res.message);
+            assert.match(res.error, /escapes the workspace/, tool.name);
+        }
+        const cli = spawnSync(process.execPath, [BIN, "proposals", "validate", "--json", "--dir", dir], { encoding: "utf8" });
+        assert.equal(cli.status, 2, "CLI validate refuses the escaping symlink: " + cli.stdout + cli.stderr);
+        fs.rmSync(path.join(dir, "proposals", "002-link.md"));
+        if (!isRoot) fs.chmodSync(outsideFile, 0o644);
+
+        const fifo = spawnSync("mkfifo", [path.join(dir, "proposals", "003-pipe.md")], { encoding: "utf8" });
+        if (fifo.status === 0) {
+            const res = await validate.run({ workspaceDir: dir }, {});
+            assert.equal(res.toolError, true, res.message);
+            assert.match(res.error, /not a regular file/, "a FIFO is refused by stat, never opened");
+            const cliFifo = spawnSync(process.execPath, [BIN, "proposals", "validate", "--json", "--dir", dir], { encoding: "utf8", timeout: 15000 });
+            assert.equal(cliFifo.status, 2, "CLI validate refuses the FIFO without hanging");
+            fs.rmSync(path.join(dir, "proposals", "003-pipe.md"));
+        }
+    } finally {
+        if (!isRoot) { try { fs.chmodSync(path.join(outside, "secret.md"), 0o644); } catch (err) { /* gone */ } }
         fs.rmSync(dir, { recursive: true, force: true });
         fs.rmSync(outside, { recursive: true, force: true });
     }
