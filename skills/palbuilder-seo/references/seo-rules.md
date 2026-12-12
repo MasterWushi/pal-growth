@@ -23,12 +23,12 @@ tell the user to run `/audithelm-init`. Do not guess a clientId.
   `audithelm_keyword_ideas {mode, seeds?, domain?, competitorDomain?, location?, language?, limit?, minVolume?, refresh?}`
   (`seeds`: `seeds` 1-20; `site`: optional `domain`, default client; `competitor_ranked`: `domain` = competitor host, required;
   `gap`: `competitorDomain` = competitor host, required),
-  `audithelm_update_finding {findingId, status?, assignee?, note?, dismissReason?}`,
+  `audithelm_update_finding {findingId, status?, assignee?, note?, dismissReason?, proposalId?}`,
   `audithelm_recheck`, and the fix-data reads `audithelm_link_checks {brokenOnly?=true}`,
   `audithelm_page_facts {url?}`, `audithelm_requirements {reqIds?}`. Omit `clientId`: the tools use
   the linked client.
 - **CLI fallback** (when the tools are not listed): `pal-growth audithelm triage|striking-distance|crawl-pages|dataforseo|keyword-metrics|keyword-ideas|recheck|link-checks|page-facts|requirements --json`
-  and `pal-growth audithelm update-finding <findingId> [--status <s>] [--note <text>] [--dismiss-reason <text>] --json`.
+  and `pal-growth audithelm update-finding <findingId> [--status <s>] [--assignee <profileId>] [--note <text>] [--dismiss-reason <text>] [--proposal NNN] --json`.
 - **Local checks:** `pal-growth seo lint --dir . [--domain <host>] --json`, `pal-growth seo schema --dir . --json`,
   `pal-growth seo agentic --dir . --json`, and
   `pal-growth seo drift --diff|--snapshot --baseline .palsync/seo-baseline.json --dir . --json`.
@@ -36,7 +36,8 @@ tell the user to run `/audithelm-init`. Do not guess a clientId.
   queues a paid check. Run them only in the skill that calls for them. Only `seo-verify` runs a recheck, and
   `seo-autofix` after the user agrees. `audithelm_update_finding` runs only inside a `growth-execute`
   run, only for finding ids named in the proposal's `- **AuditHelm Finding:**`, never `Dismissed` or
-  `Resolved` (`In progress` plus notes only; AuditHelm recheck resolves). `growth-propose` never calls it.
+  `Resolved` (`In progress` plus notes only; AuditHelm recheck resolves), always passing `proposalId`
+  inside that run (the tool refuses out-of-scope writes). `growth-propose` never calls it.
 
 ## Rule 1: fix-forward diff gating
 

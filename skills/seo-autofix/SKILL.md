@@ -46,7 +46,7 @@ status itself.
    to `growth-execute` with no per-diff approval. Do not push yourself: `growth-execute` makes
    the single `pal_push` to the test instance at its Step 2 gate 2 (never production; a human
    deploys it). For each fixed finding named in the proposal's `- **AuditHelm Finding:**`:
-   `audithelm_update_finding {findingId, status: "In progress", note: "pal-growth: autofix: <change>"}`.
+   `audithelm_update_finding {findingId, proposalId, status: "In progress", note: "pal-growth: autofix: <change>"}` always passing `proposalId` (this proposal's id).
    Only inside this `growth-execute` run; never set `Dismissed` or `Resolved`.
 5. **Lighthouse loop.** After `growth-execute` pushes the returned edits to the test instance, run `pal-growth seo audit --json` (or `pal_seo_audit`).
    It runs Lighthouse on the test instance for every page with status 200. The fields are under

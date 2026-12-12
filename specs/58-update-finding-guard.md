@@ -2,7 +2,7 @@
 
 ```yaml
 id: "58-update-finding-guard"
-status: "pending"
+status: "passed"
 depends_on:
   - "53-proposals-validate"
 estimated_steps: 5

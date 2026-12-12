@@ -6,7 +6,8 @@
 // clientId is optional: when omitted, the workspace's linked client (.palsync/audithelm.json,
 // written by `pal-growth audithelm link`) is used.
 const { z } = require("zod");
-const { createClient, audithelmConfig, isConfigured, resolveClientId, errorResult } = require("../core/audithelm");
+const { createClient, audithelmConfig, isConfigured, resolveClientId, errorResult, AuditHelmError } = require("../core/audithelm");
+const { loadProposalsInWorkspace, checkUpdateFindingProposal } = require("../core/proposals");
 
 const clientIdShape = { clientId: z.number().int().positive().optional() };
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
@@ -40,7 +41,7 @@ function makeTool(name, title, description, inputShape, annotations, invoke) {
                 const input = usesClientId
                     ? Object.assign({}, args, { clientId: resolveClientId(args.clientId, workspaceDir) })
                     : args;
-                return result(await invoke(client, input));
+                return result(await invoke(client, input, workspaceDir));
             } catch (err) {
                 if (err && err.name === "AuditHelmError") return failure(err);
                 throw err;
@@ -138,16 +139,29 @@ const AUDITHELM_TOOLS = [
         { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
         (client, a) => client.keywordIdeas(a.clientId, Object.assign({}, a, { limit: a.limit == null ? MCP_IDEAS_DEFAULT_LIMIT : a.limit }))),
     makeTool("audithelm_update_finding", "Update an AuditHelm finding",
-        "Change a finding's status, assignee, or note. status Dismissed requires dismissReason. Statuses: Open, In progress, Awaiting client, Awaiting platform, Resolved, Dismissed.",
+        "Change a finding's status, assignee, or note. status Dismissed requires dismissReason. Statuses: Open, In progress, Awaiting client, Awaiting platform, Resolved, Dismissed. With proposalId, the call is refused unless that proposal is APPROVED, names this findingId in AuditHelm Finding, and the change is status In progress and/or a note.",
         {
             findingId: z.number().int().positive(),
             status: z.string().optional(),
             assignee: z.string().optional(),
             note: z.string().optional(),
-            dismissReason: z.string().optional()
+            dismissReason: z.string().optional(),
+            proposalId: z.string().regex(/^\d{3}$/).optional()
         },
         { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-        (client, a) => client.updateFinding(a)),
+        (client, a, workspaceDir) => {
+            if (a.proposalId != null) {
+                let verdict;
+                try {
+                    verdict = checkUpdateFindingProposal(loadProposalsInWorkspace(workspaceDir), a);
+                } catch (err) {
+                    verdict = { ok: false, reason: err && err.message ? err.message : String(err) };
+                }
+                if (!verdict.ok) throw new AuditHelmError("invalid_input", verdict.reason);
+            }
+            const { proposalId, ...rest } = a;
+            return client.updateFinding(rest);
+        }),
     makeTool("audithelm_recheck", "Start an AuditHelm check",
         "Queue a new paid check for a client. Returns state already_running (not an error) when one is in progress." + LINKED,
         clientIdShape,

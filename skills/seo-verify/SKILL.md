@@ -18,7 +18,7 @@ only after the user approved and completed a push for this site. If that is not 
    and only for a `findingId` named in that proposal's `- **AuditHelm Finding:**`. Outside
    `growth-execute` (for example a standalone Stage 1 checklist tick), make no AuditHelm write
    and report the note text to the owner instead. Inside that scope, if a `findingId` is given:
-   `audithelm_update_finding {findingId, note: "pal-growth: <change summary: files, what changed, push date, recheck state>"}`.
+   `audithelm_update_finding {findingId, proposalId, note: "pal-growth: <change summary: files, what changed, push date, recheck state>"}` always passing `proposalId` (this proposal's id).
    Keep the status unchanged (`In progress` plus notes only; never `Dismissed` or `Resolved`).
    Never set `Resolved` or `Dismissed` here; the AuditHelm recheck resolves the finding.
 5. Reach and depth: run `pal-growth seo reach --origin <test instance URL> --json` and

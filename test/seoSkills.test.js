@@ -238,6 +238,21 @@ test("growth-propose still bans audithelm_update_finding (spec 52)", () => {
     assert.ok(text.includes("Never call `audithelm_update_finding`"), "growth-propose keeps its ban");
 });
 
+test("growth-execute and the SEO sub-skills pass proposalId to audithelm_update_finding (spec 58)", () => {
+    const execute = skillText("growth-execute");
+    assert.ok(execute.includes("proposalId"), "growth-execute passes proposalId");
+    assert.ok(execute.includes("the tool refuses out-of-scope writes"), "growth-execute states the tool refuses out-of-scope writes");
+    assert.ok(skillText("seo-fix").includes("proposalId"), "seo-fix passes proposalId");
+    assert.ok(skillText("seo-autofix").includes("proposalId"), "seo-autofix passes proposalId");
+    assert.ok(skillText("seo-verify").includes("proposalId"), "seo-verify passes proposalId inside growth-execute");
+    const template = read(path.join(__dirname, "..", "templates", "PROPOSAL.template.md"));
+    assert.ok(template.includes("passes `proposalId`"), "PROPOSAL.template.md scoped-write line says the call passes proposalId");
+    const managed = read(path.join(__dirname, "..", "templates", "CLAUDE.growth.md"));
+    assert.ok(managed.includes("always with `proposalId`"), "managed block scoped-write rule names proposalId");
+    assert.ok(managed.split(/\s+/).filter(Boolean).length <= 450, "managed block stays at 450 words or fewer");
+    assert.ok(skillText("growth-propose").includes("Never call `audithelm_update_finding`"), "growth-propose keeps its ban");
+});
+
 test("growth-propose audit and growth-execute gate call the proposal validator (spec 53)", () => {
     const propose = skillText("growth-propose");
     assert.ok(propose.includes("growth_proposals_validate"), "growth-propose audit calls growth_proposals_validate");

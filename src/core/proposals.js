@@ -65,17 +65,21 @@ function maskIgnored(lines) {
     let fenceMark = "";
     for (const rawLine of lines) {
         let line = String(rawLine);
-        const fence = /^\s*```/.exec(line);
+        const fence = /^\s*(```|~~~)/.exec(line);
         if (!inComment && !inFence && fence) {
-            // Opening fence: ``` or ```lang (capture the backtick run length).
-            const run = /^(\s*)(`{3,})/.exec(line);
+            // Opening fence: ```, ~~~, or with a language tag after it.
+            const run = /^(\s*)(`{3,}|~{3,})/.exec(line);
             inFence = true;
-            fenceMark = run[2];
+            fenceMark = run[2][0] === "`" ? run[2] : run[2].replace(/^~~~+$/, "~~~");
             out.push("");
             continue;
         }
         if (inFence) {
-            const close = new RegExp("^\\s*" + fenceMark + "\\s*$").test(line) || /^\s*```\s*$/.test(line);
+            const isTilde = fenceMark.startsWith("~");
+            const closeRun = isTilde ? "~{3,}" : fenceMark;
+            const close = new RegExp("^\\s*" + closeRun + "\\s*$").test(line) ||
+                (isTilde ? /^\s*~~~\s*$/.test(line) : /^\s*```\s*$/.test(line)) ||
+                new RegExp("^\\s*" + fenceMark + "\\s*$").test(line);
             if (close) { inFence = false; fenceMark = ""; }
             out.push("");
             continue;
@@ -436,6 +440,130 @@ function canExecute(list, id, profileConfirmedAt, strategyConfirmedAt) {
     return { ok: reasons.length === 0, reasons };
 }
 
+// --- AuditHelm finding-write guard (spec 58) --------------------------------
+// The `- **AuditHelm Finding:**` value names a finding as
+// `<findingId> (<reqId>, <priority>)` (templates/PROPOSAL.template.md); split
+// proposals repeat the same id with `(part N/M)` added. Strip every
+// parenthetical before reading ids so digits inside the reqId, the priority,
+// or the part marker never count as a finding id. `none` names nothing.
+function parseAuditHelmFindingIds(value) {
+    const s = cleanValue(value);
+    if (!s || /^none$/i.test(s)) return [];
+    const ids = [];
+    for (const part of s.replace(/\([^)]*\)/g, " ").split(/[\s,;]+/)) {
+        // Canonical decimal strings (no Number conversion): a finding id above
+        // Number.MAX_SAFE_INTEGER must compare exactly.
+        if (/^\d+$/.test(part)) ids.push(part.replace(/^0+(?=\d)/, ""));
+    }
+    return ids;
+}
+
+function realpathOf(p) {
+    try { return fs.realpathSync(p); } catch (err) { return null; }
+}
+
+function isPathInsideDir(parent, child) {
+    const rel = path.relative(parent, child);
+    return rel === "" || (!rel.startsWith(".." + path.sep) && rel !== ".." && !path.isAbsolute(rel));
+}
+
+// Load a workspace's proposals with realpath containment: the proposals
+// directory and every loaded file must resolve inside the workspace, so a
+// symlinked proposal from outside cannot satisfy the guard. A missing
+// directory still fails in loadProposals (never a silent clean pass).
+function loadProposalsInWorkspace(workspaceDir) {
+    const ws = workspaceDir || process.cwd();
+    const dir = proposalsDirOf(ws);
+    const wsReal = realpathOf(ws);
+    const dirReal = realpathOf(dir);
+    if (dirReal) {
+        if (!wsReal || !isPathInsideDir(wsReal, dirReal)) {
+            throw new ProposalsError("Proposals directory escapes the workspace: " + dir + " resolves outside " + ws + ".");
+        }
+    }
+    // Load with per-file containment: verify the realpath is inside the
+    // workspace and the entry is a regular file BEFORE reading it, so a
+    // symlinked or special file (FIFO/device/socket) can never be read.
+    if (!dir || typeof dir !== "string") throw new ProposalsError("Proposals directory is missing; point --dir at the workspace root.");
+    let stat;
+    try {
+        stat = fs.statSync(dir);
+    } catch (err) {
+        throw new ProposalsError("Proposals directory does not exist or cannot be read: " + dir + " (" + (err && err.code ? err.code : err.message) + ")");
+    }
+    if (!stat.isDirectory()) throw new ProposalsError("Proposals path is not a directory: " + dir);
+    let entries;
+    try {
+        entries = fs.readdirSync(dir);
+    } catch (err) {
+        throw new ProposalsError("Proposals directory cannot be read: " + dir + " (" + (err && err.code ? err.code : err.message) + ")");
+    }
+    return entries
+        .filter(name => /\.md$/i.test(name) && !/^readme\.md$/i.test(name) && !name.startsWith("."))
+        .sort()
+        .map(name => {
+            const file = path.join(dir, name);
+            const fileReal = realpathOf(file);
+            if (!fileReal || !wsReal || !isPathInsideDir(wsReal, fileReal)) {
+                throw new ProposalsError("Proposal file escapes the workspace: " + file + " resolves outside " + ws + ".");
+            }
+            let fileStat;
+            try {
+                fileStat = fs.statSync(fileReal);
+            } catch (err) {
+                throw new ProposalsError("Proposal file cannot be read: " + file + " (" + (err && err.code ? err.code : err.message) + ")");
+            }
+            if (!fileStat.isFile()) {
+                throw new ProposalsError("Proposal file is not a regular file: " + file + ".");
+            }
+            try {
+                return parseProposal(fs.readFileSync(fileReal, "utf8"), file);
+            } catch (err) {
+                throw new ProposalsError("Proposal file cannot be read: " + file + " (" + (err && err.code ? err.code : err.message) + ")");
+            }
+        });
+}
+
+// The optional `proposalId` guard on `audithelm_update_finding` (spec 58):
+// the named proposal must exist (once), be APPROVED, and name this findingId
+// in its AuditHelm Finding line, and the change may only set status
+// "In progress" and/or a note — never assignee or dismissReason. Pure check
+// over an already-loaded list; the adapters load via loadProposalsInWorkspace
+// and refuse with `invalid_input` before any network call.
+function checkUpdateFindingProposal(list, input) {
+    const args = input || {};
+    const proposalId = args.proposalId;
+    if (typeof proposalId !== "string" || !/^\d{3}$/.test(proposalId)) {
+        return { ok: false, reason: "proposalId must be a 3-digit proposal id (NNN), got: " + (proposalId == null ? "(missing)" : JSON.stringify(String(proposalId))) + "." };
+    }
+    const matches = (Array.isArray(list) ? list : []).filter(p => p && p.id && normalizeId(p.id) === proposalId);
+    if (matches.length === 0) {
+        return { ok: false, reason: "Proposal " + proposalId + " does not exist in proposals/." };
+    }
+    if (matches.length > 1) {
+        return { ok: false, reason: "Proposal " + proposalId + " is duplicated in proposals/ (" + matches.length + " files share id " + proposalId + "); fix the duplicate ids first." };
+    }
+    const proposal = matches[0];
+    if (proposal.status !== "APPROVED") {
+        return { ok: false, reason: "Proposal " + proposalId + " is " + (proposal.status || "missing its Status") + ", not APPROVED." };
+    }
+    if (args.assignee != null) {
+        return { ok: false, reason: "A proposalId call may not set assignee; only status In progress and/or a note are allowed." };
+    }
+    if (args.dismissReason != null) {
+        return { ok: false, reason: "A proposalId call may not set dismissReason; only status In progress and/or a note are allowed." };
+    }
+    if (args.status != null && args.status !== "In progress") {
+        return { ok: false, reason: "A proposalId call may only set status In progress, not " + JSON.stringify(String(args.status)) + "." };
+    }
+    const named = parseAuditHelmFindingIds(proposal.fields ? proposal.fields["AuditHelm Finding"] : "");
+    const findingKey = /^\d+$/.test(String(args.findingId)) ? String(args.findingId).replace(/^0+(?=\d)/, "") : String(args.findingId);
+    if (!named.includes(findingKey)) {
+        return { ok: false, reason: "Proposal " + proposalId + " does not name finding " + args.findingId + " in its AuditHelm Finding line." };
+    }
+    return { ok: true, reason: null };
+}
+
 function proposalsDirOf(workspaceDir) {
     const ws = workspaceDir || process.cwd();
     const direct = path.join(ws, "proposals");
@@ -485,7 +613,10 @@ module.exports = {
     ProposalsError,
     parseRefTokens,
     parseProposal,
+    parseAuditHelmFindingIds,
     loadProposals,
+    loadProposalsInWorkspace,
+    checkUpdateFindingProposal,
     validateProposals,
     canExecute,
     proposalsDirOf,

@@ -22,7 +22,8 @@ results to `growth-execute`; it does not push, back up, or run `/seo-verify` its
 1. Linked-site check (rules file). If the site is not linked, stop and point to `/audithelm-init`.
 2. `audithelm_triage` and find the finding in it. If it is absent, stop and say so.
 3. Only inside this `growth-execute` run, and only when `findingId` matches the proposal's
-   `- **AuditHelm Finding:**`: `audithelm_update_finding {findingId, status: "In progress", note: "pal-growth: fix in progress"}`.
+   `- **AuditHelm Finding:**`, always passing `proposalId` (the proposal id given by `growth-execute`):
+   `audithelm_update_finding {findingId, proposalId, status: "In progress", note: "pal-growth: fix in progress"}`.
    Never set `Dismissed` or `Resolved`; AuditHelm recheck resolves. On `invalid_input` or
    `unknown_action`, report the error (rules file) and continue locally.
 4. Inspect the local files the finding concerns:

@@ -7,6 +7,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
+const path = require("path");
 const { createClient, audithelmConfig, AuditHelmError } = require("../src/core/audithelm");
 const { audithelmTools } = require("../src/mcp/audithelmTools");
 const { run: cliRun } = require("../src/cli/audithelmCommand");
@@ -356,6 +357,91 @@ test("updateFinding: dismissing needs a reason, and the reason reaches the reque
     assert.equal(body.findingId, "3");
     assert.equal(body.status, "Dismissed");
     assert.equal(body.dismissReason, "duplicate of finding 2");
+});
+
+test("CLI update-finding --proposal: a valid APPROVED named-finding call goes through once", async () => {
+    const ws = tmpWorkspace({ "proposals/042-fix-title.md": proposalFixture({}) });
+    try {
+        const fetchImpl = fakeFetch({ updateFinding: { body: { ok: true, updated: true } } });
+        const r = await cli(["update-finding", "42", "--dir", ws, "--proposal", "042", "--status", "In progress", "--note", "pal-growth: fix in progress"],
+            { env: ENV, fetchImpl, ...ENV_ONLY });
+
+        assert.equal(r.code, 0, r.stderr);
+        assert.equal(fetchImpl.calls.length, 1);
+        assert.equal(fetchImpl.calls[0].body.findingId, "42");
+        assert.equal(fetchImpl.calls[0].body.status, "In progress");
+        assert.ok(!("proposalId" in fetchImpl.calls[0].body), "proposalId must not reach the AuditHelm API");
+    } finally { fs.rmSync(ws, { recursive: true, force: true }); }
+});
+
+test("CLI update-finding --proposal: out-of-scope calls exit 2 with no request", async () => {
+    const cases = [
+        { name: "missing proposal", files: {}, argv: ["42", "--proposal", "042", "--note", "x"], match: /does not exist/ },
+        { name: "not APPROVED", files: { "proposals/042-fix-title.md": proposalFixture({ status: "DRAFT" }) }, argv: ["42", "--proposal", "042", "--note", "x"], match: /not APPROVED/ },
+        { name: "finding not named", files: { "proposals/042-fix-title.md": proposalFixture({ finding: "`none`" }) }, argv: ["42", "--proposal", "042", "--note", "x"], match: /does not name finding 42/ },
+        { name: "status Resolved", files: { "proposals/042-fix-title.md": proposalFixture({}) }, argv: ["42", "--proposal", "042", "--status", "Resolved"], match: /may only set status In progress/ },
+        { name: "assignee given", files: { "proposals/042-fix-title.md": proposalFixture({}) }, argv: ["42", "--proposal", "042", "--assignee", "someone", "--note", "x"], match: /may not set assignee/ },
+        { name: "dismissReason given", files: { "proposals/042-fix-title.md": proposalFixture({}) }, argv: ["42", "--proposal", "042", "--dismiss-reason", "duplicate", "--note", "x"], match: /may not set dismissReason/ },
+        { name: "malformed --proposal", files: { "proposals/042-fix-title.md": proposalFixture({}) }, argv: ["42", "--proposal", "42", "--note", "x"], match: /3-digit proposal id/ }
+    ];
+    for (const c of cases) {
+        const ws = tmpWorkspace(c.files);
+        try {
+            const fetchImpl = fakeFetch({ updateFinding: { body: { ok: true } } });
+            const r = await cli(["update-finding", ...c.argv, "--dir", ws], { env: ENV, fetchImpl, ...ENV_ONLY });
+
+            assert.equal(r.code, 2, c.name + ": exit 2, got stdout " + r.stdout);
+            assert.match(r.stderr, c.match, c.name + ": error names the failed condition");
+            assert.equal(fetchImpl.calls.length, 0, c.name + ": refusal makes no request");
+        } finally { fs.rmSync(ws, { recursive: true, force: true }); }
+    }
+});
+
+test("CLI update-finding --proposal: blank and duplicate values and extra positionals are refused", async () => {
+    const ws = tmpWorkspace({ "proposals/042-fix-title.md": proposalFixture({}) });
+    try {
+        const fetchImpl = fakeFetch({ updateFinding: { body: { ok: true } } });
+        const blank = await cli(["update-finding", "42", "--dir", ws, "--proposal=", "--note", "x"], { env: ENV, fetchImpl, ...ENV_ONLY });
+        assert.equal(blank.code, 2);
+        assert.match(blank.stderr, /non-empty value/);
+
+        const blankArg = await cli(["update-finding", "42", "--dir", ws, "--proposal", "", "--note", "x"], { env: ENV, fetchImpl, ...ENV_ONLY });
+        assert.equal(blankArg.code, 2);
+        assert.match(blankArg.stderr, /non-empty value/);
+
+        const dup = await cli(["update-finding", "42", "--dir", ws, "--proposal", "042", "--proposal", "042", "--note", "x"], { env: ENV, fetchImpl, ...ENV_ONLY });
+        assert.equal(dup.code, 2);
+        assert.match(dup.stderr, /only once/);
+
+        const extra = await cli(["update-finding", "42", "43", "--dir", ws, "--proposal", "042", "--note", "x"], { env: ENV, fetchImpl, ...ENV_ONLY });
+        assert.equal(extra.code, 2);
+        assert.match(extra.stderr, /exactly one findingId/);
+
+        assert.equal(fetchImpl.calls.length, 0);
+    } finally { fs.rmSync(ws, { recursive: true, force: true }); }
+});
+
+test("CLI update-finding: a missing value never consumes a recognized flag, and unguarded calls keep prior behavior (spec 58 review)", async () => {
+    const ws = tmpWorkspace({ "proposals/042-fix-title.md": proposalFixture({}) });
+    try {
+        const fetchImpl = fakeFetch({ updateFinding: { body: { ok: true } } });
+
+        // `--note --proposal=042`: the flag right after --note is a missing value.
+        const swallowed = await cli(["update-finding", "42", "--dir", ws, "--proposal", "042", "--note", "--proposal=042"],
+            { env: ENV, fetchImpl, ...ENV_ONLY });
+        assert.equal(swallowed.code, 2);
+        assert.match(swallowed.stderr, /requires a value \(got a flag\)/);
+        assert.equal(fetchImpl.calls.length, 0);
+
+        // Unguarded compatibility: blank --note= and extra positionals behave as
+        // before (the call goes through; no proposal checks run).
+        const legacy = await cli(["update-finding", "42", "43", "--dir", ws, "--note=", "--json"],
+            { env: ENV, fetchImpl, ...ENV_ONLY });
+        assert.equal(legacy.code, 0, legacy.stderr);
+        assert.equal(fetchImpl.calls.length, 1);
+        assert.equal(fetchImpl.calls[0].body.findingId, "42");
+        assert.equal(fetchImpl.calls[0].body.note, "");
+    } finally { fs.rmSync(ws, { recursive: true, force: true }); }
 });
 
 test("updateFinding: an unknown status and a non-integer id are rejected before any request", async () => {
@@ -747,6 +833,178 @@ test("audithelmTools: an AuditHelm error returns toolError with the code, not a 
     assert.equal(out.toolError, true);
     assert.equal(out.ok, false);
     assert.equal(out.error, "not_found");
+});
+
+// Proposal fixture for the spec 58 guard: proposalId 042 names finding 42.
+function proposalFixture({ status = "APPROVED", finding = "`42 (titleMissing, high_impact)`", extra = "" } = {}) {
+    return [
+        "# Proposal 042: Fix the missing title",
+        "- **Status:** " + status,
+        "- **Type:** tech-seo",
+        "- **AuditHelm Finding:** " + finding,
+        extra,
+        "## Summary",
+        "Fix it."
+    ].join("\n") + "\n";
+}
+
+test("audithelm_update_finding: with proposalId, a valid APPROVED named-finding call goes through once", async () => {
+    const ws = tmpWorkspace({ "proposals/042-fix-title.md": proposalFixture({}) });
+    try {
+        const { fetchImpl, client } = clientFor({ updateFinding: { body: { ok: true, updated: true } } });
+        const tool = audithelmTools(ENV).find(t => t.name === "audithelm_update_finding");
+        const out = await tool.run({ audithelmClient: client, workspaceDir: ws },
+            { findingId: 42, proposalId: "042", status: "In progress", note: "pal-growth: fix in progress" });
+
+        assert.equal(out.toolError, undefined);
+        assert.equal(fetchImpl.calls.length, 1);
+        assert.equal(fetchImpl.calls[0].body.findingId, "42");
+        assert.equal(fetchImpl.calls[0].body.status, "In progress");
+        assert.equal(fetchImpl.calls[0].body.note, "pal-growth: fix in progress");
+        assert.ok(!("proposalId" in fetchImpl.calls[0].body), "proposalId must not reach the AuditHelm API");
+    } finally { fs.rmSync(ws, { recursive: true, force: true }); }
+});
+
+test("audithelm_update_finding: with proposalId, a note-only call on an APPROVED proposal goes through", async () => {
+    const ws = tmpWorkspace({ "proposals/042-fix-title.md": proposalFixture({}) });
+    try {
+        const { fetchImpl, client } = clientFor({ updateFinding: { body: { ok: true } } });
+        const tool = audithelmTools(ENV).find(t => t.name === "audithelm_update_finding");
+        const out = await tool.run({ audithelmClient: client, workspaceDir: ws },
+            { findingId: 42, proposalId: "042", note: "pal-growth: noted" });
+
+        assert.equal(out.toolError, undefined);
+        assert.equal(fetchImpl.calls.length, 1);
+        assert.equal(fetchImpl.calls[0].body.note, "pal-growth: noted");
+    } finally { fs.rmSync(ws, { recursive: true, force: true }); }
+});
+
+test("audithelm_update_finding: with proposalId, every out-of-scope call is refused with no request", async () => {
+    const cases = [
+        { name: "missing proposal", files: {}, args: { findingId: 42, proposalId: "042", note: "x" }, match: /does not exist/ },
+        { name: "not APPROVED", files: { "proposals/042-fix-title.md": proposalFixture({ status: "DRAFT" }) }, args: { findingId: 42, proposalId: "042", note: "x" }, match: /not APPROVED/ },
+        { name: "finding not named", files: { "proposals/042-fix-title.md": proposalFixture({ finding: "`none`" }) }, args: { findingId: 42, proposalId: "042", note: "x" }, match: /does not name finding 42/ },
+        { name: "status Resolved", files: { "proposals/042-fix-title.md": proposalFixture({}) }, args: { findingId: 42, proposalId: "042", status: "Resolved" }, match: /may only set status In progress/ },
+        { name: "status Dismissed with reason", files: { "proposals/042-fix-title.md": proposalFixture({}) }, args: { findingId: 42, proposalId: "042", status: "Dismissed", dismissReason: "duplicate" }, match: /may not set dismissReason/ },
+        { name: "assignee given", files: { "proposals/042-fix-title.md": proposalFixture({}) }, args: { findingId: 42, proposalId: "042", assignee: "someone", note: "x" }, match: /may not set assignee/ },
+        { name: "dismissReason given with In progress", files: { "proposals/042-fix-title.md": proposalFixture({}) }, args: { findingId: 42, proposalId: "042", status: "In progress", dismissReason: "duplicate" }, match: /may not set dismissReason/ },
+        { name: "malformed proposalId", files: { "proposals/042-fix-title.md": proposalFixture({}) }, args: { findingId: 42, proposalId: "42", note: "x" }, match: /3-digit proposal id/ },
+        { name: "blank proposalId", files: { "proposals/042-fix-title.md": proposalFixture({}) }, args: { findingId: 42, proposalId: "", note: "x" }, match: /3-digit proposal id/ }
+    ];
+    for (const c of cases) {
+        const ws = tmpWorkspace(c.files);
+        try {
+            const { fetchImpl, client } = clientFor({ updateFinding: { body: { ok: true } } });
+            const tool = audithelmTools(ENV).find(t => t.name === "audithelm_update_finding");
+            const out = await tool.run({ audithelmClient: client, workspaceDir: ws }, c.args);
+
+            assert.equal(out.toolError, true, c.name + ": refused call is a toolError");
+            assert.equal(out.error, "invalid_input", c.name + ": refused call is invalid_input");
+            assert.match(out.message, c.match, c.name + ": error names the failed condition");
+            assert.equal(fetchImpl.calls.length, 0, c.name + ": refusal makes no request");
+        } finally { fs.rmSync(ws, { recursive: true, force: true }); }
+    }
+});
+
+test("audithelm_update_finding: finding digits inside the reqId or part marker never count", async () => {
+    // Finding 2 must not match proposal 042, whose line names finding 42 (reqId
+    // titleMissing) with a (part 2/3) split marker.
+    const ws = tmpWorkspace({ "proposals/042-fix-title.md": proposalFixture({ finding: "`42 (titleMissing, high_impact) (part 2/3)`" }) });
+    try {
+        const { fetchImpl, client } = clientFor({ updateFinding: { body: { ok: true } } });
+        const tool = audithelmTools(ENV).find(t => t.name === "audithelm_update_finding");
+        const out = await tool.run({ audithelmClient: client, workspaceDir: ws },
+            { findingId: 2, proposalId: "042", note: "x" });
+
+        assert.equal(out.toolError, true);
+        assert.equal(out.error, "invalid_input");
+        assert.match(out.message, /does not name finding 2/);
+        assert.equal(fetchImpl.calls.length, 0);
+    } finally { fs.rmSync(ws, { recursive: true, force: true }); }
+});
+
+test("audithelm_update_finding: fields inside tilde fences never satisfy the guard (spec 58 review)", async () => {
+    // The APPROVED status and the AuditHelm Finding line sit inside a ~~~ fence,
+    // so the real header Status stays DRAFT and the finding is not named.
+    const fenced = [
+        "# Proposal 042: Fix the missing title",
+        "- **Status:** DRAFT",
+        "- **Type:** tech-seo",
+        "- **AuditHelm Finding:** `none`",
+        "~~~",
+        "- **Status:** APPROVED",
+        "- **AuditHelm Finding:** `42 (titleMissing, high_impact)`",
+        "~~~",
+        "## Summary",
+        "Fix it."
+    ].join("\n") + "\n";
+    const ws = tmpWorkspace({ "proposals/042-fix-title.md": fenced });
+    try {
+        const { fetchImpl, client } = clientFor({ updateFinding: { body: { ok: true } } });
+        const tool = audithelmTools(ENV).find(t => t.name === "audithelm_update_finding");
+        const out = await tool.run({ audithelmClient: client, workspaceDir: ws },
+            { findingId: 42, proposalId: "042", note: "x" });
+
+        assert.equal(out.toolError, true);
+        assert.equal(out.error, "invalid_input");
+        assert.match(out.message, /not APPROVED/);
+        assert.equal(fetchImpl.calls.length, 0);
+    } finally { fs.rmSync(ws, { recursive: true, force: true }); }
+});
+
+test("audithelm_update_finding: finding ids compare exactly above MAX_SAFE_INTEGER (spec 58 review)", async () => {
+    const big = "9007199254740993"; // Number.MAX_SAFE_INTEGER + 2: Number() loses the last digit
+    const ws = tmpWorkspace({ "proposals/042-fix-title.md": proposalFixture({ finding: "`" + big + " (titleMissing, high_impact)`" }) });
+    try {
+        const { fetchImpl, client } = clientFor({ updateFinding: { body: { ok: true } } });
+        const tool = audithelmTools(ENV).find(t => t.name === "audithelm_update_finding");
+
+        // The exact id matches when passed as its decimal string.
+        const hit = await tool.run({ audithelmClient: client, workspaceDir: ws },
+            { findingId: big, proposalId: "042", note: "x" });
+        assert.equal(hit.toolError, undefined);
+        assert.equal(fetchImpl.calls.length, 1);
+
+        // One less (which Number() would round to the same value) must not match.
+        const miss = await tool.run({ audithelmClient: client, workspaceDir: ws },
+            { findingId: "9007199254740992", proposalId: "042", note: "x" });
+        assert.equal(miss.toolError, true);
+        assert.equal(miss.error, "invalid_input");
+        assert.match(miss.message, /does not name finding 9007199254740992/);
+        assert.equal(fetchImpl.calls.length, 1);
+    } finally { fs.rmSync(ws, { recursive: true, force: true }); }
+});
+
+test("audithelm_update_finding: a symlinked proposal escaping the workspace is refused before reading (spec 58 review)", async () => {
+    const ws = tmpWorkspace({});
+    const outside = tmpWorkspace({ "042-fix-title.md": proposalFixture({}) });
+    try {
+        fs.mkdirSync(path.join(ws, "proposals"), { recursive: true });
+        fs.symlinkSync(path.join(outside, "042-fix-title.md"), path.join(ws, "proposals", "042-fix-title.md"));
+        const { fetchImpl, client } = clientFor({ updateFinding: { body: { ok: true } } });
+        const tool = audithelmTools(ENV).find(t => t.name === "audithelm_update_finding");
+        const out = await tool.run({ audithelmClient: client, workspaceDir: ws },
+            { findingId: 42, proposalId: "042", note: "x" });
+
+        assert.equal(out.toolError, true);
+        assert.equal(out.error, "invalid_input");
+        assert.match(out.message, /escapes the workspace/);
+        assert.equal(fetchImpl.calls.length, 0);
+    } finally {
+        fs.rmSync(ws, { recursive: true, force: true });
+        fs.rmSync(outside, { recursive: true, force: true });
+    }
+});
+
+test("audithelm_update_finding: without proposalId the call behaves as before (no proposal check)", async () => {
+    const { fetchImpl, client } = clientFor({ updateFinding: { body: { ok: true, updated: true } } });
+    const tool = audithelmTools(ENV).find(t => t.name === "audithelm_update_finding");
+    const out = await tool.run({ audithelmClient: client }, { findingId: 9, status: "Resolved", assignee: "someone" });
+
+    assert.equal(out.toolError, undefined);
+    assert.equal(fetchImpl.calls.length, 1);
+    assert.equal(fetchImpl.calls[0].body.status, "Resolved");
+    assert.equal(fetchImpl.calls[0].body.assignee, "someone");
 });
 
 test("audithelmTools: a local validation failure is also a toolError, with no request", async () => {

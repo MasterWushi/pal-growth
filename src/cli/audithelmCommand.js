@@ -5,7 +5,8 @@
 // Secrets are read only from files or a hidden prompt, never from argv, and are never printed.
 const fs = require("fs");
 const path = require("path");
-const { createClient, audithelmConfig, resolveClientId } = require("../core/audithelm");
+const { createClient, audithelmConfig, resolveClientId, AuditHelmError } = require("../core/audithelm");
+const { loadProposalsInWorkspace, checkUpdateFindingProposal } = require("../core/proposals");
 const credentials = require("../core/audithelmCredentials");
 
 const USAGE = [
@@ -27,7 +28,7 @@ const USAGE = [
     "  pal-growth audithelm backlinks [clientId] [--mode live|new|lost] [--limit <n>] [--refresh] [--json]",
     "  pal-growth audithelm keyword-metrics [clientId] <keyword...> [--location <name|code>] [--language <lang>] [--refresh] [--json]",
     "  pal-growth audithelm keyword-ideas [clientId] --mode <seeds|site|competitor_ranked|gap> [seed...] [--domain <host>] [--competitor <host>] [--location <name|code>] [--language <lang>] [--limit <n>] [--min-volume <n>] [--refresh] [--json]",
-    "  pal-growth audithelm update-finding <findingId> [--status <s>] [--assignee <profileId>] [--note <text>] [--dismiss-reason <text>] [--json]",
+    "  pal-growth audithelm update-finding <findingId> [--status <s>] [--assignee <profileId>] [--note <text>] [--dismiss-reason <text>] [--proposal NNN] [--json]",
     "  pal-growth audithelm recheck [clientId] [--json]",
     "  pal-growth audithelm link-checks [clientId] [--all] [--json]",
     "  pal-growth audithelm page-facts [clientId] [--url <pageUrl>] [--json]",
@@ -45,7 +46,7 @@ const USAGE = [
 
 const VALUE_FLAGS = {
     "--min-impressions": "minImpressions", "--min-pos": "minPos", "--max-pos": "maxPos",
-    "--status": "status", "--assignee": "assignee", "--note": "note", "--dismiss-reason": "dismissReason",
+    "--status": "status", "--assignee": "assignee", "--note": "note", "--dismiss-reason": "dismissReason", "--proposal": "proposalId",
     "--dir": "dir", "--domain": "domain", "--url": "url", "--endpoint": "endpoint",
     "--location": "location", "--language": "language", "--mode": "mode",
     "--competitor": "competitorDomain", "--limit": "limit", "--min-volume": "minVolume",
@@ -76,6 +77,17 @@ function parse(argv) {
         else if (VALUE_FLAGS[flag]) {
             const value = eq > 0 && a.startsWith("--") ? a.slice(eq + 1) : argv[++i];
             if (value === undefined) throw new Error(flag + " requires a value");
+            // A recognized flag in a value position (`--note --proposal=042`) is a
+            // missing value, never the value itself — but only in proposal mode
+            // is the blank check enforced (unguarded calls keep prior behavior;
+            // the guard in run() rejects blank proposal-guard fields).
+            const proposalMode = flag === "--proposal" || Object.prototype.hasOwnProperty.call(out, "proposalId");
+            const looksLikeFlag = typeof value === "string" && (/^--[a-z-]+(=.*)?$/i.test(value) || VALUE_FLAGS[value.split("=")[0]]);
+            if (proposalMode && looksLikeFlag) throw new Error(flag + " requires a value (got a flag)");
+            if (proposalMode && !value.trim()) throw new Error(flag + " requires a non-empty value");
+            if (flag === "--proposal" && Object.prototype.hasOwnProperty.call(out, "proposalId")) {
+                throw new Error("--proposal may be given only once");
+            }
             out[VALUE_FLAGS[flag]] = value;
         } else if (!a.startsWith("-")) out.positional.push(a);
         else throw new Error("Unknown flag: " + a);
@@ -453,7 +465,21 @@ async function run(argv, { env = process.env, fetchImpl, keychain, resolvePasswo
         else if (sub === "link-checks") result = await client.linkChecks(id, { brokenOnly: !opts.all });
         else if (sub === "page-facts") result = await client.pageFacts(id, { url: opts.url });
         else if (sub === "requirements") result = await client.requirements(opts.positional.join(","));
-        else if (sub === "update-finding") result = await client.updateFinding(Object.assign({}, opts, { findingId: id }));
+        else if (sub === "update-finding") {
+            if (opts.proposalId !== undefined && opts.positional.length > 1) throw new AuditHelmError("invalid_input", "update-finding takes exactly one findingId argument.");
+            const finding = Object.assign({}, opts, { findingId: id });
+            if (opts.proposalId !== undefined) {
+                let verdict;
+                try {
+                    verdict = checkUpdateFindingProposal(loadProposalsInWorkspace(workspaceDir), finding);
+                } catch (err) {
+                    verdict = { ok: false, reason: err && err.message ? err.message : String(err) };
+                }
+                if (!verdict.ok) throw new AuditHelmError("invalid_input", verdict.reason);
+                delete finding.proposalId;
+            }
+            result = await client.updateFinding(finding);
+        }
         else result = await client.recheck(id);
     } catch (e) {
         if (!e || e.name !== "AuditHelmError") throw e;
