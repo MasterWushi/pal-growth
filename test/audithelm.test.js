@@ -473,6 +473,43 @@ test("CLI update-finding: --note before --proposal never runs unguarded, either 
     } finally { fs.rmSync(ws, { recursive: true, force: true }); }
 });
 
+test("CLI update-finding --proposal: value checks do not depend on flag order (spec 58 re-review 3)", async () => {
+    const ws = tmpWorkspace({ "proposals/042-fix-title.md": proposalFixture({}) });
+    try {
+        const fetchImpl = fakeFetch({ updateFinding: { body: { ok: true } } });
+        const run = (args) => cli(["update-finding", "42", "--dir", ws, ...args], { env: ENV, fetchImpl, ...ENV_ONLY });
+
+        // A blank value before --proposal is refused, as after it.
+        for (const args of [["--note=", "--proposal", "042"], ["--proposal", "042", "--note="]]) {
+            const r = await run(args);
+            assert.equal(r.code, 2, args.join(" "));
+            assert.match(r.stderr, /non-empty value/);
+        }
+        // A repeated value flag cannot hide a blank value, in either order.
+        for (const args of [["--note", "", "--note", "x", "--proposal", "042"], ["--proposal", "042", "--note", "x", "--note", "y"]]) {
+            const r = await run(args);
+            assert.equal(r.code, 2, args.join(" "));
+            assert.match(r.stderr, /non-empty value|only once/);
+        }
+        // A separate flag token in a value position is refused, before or after --proposal.
+        for (const args of [["--note", "--x", "--proposal", "042"], ["--proposal", "042", "--note", "--x"]]) {
+            const r = await run(args);
+            assert.equal(r.code, 2, args.join(" "));
+            assert.match(r.stderr, /requires a value \(got a flag\)/);
+        }
+        assert.equal(fetchImpl.calls.length, 0);
+
+        // An inline value is a literal note, in either order, and passes the guard.
+        for (const args of [["--note=--x", "--proposal", "042", "--json"], ["--proposal", "042", "--note=--x", "--json"]]) {
+            const r = await run(args);
+            assert.equal(r.code, 0, r.stderr);
+        }
+        assert.equal(fetchImpl.calls.length, 2);
+        assert.equal(fetchImpl.calls[0].body.note, "--x");
+        assert.equal(fetchImpl.calls[1].body.note, "--x");
+    } finally { fs.rmSync(ws, { recursive: true, force: true }); }
+});
+
 test("audithelm_update_finding: a bare number in explanatory text never authorizes an update (spec 58 review finding 3)", async () => {
     const cases = [
         { name: "explanatory trailing number", finding: "`none` (related to 42)", args: { findingId: 42, proposalId: "042", note: "x" } },
@@ -953,7 +990,8 @@ test("audithelm_update_finding: with proposalId, every out-of-scope call is refu
         { name: "assignee given", files: { "proposals/042-fix-title.md": proposalFixture({}) }, args: { findingId: 42, proposalId: "042", assignee: "someone", note: "x" }, match: /may not set assignee/ },
         { name: "dismissReason given with In progress", files: { "proposals/042-fix-title.md": proposalFixture({}) }, args: { findingId: 42, proposalId: "042", status: "In progress", dismissReason: "duplicate" }, match: /may not set dismissReason/ },
         { name: "malformed proposalId", files: { "proposals/042-fix-title.md": proposalFixture({}) }, args: { findingId: 42, proposalId: "42", note: "x" }, match: /3-digit proposal id/ },
-        { name: "blank proposalId", files: { "proposals/042-fix-title.md": proposalFixture({}) }, args: { findingId: 42, proposalId: "", note: "x" }, match: /3-digit proposal id/ }
+        { name: "blank proposalId", files: { "proposals/042-fix-title.md": proposalFixture({}) }, args: { findingId: 42, proposalId: "", note: "x" }, match: /3-digit proposal id/ },
+        { name: "blank note", files: { "proposals/042-fix-title.md": proposalFixture({}) }, args: { findingId: 42, proposalId: "042", note: "  " }, match: /blank note/ }
     ];
     for (const c of cases) {
         const ws = tmpWorkspace(c.files);

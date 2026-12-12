@@ -66,6 +66,11 @@ function fieldText(p) {
 
 function parse(argv) {
     const out = { positional: [], json: false, all: false, help: false };
+    // Proposal mode is set by a `--proposal` flag token anywhere in argv, so
+    // the stricter value checks below do not depend on flag order. A
+    // `--proposal` in a value position is refused below in every mode.
+    const anyProposal = argv.some(t => t === "--proposal" || String(t).startsWith("--proposal="));
+    const seen = new Set();
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
         const eq = a.indexOf("=");
@@ -83,15 +88,20 @@ function parse(argv) {
             // update would run unguarded. Other unguarded calls keep prior
             // behavior; in proposal mode a blank value is also refused (the guard
             // in run() rejects blank proposal-guard fields).
-            const proposalMode = flag === "--proposal" || Object.prototype.hasOwnProperty.call(out, "proposalId");
-            const isProposalToken = !(eq > 0 && a.startsWith("--")) && typeof value === "string" && (value === "--proposal" || value.startsWith("--proposal="));
+            // An inline value (`--note=--x`) is always a literal; only a separate
+            // token can be a flag that a value flag swallowed by mistake.
+            const inline = eq > 0 && a.startsWith("--");
+            const proposalMode = anyProposal;
+            const isProposalToken = !inline && typeof value === "string" && (value === "--proposal" || value.startsWith("--proposal="));
             if (isProposalToken) throw new Error(flag + " requires a value (got a flag)");
-            const looksLikeFlag = typeof value === "string" && (/^--[a-z-]+(=.*)?$/i.test(value) || VALUE_FLAGS[value.split("=")[0]]);
+            const looksLikeFlag = !inline && typeof value === "string" && (/^--[a-z-]+(=.*)?$/i.test(value) || VALUE_FLAGS[value.split("=")[0]]);
             if (proposalMode && looksLikeFlag) throw new Error(flag + " requires a value (got a flag)");
             if (proposalMode && !value.trim()) throw new Error(flag + " requires a non-empty value");
-            if (flag === "--proposal" && Object.prototype.hasOwnProperty.call(out, "proposalId")) {
+            if (flag === "--proposal" && seen.has(flag)) {
                 throw new Error("--proposal may be given only once");
             }
+            if (proposalMode && seen.has(flag)) throw new Error(flag + " may be given only once with --proposal");
+            seen.add(flag);
             out[VALUE_FLAGS[flag]] = value;
         } else if (!a.startsWith("-")) out.positional.push(a);
         else throw new Error("Unknown flag: " + a);

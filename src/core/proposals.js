@@ -65,8 +65,13 @@ function maskIgnored(lines) {
     let fenceChar = "";
     let fenceLen = 0;
     let fenceIndent = 0;
-    // Indent width: a tab counts as 4 columns.
-    const indentWidth = (ws) => ws.replace(/\t/g, "    ").length;
+    // Indent width in columns, with CommonMark tab stops of 4 (a tab moves to
+    // the next multiple of 4, so "  \t" is 4 columns, not 6).
+    const indentWidth = (ws) => {
+        let col = 0;
+        for (const ch of ws) col += ch === "\t" ? 4 - (col % 4) : 1;
+        return col;
+    };
     for (const rawLine of lines) {
         let line = String(rawLine);
         const fence = /^\s*(```|~~~)/.exec(line);
@@ -86,11 +91,16 @@ function maskIgnored(lines) {
         }
         if (inFence) {
             const closeRun = fenceChar === "~" ? "~{" + fenceLen + ",}" : "`{" + fenceLen + ",}";
-            // A closer may be indented up to 3 columns more than its opener, so a
-            // fence nested in a list item closes, but a top-level fence is not
-            // closed by a line indented 4+ columns (that line is fence content).
+            // CommonMark lets a closer sit 0-3 columns past its container's
+            // indent. The container column is unknown here, but it is at least
+            // (opener indent - 3), so a closer indented at most max(3, opener
+            // indent) is always a real closer: a fence nested in a list item
+            // closes at its own indent, and a top-level fence (opener 0-3) is
+            // never closed by a line indented 4+ columns. A legal closer deeper
+            // than that keeps the fence open, which hides lines (fails closed)
+            // and never exposes fenced example fields.
             const closeMatch = new RegExp("^([ \\t]*)" + closeRun + "\\s*$").exec(line);
-            const close = !!closeMatch && indentWidth(closeMatch[1]) <= fenceIndent + 3;
+            const close = !!closeMatch && indentWidth(closeMatch[1]) <= Math.max(3, fenceIndent);
             if (close) { inFence = false; fenceChar = ""; fenceLen = 0; fenceIndent = 0; }
             out.push("");
             continue;
@@ -474,7 +484,7 @@ function parseAuditHelmFindingIds(value) {
     if (!s || /^none$/i.test(s)) return [];
     const ids = [];
     let rest = s;
-    const entryRe = /^(?:finding\s+)?#?(\d+)\s*\(\s*[^),\s][^),]*,\s*[^)\s][^)]*\)(?:\s*\(part\s+\d+\s*\/\s*\d+\))?\s*(?:[,;]\s*)?/i;
+    const entryRe = /^(?:finding\s+)?#?(\d+)\s*\(\s*[^),\s][^),]*,\s*[^),\s][^),]*\)(?:\s*\(part\s+\d+\s*\/\s*\d+\))?\s*(?:[,;]\s*)?/i;
     while (rest.length) {
         const m = entryRe.exec(rest);
         if (!m) return [];
@@ -578,6 +588,9 @@ function checkUpdateFindingProposal(list, input) {
     }
     if (args.dismissReason != null) {
         return { ok: false, reason: "A proposalId call may not set dismissReason; only status In progress and/or a note are allowed." };
+    }
+    if (args.note != null && !String(args.note).trim()) {
+        return { ok: false, reason: "A proposalId call may not send a blank note; give a non-empty note or omit it." };
     }
     if (args.status != null && args.status !== "In progress") {
         return { ok: false, reason: "A proposalId call may only set status In progress, not " + JSON.stringify(String(args.status)) + "." };

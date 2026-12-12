@@ -390,5 +390,27 @@ test("spec 58 re-review 2: a fence nested in a list item closes at its own inden
     // The same with tab indentation.
     assert.equal(parseProposal("- step\n\t```\n\t- **Status:** REJECTED\n\t```\n" + approved, path).status, "APPROVED");
     // Without the fix the fence would never close and mask the real Status.
-    assert.notEqual(parseProposal("- step\n    ```\n    ```\n" + approved, path).status, undefined);
+    assert.equal(parseProposal("- step\n    ```\n    ```\n" + approved, path).status, "APPROVED");
+});
+
+test("spec 58 re-review 3: a closer deeper than the opener's container never exposes fenced fields", () => {
+    const approved = proposalText({ status: "APPROVED" });
+    const path = "proposals/001-x.md";
+    const fenced = "- **Status:** APPROVED\n";
+    // A two-space top-level opener: a four-space line is fence content (CommonMark),
+    // so the fenced APPROVED stays masked and the file has no Status.
+    assert.equal(parseProposal("  ```\n    ```\n" + fenced + "```\n", path).status, "");
+    // The real closer at 0-3 columns still closes, so the real Status is read.
+    assert.equal(parseProposal("  ```\n- **Status:** REJECTED\n   ```\n" + approved, path).status, "APPROVED");
+    // Tab stops: " \t" is 4 columns (not 5), so a five-space line never closes it.
+    assert.equal(parseProposal(" \t```\n     ```\n" + fenced + "\t```\n", path).status, "");
+    // "  \t" is 4 columns: it does not close a top-level fence.
+    assert.equal(parseProposal("```\n  \t```\n" + fenced + "```\n", path).status, "");
+});
+
+test("spec 58 re-review 3: a finding entry needs exactly two non-empty fields", () => {
+    assert.deepEqual(parseAuditHelmFindingIds("`42 (titleMissing, ,)`"), []);
+    assert.deepEqual(parseAuditHelmFindingIds("`42 (titleMissing, ,high)`"), []);
+    assert.deepEqual(parseAuditHelmFindingIds("`42 (titleMissing, high, low)`"), []);
+    assert.deepEqual(parseAuditHelmFindingIds("`42 (titleMissing, high_impact)`"), ["42"]);
 });
