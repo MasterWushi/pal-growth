@@ -498,3 +498,35 @@ test("proposals: a no-break space after ## is plain text, not a section heading 
     assert.equal(Object.prototype.hasOwnProperty.call(p.sections, "Fake"), false);
     assert.match(p.sections.Measurement, /still measurement/);
 });
+
+test("proposals: a list-nested fence ends where a line leaves the item (spec 58 final review)", () => {
+    // A ``` at column 0 leaves the item, ends its fence, and opens a new
+    // top-level fence, so the example after it stays masked.
+    let v = bodyVisible("- step\n  ```\n  x\n```\n- **Status:** APPROVED\n```\nAFTER");
+    assert.doesNotMatch(v, /APPROVED/, "the new top-level fence masks the example");
+    assert.match(v, /AFTER$/, "the top-level fence closes");
+    // A heading at column 0 also leaves the item and ends its fence.
+    v = bodyVisible("- step\n  ```\n  - **Status:** REJECTED\n## Measurement\nAFTER");
+    assert.doesNotMatch(v, /REJECTED/);
+    assert.match(v, /## Measurement\nAFTER$/, "the heading after the item is visible");
+    // Inside the item, a closer 0-3 columns past the content column closes.
+    masksThenCloses("- step\n  ```\n  - **Status:** REJECTED\n  ```\n");
+    masksThenCloses("1. step\n   ~~~\n   - **Status:** APPROVED\n     ~~~\n");
+    // A fence right after a list marker is masked.
+    masksThenCloses("- ```\n  - **Status:** APPROVED\n  ```\n");
+    // A nested item keeps its own content column.
+    masksThenCloses("- a\n  - b\n    ```\n    - **Status:** APPROVED\n    ```\n");
+});
+
+test("proposals: fence marks inside a whole-line comment or inside text keep the header readable (spec 58 final review)", () => {
+    const base = "# 001 X\n\n- **Type:** tech-seo\n";
+    let p = parseProposal(base + "<!-- example:\n```\n- **Status:** REJECTED\n```\n-->\n- **Status:** APPROVED\n\n## Measurement\n", "proposals/001-x.md");
+    assert.equal(p.headerProblem, null);
+    assert.equal(p.status, "APPROVED");
+    p = parseProposal(base + "<!-- ``` -->\n- **Status:** APPROVED\n- **Summary:** wrap code in ``` marks\n\n## Measurement\n", "proposals/001-x.md");
+    assert.equal(p.status, "APPROVED");
+    assert.match(p.fields.Summary, /```/);
+    // A fence at a block start is still refused.
+    headerRefused(base + "- **Status:** APPROVED\n> ```\n> - **Status:** REJECTED\n> ```\n\n## M\n", /code fence/);
+    headerRefused(base + "- **Status:** APPROVED\n1. ~~~\n\n## M\n", /code fence/);
+});

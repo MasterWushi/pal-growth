@@ -66,6 +66,20 @@ function indentWidth(ws) {
     return col;
 }
 
+// A list item line: indent, marker (`-`, `+`, `*`, `1.`, `1)`), then spaces
+// or the end of the line.
+const LIST_ITEM = /^([ \t]*)([-+*]|\d{1,9}[.)])([ \t]+|$)/;
+// A fence opener after the indent (and after a list marker, if any).
+const FENCE_OPEN = /^(`{3,}|~{3,})([^]*)$/;
+
+function fenceOpener(text) {
+    const m = FENCE_OPEN.exec(text);
+    // CommonMark: a backtick fence's info string may not contain a backtick
+    // (```a`b is inline code text, not a fence).
+    if (!m || (m[1][0] === "`" && m[2].includes("`"))) return null;
+    return m[1];
+}
+
 function maskIgnored(lines) {
     const out = [];
     let inComment = false;
@@ -73,44 +87,71 @@ function maskIgnored(lines) {
     let fenceChar = "";
     let fenceLen = 0;
     let fenceIndent = 0;
+    // Content column of the list item that holds the open fence (0 = none).
+    let fenceBase = 0;
+    // Content columns of the open list items, outermost first. A non-blank
+    // line indented less than an item's content column ends that item.
+    const items = [];
+    const openFence = (run, indent, base) => {
+        inFence = true;
+        fenceChar = run[0];
+        fenceLen = run.length;
+        fenceIndent = indent;
+        fenceBase = base;
+    };
     for (const rawLine of lines) {
         let line = String(rawLine);
-        const opener = !inComment && !inFence ? /^([ \t]*)(`{3,}|~{3,})([^]*)$/.exec(line) : null;
-        // CommonMark: a backtick fence's info string may not contain a backtick
-        // (```a`b is inline code text, not a fence).
-        if (opener && !(opener[2][0] === "`" && opener[3].includes("`"))) {
-            // Opening fence: ```, ~~~, or with a language tag after it. Track the
-            // delimiter character and run length: only a run of the same character
-            // with length >= the opener closes the fence (CommonMark rules), so a
-            // ```` fence stays one fence across ``` lines and a ~~~ fence is never
-            // closed by ``` lines.
-            inFence = true;
-            fenceChar = opener[2][0];
-            fenceLen = opener[2].length;
-            fenceIndent = indentWidth(opener[1]);
-            out.push("");
-            continue;
-        }
+        const lead = /^[ \t]*/.exec(line)[0];
+        const ind = indentWidth(lead);
         if (inFence) {
-            // Allowed layouts only. CommonMark lets a closer sit 0-3 columns past
-            // its container's column C, and C is unknown here: for an opener at
-            // indent N, C is somewhere in [max(0, N - 3), N].
-            //  - A closer at 0..max(3, N) closes. At 0-3 it is a top-level
-            //    closer; less indented than a nested opener, it also ends the
-            //    list item, which ends the fence in CommonMark too.
-            //  - Deeper than max(3, N) it stays fence content (a top-level fence
-            //    is never closed by a line indented 4+ columns).
-            // This masker serves the body sections and Decision Log rows only;
-            // the header has its own strict reader (readHeader), so a body
-            // layout never changes a gated field.
-            const closeRun = fenceChar === "~" ? "~{" + fenceLen + ",}" : "`{" + fenceLen + ",}";
-            const closeMatch = new RegExp("^([ \\t]*)" + closeRun + "[ \\t]*$").exec(line);
-            let close = false;
-            if (closeMatch) {
-                const ind = indentWidth(closeMatch[1]);
-                close = ind <= Math.max(3, fenceIndent);
+            if (fenceBase > 0 && line.trim() && ind < fenceBase) {
+                // The line leaves the list item, which ends the item and its
+                // fence (CommonMark). The line is then read as a normal line,
+                // so a fence marker here opens a new top-level fence.
+                inFence = false; fenceChar = ""; fenceLen = 0; fenceIndent = 0; fenceBase = 0;
+            } else {
+                // Only a run of the same character with length >= the opener
+                // closes the fence (CommonMark rules), so a ```` fence stays one
+                // fence across ``` lines and a ~~~ fence is never closed by ```.
+                const closeRun = fenceChar === "~" ? "~{" + fenceLen + ",}" : "`{" + fenceLen + ",}";
+                const closeMatch = new RegExp("^([ \\t]*)" + closeRun + "[ \\t]*$").exec(line);
+                let close = false;
+                if (closeMatch) {
+                    // In a list item, a closer sits 0-3 columns past the item's
+                    // content column. Outside a list, a closer at 0-3 closes; an
+                    // opener indented N > 3 also closes at up to N columns.
+                    close = fenceBase > 0
+                        ? ind >= fenceBase && ind - fenceBase <= 3
+                        : ind <= Math.max(3, fenceIndent);
+                }
+                if (close) { inFence = false; fenceChar = ""; fenceLen = 0; fenceIndent = 0; fenceBase = 0; }
+                out.push("");
+                continue;
             }
-            if (close) { inFence = false; fenceChar = ""; fenceLen = 0; fenceIndent = 0; }
+        }
+        if (!inComment && line.trim()) {
+            while (items.length && ind < items[items.length - 1]) items.pop();
+            const li = LIST_ITEM.exec(line);
+            if (li) {
+                // Content column: after the marker and its spaces; one column
+                // past the marker when no text follows or the gap is 5+ columns.
+                const markerEnd = indentWidth(li[1]) + li[2].length;
+                let col = indentWidth(li[1] + li[2] + li[3]);
+                if (!li[3] || col - markerEnd > 4) col = markerEnd + 1;
+                items.push(col);
+                const run = fenceOpener(line.slice(li[0].length));
+                if (run) {
+                    // `- ```` opens a fence inside the new list item.
+                    openFence(run, col, col);
+                    out.push("");
+                    continue;
+                }
+            }
+        }
+        const run = !inComment ? fenceOpener(line.slice(lead.length)) : null;
+        if (run) {
+            const top = items.length ? items[items.length - 1] : 0;
+            openFence(run, ind, ind >= top ? top : 0);
             out.push("");
             continue;
         }
@@ -142,7 +183,9 @@ function maskIgnored(lines) {
 // write guard. It accepts only layouts with one meaning in every Markdown
 // reader, and returns a `problem` otherwise, so the caller reads no fields
 // (fail closed) instead of guessing:
-//  - no code fence line (``` or ~~~) anywhere in the header;
+//  - no code fence (``` or ~~~ at the start of a line, also after `>` or a
+//    list marker); a fence mark inside a whole-line HTML comment or inside
+//    text is harmless;
 //  - an HTML comment only as its own block: it starts a line (indent 0-3) with
 //    `<!--` and has no text after the `-->` that ends it;
 //  - no `- **Label:**` line indented 4+ columns (it may be an indented code
@@ -166,8 +209,6 @@ function readHeader(source) {
         }
         // Heading syntax only: `##` then a space or tab (a no-break space is text).
         if (/^##[ \t]/.test(line)) break;
-        // Any fence run anywhere on the line (also after a list marker or `>`).
-        if (/```|~~~/.test(line)) return problemAt(n, "a code fence; move examples below the first ## heading");
         const lead = /^[ \t]*/.exec(line)[0];
         const width = indentWidth(lead);
         const open = line.indexOf("<!--");
@@ -182,6 +223,9 @@ function readHeader(source) {
             out.push("");
             continue;
         }
+        // A fence can start a line, also after `>` or list markers. Inline
+        // ``` inside text (for example in a field value) is not a fence.
+        if (/^[ \t]*(?:(?:>|[-+*]|\d{1,9}[.)])[ \t]*)*(?:```|~~~)/.test(line)) return problemAt(n, "a code fence; move examples below the first ## heading");
         if (width > 3 && line.trim().startsWith("- **")) return problemAt(n, "a field line indented 4 or more columns");
         out.push(line);
     }
