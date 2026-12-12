@@ -381,3 +381,14 @@ test("spec 58 re-review: a finding entry needs both reqId and priority", () => {
     assert.deepEqual(parseAuditHelmFindingIds("`42 (, high_impact)`"), []);
     assert.deepEqual(parseAuditHelmFindingIds("`42 (titleMissing, high_impact), 43 (metaMissing, low)`"), ["42", "43"]);
 });
+
+test("spec 58 re-review 2: a fence nested in a list item closes at its own indent", () => {
+    const approved = proposalText({ status: "APPROVED" });
+    const path = "proposals/001-x.md";
+    // Opener and closer both indented 4 spaces (list item): fields after it are read.
+    assert.equal(parseProposal("- step\n    ```\n    - **Status:** REJECTED\n    ```\n" + approved, path).status, "APPROVED");
+    // The same with tab indentation.
+    assert.equal(parseProposal("- step\n\t```\n\t- **Status:** REJECTED\n\t```\n" + approved, path).status, "APPROVED");
+    // Without the fix the fence would never close and mask the real Status.
+    assert.notEqual(parseProposal("- step\n    ```\n    ```\n" + approved, path).status, undefined);
+});

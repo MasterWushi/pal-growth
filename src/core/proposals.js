@@ -64,6 +64,9 @@ function maskIgnored(lines) {
     let inFence = false;
     let fenceChar = "";
     let fenceLen = 0;
+    let fenceIndent = 0;
+    // Indent width: a tab counts as 4 columns.
+    const indentWidth = (ws) => ws.replace(/\t/g, "    ").length;
     for (const rawLine of lines) {
         let line = String(rawLine);
         const fence = /^\s*(```|~~~)/.exec(line);
@@ -77,13 +80,18 @@ function maskIgnored(lines) {
             inFence = true;
             fenceChar = run[2][0];
             fenceLen = run[2].length;
+            fenceIndent = indentWidth(run[1]);
             out.push("");
             continue;
         }
         if (inFence) {
             const closeRun = fenceChar === "~" ? "~{" + fenceLen + ",}" : "`{" + fenceLen + ",}";
-            const close = new RegExp("^ {0,3}" + closeRun + "\\s*$").test(line);
-            if (close) { inFence = false; fenceChar = ""; fenceLen = 0; }
+            // A closer may be indented up to 3 columns more than its opener, so a
+            // fence nested in a list item closes, but a top-level fence is not
+            // closed by a line indented 4+ columns (that line is fence content).
+            const closeMatch = new RegExp("^([ \\t]*)" + closeRun + "\\s*$").exec(line);
+            const close = !!closeMatch && indentWidth(closeMatch[1]) <= fenceIndent + 3;
+            if (close) { inFence = false; fenceChar = ""; fenceLen = 0; fenceIndent = 0; }
             out.push("");
             continue;
         }
