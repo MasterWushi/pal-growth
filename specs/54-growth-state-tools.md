@@ -49,7 +49,7 @@ Add one module with three read-only functions, expose them as CLI and MCP tools,
 3. **CLI.** `pal-growth proposals stamp|due|calibration [--json] [--dir <ws>] [--today YYYY-MM-DD]`.
 4. **MCP.** Add read-only `growth_profile_stamp`, `growth_measure_due`, and `growth_calibration` to `src/mcp/growthTools.js`. Add one line each to `SERVER_INSTRUCTIONS`.
 5. **Skills.**
-   - `seo-direction`, `growth-propose`, and `growth-execute` call `growth_profile_stamp` for the hard stop. `growth-execute` gets it through `growth_can_execute` from spec 53.
+   - `seo-direction`, `growth-propose`, and `growth-execute` call `growth_profile_stamp`. On `match: false`, `growth-propose` and `growth-execute` hard-stop; `seo-direction` re-scores Business Relevance and writes the new stamp. `growth-execute` gets the check through `growth_can_execute` from spec 53.
    - `growth-propose`, `seo-direction`, and `growth-init` Step 6 call `growth_measure_due` for the reminder line.
    - `growth-propose` uses `growth_calibration` for `adjust` and writes the same `Calibration: <Type> X/Y, Confidence -1` text in `Score`.
    - `growth-measure` keeps appending `Calibration` rows (they stay as the human-readable history), but takes `X/Y` from `growth_calibration` after it writes `Forecast Accurate`.
