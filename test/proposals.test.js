@@ -364,3 +364,20 @@ test("review fix 6+7: strategy stamp reads header lines only; missing dirs are e
     fs.rmSync(empty, { recursive: true, force: true });
     fs.rmSync(bare, { recursive: true, force: true });
 });
+
+test("spec 58 re-review: an indented closer (4+ spaces) never closes a fence", () => {
+    const approved = proposalText({ status: "APPROVED" });
+    const path = "proposals/001-x.md";
+    // A closer indented 4 spaces is fence content, so the fenced example stays masked.
+    assert.equal(parseProposal("```\n    ````\n- **Status:** REJECTED\n```\n" + approved, path).status, "APPROVED");
+    // Up to 3 spaces of indentation still closes the fence.
+    assert.equal(parseProposal("```\n   ```\n" + approved, path).status, "APPROVED");
+});
+
+test("spec 58 re-review: a finding entry needs both reqId and priority", () => {
+    assert.deepEqual(parseAuditHelmFindingIds("`42 ()`"), []);
+    assert.deepEqual(parseAuditHelmFindingIds("`42 (titleMissing)`"), []);
+    assert.deepEqual(parseAuditHelmFindingIds("`42 (titleMissing, )`"), []);
+    assert.deepEqual(parseAuditHelmFindingIds("`42 (, high_impact)`"), []);
+    assert.deepEqual(parseAuditHelmFindingIds("`42 (titleMissing, high_impact), 43 (metaMissing, low)`"), ["42", "43"]);
+});

@@ -84,7 +84,7 @@ function parse(argv) {
             // behavior; in proposal mode a blank value is also refused (the guard
             // in run() rejects blank proposal-guard fields).
             const proposalMode = flag === "--proposal" || Object.prototype.hasOwnProperty.call(out, "proposalId");
-            const isProposalToken = typeof value === "string" && (value === "--proposal" || value.startsWith("--proposal="));
+            const isProposalToken = !(eq > 0 && a.startsWith("--")) && typeof value === "string" && (value === "--proposal" || value.startsWith("--proposal="));
             if (isProposalToken) throw new Error(flag + " requires a value (got a flag)");
             const looksLikeFlag = typeof value === "string" && (/^--[a-z-]+(=.*)?$/i.test(value) || VALUE_FLAGS[value.split("=")[0]]);
             if (proposalMode && looksLikeFlag) throw new Error(flag + " requires a value (got a flag)");
@@ -473,6 +473,9 @@ async function run(argv, { env = process.env, fetchImpl, keychain, resolvePasswo
             if (opts.proposalId !== undefined && opts.positional.length > 1) throw new AuditHelmError("invalid_input", "update-finding takes exactly one findingId argument.");
             const finding = Object.assign({}, opts, { findingId: id });
             if (opts.proposalId !== undefined) {
+                for (const k of ["status", "assignee", "note", "dismissReason"]) {
+                    if (opts[k] !== undefined && !String(opts[k]).trim()) throw new AuditHelmError("invalid_input", "--" + k.replace(/[A-Z]/g, c => "-" + c.toLowerCase()) + " requires a non-empty value with --proposal");
+                }
                 let verdict;
                 try {
                     verdict = checkUpdateFindingProposal(loadProposalsInWorkspace(workspaceDir), finding);

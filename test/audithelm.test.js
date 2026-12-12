@@ -1294,3 +1294,29 @@ test("audithelmTools: playbook tools pass args and surface paid wording for back
     assert.equal(back.annotations.idempotentHint, false);
     assert.equal((await back.run({ audithelmClient: client }, { clientId: 7, mode: "lost" })).ok, true);
 });
+
+test("CLI update-finding: inline --note=--proposal=042 is a literal note; blank guarded values refused in any order (spec 58 re-review)", async () => {
+    const ws = tmpWorkspace({ "proposals/042-fix-title.md": proposalFixture({}) });
+    try {
+        const fetchImpl = fakeFetch({ updateFinding: { body: { ok: true } } });
+
+        // An explicit inline value is the value: the unguarded call keeps working.
+        const inline = await cli(["update-finding", "42", "--dir", ws, "--note=--proposal=042", "--json"],
+            { env: ENV, fetchImpl, ...ENV_ONLY });
+        assert.equal(inline.code, 0, inline.stderr);
+        assert.equal(fetchImpl.calls.length, 1);
+        assert.equal(fetchImpl.calls[0].body.note, "--proposal=042");
+
+        // A blank --note= before --proposal is refused with no request,
+        // the same as the reverse order.
+        const blankFirst = await cli(["update-finding", "42", "--dir", ws, "--note=", "--proposal", "042"],
+            { env: ENV, fetchImpl, ...ENV_ONLY });
+        assert.equal(blankFirst.code, 2);
+        assert.match(blankFirst.stderr, /non-empty value/);
+        const blankLast = await cli(["update-finding", "42", "--dir", ws, "--proposal", "042", "--note="],
+            { env: ENV, fetchImpl, ...ENV_ONLY });
+        assert.equal(blankLast.code, 2);
+        assert.match(blankLast.stderr, /non-empty value/);
+        assert.equal(fetchImpl.calls.length, 1);
+    } finally { fs.rmSync(ws, { recursive: true, force: true }); }
+});

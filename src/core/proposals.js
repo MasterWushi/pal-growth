@@ -82,7 +82,7 @@ function maskIgnored(lines) {
         }
         if (inFence) {
             const closeRun = fenceChar === "~" ? "~{" + fenceLen + ",}" : "`{" + fenceLen + ",}";
-            const close = new RegExp("^\\s*" + closeRun + "\\s*$").test(line);
+            const close = new RegExp("^ {0,3}" + closeRun + "\\s*$").test(line);
             if (close) { inFence = false; fenceChar = ""; fenceLen = 0; }
             out.push("");
             continue;
@@ -466,7 +466,7 @@ function parseAuditHelmFindingIds(value) {
     if (!s || /^none$/i.test(s)) return [];
     const ids = [];
     let rest = s;
-    const entryRe = /^(?:finding\s+)?#?(\d+)\s*\([^)]*\)(?:\s*\(part\s+\d+\s*\/\s*\d+\))?\s*(?:[,;]\s*)?/i;
+    const entryRe = /^(?:finding\s+)?#?(\d+)\s*\(\s*[^),\s][^),]*,\s*[^)\s][^)]*\)(?:\s*\(part\s+\d+\s*\/\s*\d+\))?\s*(?:[,;]\s*)?/i;
     while (rest.length) {
         const m = entryRe.exec(rest);
         if (!m) return [];
