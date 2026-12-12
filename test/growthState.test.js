@@ -235,6 +235,18 @@ test("growthState: a fenced example Calibration row never counts (spec 58 re-rev
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test("growthState: a no-break space after ## does not end the Decision Log (spec 58 final review)", () => {
+    const dir = tmpWorkspace({
+        "STRATEGY.md": strategyLog([
+            "##\u00a0Not a heading",
+            "| 2026-01-10 | Calibration | tech-seo: 3/4 forecasts accurate | - |"
+        ])
+    });
+    try {
+        assert.deepEqual(calibration(dir).byType["tech-seo"], { accurate: 3, measured: 4, adjust: 0, source: "decision-log" });
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test("growthState: CLI stamp/due/calibration subcommands, exit codes, and arity", () => {
     const dir = tmpWorkspace({
         ".palsync/growth-profile.json": JSON.stringify({ confirmedAt: "2026-01-01" }),

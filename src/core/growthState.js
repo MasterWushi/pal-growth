@@ -239,8 +239,8 @@ function latestCalibrationRows(ws) {
     const lines = maskIgnored(text.split(/\r\n|\r|\n/));
     let inLog = false;
     for (const line of lines) {
-        if (/^##\s+/.test(line)) {
-            inLog = /^##\s+7\.\s+Decision Log\b/.test(line);
+        if (/^##[ \t]+/.test(line)) {
+            inLog = /^##[ \t]+7\.[ \t]+Decision Log\b/.test(line);
             continue;
         }
         if (!inLog) continue;

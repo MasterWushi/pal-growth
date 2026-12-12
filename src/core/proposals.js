@@ -213,7 +213,7 @@ function parseSections(lines) {
     const sections = Object.create(null);
     let current = null;
     for (const line of lines) {
-        const heading = /^##\s+(.+?)\s*$/.exec(line);
+        const heading = /^##[ \t]+(.+?)[ \t]*$/.exec(line);
         if (heading) {
             current = heading[1].trim();
             if (!Object.prototype.hasOwnProperty.call(sections, current)) sections[current] = [];

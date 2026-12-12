@@ -492,3 +492,9 @@ test("spec 58 re-review 3: a finding entry needs exactly two non-empty fields", 
     assert.deepEqual(parseAuditHelmFindingIds("`42 (titleMissing, high, low)`"), []);
     assert.deepEqual(parseAuditHelmFindingIds("`42 (titleMissing, high_impact)`"), ["42"]);
 });
+
+test("proposals: a no-break space after ## is plain text, not a section heading (spec 58 final review)", () => {
+    const p = parseProposal("# 001 X\n\n- **Status:** DRAFT\n\n## Measurement\n\nreal\n## Fake\nstill measurement\n", "proposals/001-x.md");
+    assert.equal(Object.prototype.hasOwnProperty.call(p.sections, "Fake"), false);
+    assert.match(p.sections.Measurement, /still measurement/);
+});
