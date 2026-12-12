@@ -62,25 +62,28 @@ function maskIgnored(lines) {
     const out = [];
     let inComment = false;
     let inFence = false;
-    let fenceMark = "";
+    let fenceChar = "";
+    let fenceLen = 0;
     for (const rawLine of lines) {
         let line = String(rawLine);
         const fence = /^\s*(```|~~~)/.exec(line);
         if (!inComment && !inFence && fence) {
-            // Opening fence: ```, ~~~, or with a language tag after it.
+            // Opening fence: ```, ~~~, or with a language tag after it. Track the
+            // delimiter character and run length: only a run of the same character
+            // with length >= the opener closes the fence (CommonMark rules), so a
+            // ```` fence stays one fence across ``` lines and a ~~~ fence is never
+            // closed by ``` lines.
             const run = /^(\s*)(`{3,}|~{3,})/.exec(line);
             inFence = true;
-            fenceMark = run[2][0] === "`" ? run[2] : run[2].replace(/^~~~+$/, "~~~");
+            fenceChar = run[2][0];
+            fenceLen = run[2].length;
             out.push("");
             continue;
         }
         if (inFence) {
-            const isTilde = fenceMark.startsWith("~");
-            const closeRun = isTilde ? "~{3,}" : fenceMark;
-            const close = new RegExp("^\\s*" + closeRun + "\\s*$").test(line) ||
-                (isTilde ? /^\s*~~~\s*$/.test(line) : /^\s*```\s*$/.test(line)) ||
-                new RegExp("^\\s*" + fenceMark + "\\s*$").test(line);
-            if (close) { inFence = false; fenceMark = ""; }
+            const closeRun = fenceChar === "~" ? "~{" + fenceLen + ",}" : "`{" + fenceLen + ",}";
+            const close = new RegExp("^\\s*" + closeRun + "\\s*$").test(line);
+            if (close) { inFence = false; fenceChar = ""; fenceLen = 0; }
             out.push("");
             continue;
         }
@@ -441,21 +444,36 @@ function canExecute(list, id, profileConfirmedAt, strategyConfirmedAt) {
 }
 
 // --- AuditHelm finding-write guard (spec 58) --------------------------------
-// The `- **AuditHelm Finding:**` value names a finding as
-// `<findingId> (<reqId>, <priority>)` (templates/PROPOSAL.template.md); split
-// proposals repeat the same id with `(part N/M)` added. Strip every
-// parenthetical before reading ids so digits inside the reqId, the priority,
-// or the part marker never count as a finding id. `none` names nothing.
+// The `- **AuditHelm Finding:**` value names findings only in the documented
+// entry format (templates/PROPOSAL.template.md): `none`, or one entry per
+// finding as `<findingId> (<reqId>, <priority>)`, with split proposals adding
+// `(part N/M)` after the same id. An entry's leading token is the finding id:
+// digits with an optional `#` (the `#123` display form `audithelm_triage`
+// prints), optionally worded `finding <id>`, followed by a parenthetical. A
+// bare number anywhere else (explanatory text such as `related to 42` or
+// `see 42`) is not an entry and never authorizes an update. Malformed
+// remainder after a valid entry is rejected: the whole value must consist of
+// entries separated by spaces, commas, or semicolons, so a stray trailing
+// number cannot ride along. Digits inside a parenthetical (reqId, priority,
+// or part marker) never count. `none` names nothing. Canonical decimal
+// strings only (no Number conversion): an id above Number.MAX_SAFE_INTEGER
+// must compare exactly.
 function parseAuditHelmFindingIds(value) {
-    const s = cleanValue(value);
+    const raw = cleanValue(value);
+    if (!raw) return [];
+    // Entries may be wrapped in backticks by header parsing quirks; strip them.
+    const s = raw.replace(/`/g, " ").replace(/\s+/g, " ").trim();
     if (!s || /^none$/i.test(s)) return [];
     const ids = [];
-    for (const part of s.replace(/\([^)]*\)/g, " ").split(/[\s,;]+/)) {
-        // Canonical decimal strings (no Number conversion): a finding id above
-        // Number.MAX_SAFE_INTEGER must compare exactly.
-        if (/^\d+$/.test(part)) ids.push(part.replace(/^0+(?=\d)/, ""));
+    let rest = s;
+    const entryRe = /^(?:finding\s+)?#?(\d+)\s*\([^)]*\)(?:\s*\(part\s+\d+\s*\/\s*\d+\))?\s*(?:[,;]\s*)?/i;
+    while (rest.length) {
+        const m = entryRe.exec(rest);
+        if (!m) return [];
+        ids.push(m[1].replace(/^0+(?=\d)/, ""));
+        rest = rest.slice(m[0].length).trim();
     }
-    return ids;
+    return ids.length ? ids : [];
 }
 
 function realpathOf(p) {

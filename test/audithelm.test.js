@@ -444,6 +444,70 @@ test("CLI update-finding: a missing value never consumes a recognized flag, and 
     } finally { fs.rmSync(ws, { recursive: true, force: true }); }
 });
 
+test("CLI update-finding: --note before --proposal never runs unguarded, either flag order (spec 58 review finding 1)", async () => {
+    const ws = tmpWorkspace({ "proposals/042-fix-title.md": proposalFixture({}) });
+    try {
+        const fetchImpl = fakeFetch({ updateFinding: { body: { ok: true } } });
+
+        // `--note --proposal 042` (space form, --proposal after the value flag):
+        // --note must not swallow `--proposal`; the call is refused with no request.
+        const noteFirst = await cli(["update-finding", "42", "--dir", ws, "--note", "--proposal", "042"],
+            { env: ENV, fetchImpl, ...ENV_ONLY });
+        assert.equal(noteFirst.code, 2);
+        assert.match(noteFirst.stderr, /--note requires a value \(got a flag\)/);
+        assert.equal(fetchImpl.calls.length, 0);
+
+        // `--proposal 042 --note --x`: a later value flag swallows nothing either.
+        const proposalFirst = await cli(["update-finding", "42", "--dir", ws, "--proposal", "042", "--note", "--x"],
+            { env: ENV, fetchImpl, ...ENV_ONLY });
+        assert.equal(proposalFirst.code, 2);
+        assert.match(proposalFirst.stderr, /--note requires a value \(got a flag\)/);
+        assert.equal(fetchImpl.calls.length, 0);
+
+        // Unguarded compatibility is kept for other calls (no --proposal token
+        // in a value position): blank --note= still goes through with one call.
+        const legacy = await cli(["update-finding", "42", "--dir", ws, "--note=", "--json"],
+            { env: ENV, fetchImpl, ...ENV_ONLY });
+        assert.equal(legacy.code, 0, legacy.stderr);
+        assert.equal(fetchImpl.calls.length, 1);
+    } finally { fs.rmSync(ws, { recursive: true, force: true }); }
+});
+
+test("audithelm_update_finding: a bare number in explanatory text never authorizes an update (spec 58 review finding 3)", async () => {
+    const cases = [
+        { name: "explanatory trailing number", finding: "`none` (related to 42)", args: { findingId: 42, proposalId: "042", note: "x" } },
+        { name: "prose numbers only", finding: "`related to 42 and 99`", args: { findingId: 42, proposalId: "042", note: "x" } },
+        { name: "hash form without parenthetical", finding: "`#42`", args: { findingId: 42, proposalId: "042", note: "x" } },
+        { name: "bare number without parenthetical", finding: "`42`", args: { findingId: 42, proposalId: "042", note: "x" } }
+    ];
+    for (const c of cases) {
+        const ws = tmpWorkspace({ "proposals/042-fix-title.md": proposalFixture({ finding: c.finding }) });
+        try {
+            const { fetchImpl, client } = clientFor({ updateFinding: { body: { ok: true } } });
+            const tool = audithelmTools(ENV).find(t => t.name === "audithelm_update_finding");
+            const out = await tool.run({ audithelmClient: client, workspaceDir: ws }, c.args);
+
+            assert.equal(out.toolError, true, c.name + ": refused call is a toolError");
+            assert.equal(out.error, "invalid_input", c.name + ": refused call is invalid_input");
+            assert.match(out.message, /does not name finding 42/, c.name + ": error names the failed condition");
+            assert.equal(fetchImpl.calls.length, 0, c.name + ": refusal makes no request");
+        } finally { fs.rmSync(ws, { recursive: true, force: true }); }
+    }
+
+    // Positive control at equal strength: the documented entry forms still pass.
+    for (const finding of ["`#42 (titleMissing, high_impact)`", "`finding 42 (titleMissing, high_impact)`"]) {
+        const ws = tmpWorkspace({ "proposals/042-fix-title.md": proposalFixture({ finding }) });
+        try {
+            const { fetchImpl, client } = clientFor({ updateFinding: { body: { ok: true } } });
+            const tool = audithelmTools(ENV).find(t => t.name === "audithelm_update_finding");
+            const out = await tool.run({ audithelmClient: client, workspaceDir: ws },
+                { findingId: 42, proposalId: "042", note: "x" });
+            assert.equal(out.toolError, undefined, finding + ": documented entry goes through");
+            assert.equal(fetchImpl.calls.length, 1, finding + ": documented entry makes one request");
+        } finally { fs.rmSync(ws, { recursive: true, force: true }); }
+    }
+});
+
 test("updateFinding: an unknown status and a non-integer id are rejected before any request", async () => {
     const { fetchImpl, client } = clientFor({ updateFinding: { body: { ok: true } } });
     await expectCode(client.updateFinding({ findingId: 3, status: "Bogus" }), "invalid_input");

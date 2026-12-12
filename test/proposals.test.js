@@ -5,7 +5,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { parseProposal, loadProposals, validateProposals, canExecute, readStrategyConfirmedAt } = require("../src/core/proposals");
+const { parseProposal, loadProposals, validateProposals, canExecute, readStrategyConfirmedAt, parseAuditHelmFindingIds } = require("../src/core/proposals");
 const { tmpWorkspace } = require("./helpers");
 
 function proposalText({ status = "DRAFT", type = "tech-seo", goal = "clicks", summary = "Fix the title.", dependsOn = "none", supersedes = "none", reverts = "none", published = "", rejectedReason = "", trackerType = "", scopedFiles = "pages/home.html", ownerSteps = "", stale = null } = {}) {
@@ -288,6 +288,37 @@ test("review fix 3+5+8+9: parser ignores comments/fences, keeps Status case, fla
     // A Summary of only HTML tags is empty.
     const tagsOnly = load({ "001-a.md": { summary: "<p><br></p>" } });
     assert.ok(rules(validateProposals(tagsOnly)).includes("empty-summary"));
+});
+
+test("spec 58 review finding 2: a fence closes only on same character with length >= opener", () => {
+    const approved = proposalText({ status: "APPROVED" });
+    const path = "proposals/001-x.md";
+    // A four-backtick fence is not closed by a three-backtick line inside it.
+    assert.equal(parseProposal("````\n```\n- **Status:** REJECTED\n```\n````\n" + approved, path).status, "APPROVED");
+    // A tilde fence is not closed by a backtick line (and vice versa).
+    assert.equal(parseProposal("~~~\n```\n- **Status:** REJECTED\n```\n~~~\n" + approved, path).status, "APPROVED");
+    assert.equal(parseProposal("```\n~~~\n- **Status:** REJECTED\n~~~\n```\n" + approved, path).status, "APPROVED");
+    // A longer closing fence of the same character does close.
+    assert.equal(parseProposal("````\n- **Status:** REJECTED\n`````\n" + approved, path).status, "APPROVED");
+    assert.equal(parseProposal("~~~\n- **Status:** REJECTED\n~~~~\n" + approved, path).status, "APPROVED");
+});
+
+test("spec 58 review finding 3: parseAuditHelmFindingIds takes documented entries only", () => {
+    assert.deepEqual(parseAuditHelmFindingIds("`42 (titleMissing, high_impact)`"), ["42"]);
+    assert.deepEqual(parseAuditHelmFindingIds("`#42 (titleMissing, high_impact)`"), ["42"]);
+    assert.deepEqual(parseAuditHelmFindingIds("`finding 42 (titleMissing, high_impact)`"), ["42"]);
+    assert.deepEqual(parseAuditHelmFindingIds("`42 (titleMissing, high_impact) (part 2/3)`"), ["42"]);
+    assert.deepEqual(parseAuditHelmFindingIds("`9007199254740993 (titleMissing, high_impact)`"), ["9007199254740993"]);
+    assert.deepEqual(parseAuditHelmFindingIds("`none`"), []);
+    assert.deepEqual(parseAuditHelmFindingIds(""), []);
+    // A bare number inside explanatory text is not an entry.
+    assert.deepEqual(parseAuditHelmFindingIds("`related to 42`"), []);
+    assert.deepEqual(parseAuditHelmFindingIds("`42 is related to 99`"), []);
+    assert.deepEqual(parseAuditHelmFindingIds("`none (see 42)`"), []);
+    // Malformed entries authorize nothing.
+    assert.deepEqual(parseAuditHelmFindingIds("`42`"), []);
+    assert.deepEqual(parseAuditHelmFindingIds("`#42`"), []);
+    assert.deepEqual(parseAuditHelmFindingIds("`42 (titleMissing) trailing 99`"), []);
 });
 
 test("review fix 4: canExecute refuses duplicate target and dependency ids", () => {

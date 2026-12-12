@@ -212,6 +212,13 @@ test("every FROZEN_IDS ID appears exactly once and no other ID appears", () => {
     assert.strictEqual(ids.length, FROZEN_IDS.length);
     assert.strictEqual(new Set(ids).size, ids.length, "duplicate checklist ID");
     assert.deepStrictEqual([...ids].sort(), [...FROZEN_IDS].sort());
+    // Row order is load-bearing: active rows follow FROZEN_IDS order exactly.
+    const activeIdSet = new Set(active.map((r) => r.cells[0]));
+    assert.deepStrictEqual(
+        active.map((r) => r.cells[0]),
+        FROZEN_IDS.filter((id) => activeIdSet.has(id)),
+        "active rows must follow FROZEN_IDS order"
+    );
     for (const id of ids) assert.match(id, ID_RE);
 });
 
@@ -271,9 +278,9 @@ test("each Replaced by value is an active row ID or '-'", () => {
 
 test("G6.2 and G6.3 wait for month 3", () => {
     const { active } = parseTables();
-    const byId = Object.fromEntries(active.map((r) => [r.cells[0], r.cells.join(" ")]));
-    assert.match(byId["G6.2"], /after month 3/);
-    assert.match(byId["G6.3"], /after month 3/);
+    const byId = new Map(active.map((r) => [r.cells[0], r.cells]));
+    assert.match(byId.get("G6.2")[1], /after month 3/, "G6.2 Item cell must say after month 3");
+    assert.match(byId.get("G6.3")[1], /after month 3/, "G6.3 Item cell must say after month 3");
 });
 
 test("no retired ID is named in skills/, templates/ (other than the checklist), or src/", () => {

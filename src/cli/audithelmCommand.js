@@ -77,11 +77,15 @@ function parse(argv) {
         else if (VALUE_FLAGS[flag]) {
             const value = eq > 0 && a.startsWith("--") ? a.slice(eq + 1) : argv[++i];
             if (value === undefined) throw new Error(flag + " requires a value");
-            // A recognized flag in a value position (`--note --proposal=042`) is a
-            // missing value, never the value itself — but only in proposal mode
-            // is the blank check enforced (unguarded calls keep prior behavior;
-            // the guard in run() rejects blank proposal-guard fields).
+            // A `--proposal` token in a value position (`--note --proposal 042` or
+            // `--note --proposal=042`) is a missing value, never the value itself,
+            // in every mode: otherwise `--note` would swallow `--proposal` and the
+            // update would run unguarded. Other unguarded calls keep prior
+            // behavior; in proposal mode a blank value is also refused (the guard
+            // in run() rejects blank proposal-guard fields).
             const proposalMode = flag === "--proposal" || Object.prototype.hasOwnProperty.call(out, "proposalId");
+            const isProposalToken = typeof value === "string" && (value === "--proposal" || value.startsWith("--proposal="));
+            if (isProposalToken) throw new Error(flag + " requires a value (got a flag)");
             const looksLikeFlag = typeof value === "string" && (/^--[a-z-]+(=.*)?$/i.test(value) || VALUE_FLAGS[value.split("=")[0]]);
             if (proposalMode && looksLikeFlag) throw new Error(flag + " requires a value (got a flag)");
             if (proposalMode && !value.trim()) throw new Error(flag + " requires a non-empty value");

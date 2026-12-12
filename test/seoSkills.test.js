@@ -310,6 +310,16 @@ test("growth-measure verdict comes from the calculated noise band (spec 55)", ()
     assert.ok(measure.includes("`k`, `weeks`, `minWeeks`, `minVolume`"), "growth-measure names the validated band overrides");
 });
 
+test("growth-measure checklist rollover resets only expired done cycle rows, never N/A rows (spec 59 review)", () => {
+    const measure = skillText("growth-measure");
+    const cycles = measure.split("\n").find(line => line.includes("**Checklist cycles:**")) || "";
+    assert.ok(cycles.includes("Rollover resets only an expired `done` cycle row back to `open`"), "rollover resets only expired done cycle rows");
+    assert.ok(cycles.includes("keep every `N/A` row"), "rollover keeps N/A rows as they are");
+    assert.ok(cycles.includes("its Evidence exactly as they are — never reopen an `N/A` row at rollover"), "rollover keeps N/A evidence and never reopens N/A rows");
+    assert.ok(cycles.includes("optional (growth tier)"), "rollover names the growth-tier N/A evidence example");
+    assert.ok(!cycles.includes("Set a cycle back to `open` when its month or 90-day period is over."), "rollover no longer reopens every cycle row");
+});
+
 test("PROPOSAL.template.md ## Measurement carries the band lines (spec 55 review)", () => {
     const text = read(path.join(__dirname, "..", "templates", "PROPOSAL.template.md"));
     assert.ok(text.includes("- **Band:**"), "template ## Measurement has a Band line");
