@@ -9,7 +9,7 @@ Execute **one** human-approved on-site proposal (`proposals/NNN-<slug>.md`) usin
 
 ## Hard Rules
 
-- **Approval Gate:** Call `growth_can_execute` first (Step 0). Only execute when it returns `ok`: the proposal is `APPROVED` and on-site, has no `Stale:` line, every `Depends on:` is `SHIPPED_TEST`, `PUBLISHED`, `MEASURED`, or `OWNER_DONE`, and the two `Profile confirmedAt` stamps match. Never execute `off-site` or `tracker-task` proposals. `REJECTED` is terminal: only `growth-propose` may write a new proposal with `Supersedes:`.
+- **Approval Gate:** Call `growth_can_execute` first (Step 0). Only execute when it returns `ok`: the proposal is `APPROVED` and on-site, has no `Stale:` line, every `Depends on:` is `SHIPPED_TEST`, `PUBLISHED`, `MEASURED`, or `OWNER_DONE`, and the two `Profile confirmedAt` stamps match (that stamp check is the `growth_profile_stamp` check, done inside `growth_can_execute`). Never execute `off-site` or `tracker-task` proposals. `REJECTED` is terminal: only `growth-propose` may write a new proposal with `Supersedes:`.
 - **Pre-Change Backup:** Before any edit, back up `Scoped Files` (see Step 1). The backup is the only restore source.
 - **Retry Cap:** Each Step 2 gate allows at most 3 fix-and-recheck attempts. On the 3rd failure, restore the backup and stop with `Result: FAILED at gate <N>`.
 - **Sequential Write Lanes & NO-CLOBBER Rule:** Never blend SEO, Copy, and Design edits in one pass. Snapshot protected outputs after Pass A and Pass B, and verify Pass C never alters them.

@@ -28,6 +28,7 @@ Plain-Language Rules:
 - **Score:** `<Score = Impact × Confidence ÷ Effort | Impact: <1-5>, Confidence: <1-5>, Effort: <1-5> | Impact basis: GSC: impressions × (site CTR at target position − current CTR) OR playbook priority>`
 - **Success Metric:** `<names the Goal Metric and how it is measured, from PLAYBOOKS.md Primary KPIs. A leading signal (rank, impressions, links, AI citations) needs a Leads to: sentence that says how it moves clicks or conversions. For snippets, measure clicks, not the title shown (Google rewrites many titles). For links, name the target page.>`
 - **Forecast:** `<direction and range, or "unknown">`
+- **Forecast Accurate:** `<yes | no | n/a — growth-measure writes this on EVERY transition to MEASURED (including an inconclusive re-check, which writes n/a while still PUBLISHED): yes when the measured result matches the Forecast direction/range, no when it does not, n/a for inconclusive, "unknown" Forecast, or Goal Metric none. Leave blank until measured; never guess it>`
 - **Baseline:** `<current value and source, or "no data">`
 - **Measure After:** `<28 days after publish (default)>`
 - **Published:**

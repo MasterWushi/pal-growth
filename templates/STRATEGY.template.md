@@ -171,7 +171,7 @@ New-page ideas without live SERP validation or without metrics go here, not in t
 | --- | --- | --- | --- |
 | YYYY-MM-DD | `seo-direction` | Initial strategy baseline created from AuditHelm + `web-research-mcp` | Active |
 
-> `growth-measure` appends `Calibration` rows in the form `Date | Calibration | <Type>: X/Y forecasts accurate | -`. `growth-propose` reads the latest row per `Type`.
+> `growth-measure` appends `Calibration` rows in the form `Date | Calibration | <Type>: X/Y forecasts accurate | -`, which stay as human-readable history. The counts themselves now come from the `growth_calibration` tool (CLI fallback: `pal-growth proposals calibration --json`), which recalculates X/Y from the raw `Forecast Accurate` label (`yes`/`no`; `n/a` is not counted) on each MEASURED proposal. When no proposal of a Type has that label yet, the tool falls back to the latest `Calibration` row for that Type (`source: "decision-log"`). `growth-propose` uses the tool's `adjust` value; it never counts rows by hand.
 
 ---
 

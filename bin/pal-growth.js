@@ -4,7 +4,7 @@
 //   pal-growth seo <lint|schema|drift|agentic|audit>   offline source checks + rendered audit
 //   pal-growth seo-audit                                rendered audit of the last push
 //   pal-growth audithelm <subcommand>                   AuditHelm API bridge
-//   pal-growth proposals <validate|can-execute>         proposals/*.md validator
+//   pal-growth proposals <validate|can-execute|stamp|due|calibration>  proposals/*.md checks
 // The installer registers pal-growth-mcp with the agent; these commands are the headless
 // fallback when no MCP session exists.
 const pkg = require("../package.json");
@@ -16,7 +16,7 @@ function topLevelHelp() {
         "  pal-growth seo <lint|schema|drift|agentic|audit> [--json] [--dir <ws>]   Offline SEO checks on local source; audit = rendered page\n" +
         "  pal-growth seo-audit [--release-lock] [--no-lighthouse] [--json] [--dir <ws>]  Rendered-page audit + advisory Lighthouse\n" +
         "  pal-growth audithelm <subcommand> [--json]    AuditHelm API bridge (pal-growth audithelm --help)\n" +
-        "  pal-growth proposals <validate|can-execute> [--json] [--dir <ws>]  Validate proposals/*.md and the growth-execute entry gate\n" +
+        "  pal-growth proposals <validate|can-execute|stamp|due|calibration> [--json] [--dir <ws>] [--today YYYY-MM-DD]  proposals/*.md checks (pal-growth proposals --help)\n" +
         "  pal-growth --version                          Print the build\n";
 }
 

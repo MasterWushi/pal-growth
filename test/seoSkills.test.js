@@ -246,3 +246,29 @@ test("growth-propose audit and growth-execute gate call the proposal validator (
     assert.ok(execute.includes("growth_can_execute"), "growth-execute entry gate calls growth_can_execute");
     assert.ok(execute.includes("pal-growth proposals can-execute"), "growth-execute names the CLI fallback");
 });
+
+test("growth skills call the deterministic stamp, due, and calibration tools (spec 54)", () => {
+    const direction = skillText("seo-direction");
+    assert.ok(direction.includes("growth_profile_stamp"), "seo-direction requalify calls growth_profile_stamp");
+    assert.ok(direction.includes("growth_measure_due"), "seo-direction due reminder calls growth_measure_due");
+    const propose = skillText("growth-propose");
+    assert.ok(propose.includes("growth_profile_stamp"), "growth-propose hard stop calls growth_profile_stamp");
+    assert.ok(propose.includes("growth_measure_due"), "growth-propose due reminder calls growth_measure_due");
+    assert.ok(propose.includes("growth_calibration"), "growth-propose calibration adjustment calls growth_calibration");
+    assert.ok(propose.includes("pal-growth proposals calibration"), "growth-propose names the calibration CLI fallback");
+    assert.ok(propose.includes("Forecast Accurate"), "growth-propose writes a blank Forecast Accurate on new proposals");
+    assert.ok(skillText("growth-init").includes("growth_measure_due"), "growth-init Step 6 due reminder calls growth_measure_due");
+    const measure = skillText("growth-measure");
+    assert.ok(measure.includes("growth_calibration"), "growth-measure takes X/Y from growth_calibration");
+    assert.ok(measure.includes("pal-growth proposals calibration"), "growth-measure names the calibration CLI fallback");
+    assert.ok(measure.includes("Forecast Accurate"), "growth-measure writes Forecast Accurate when it sets MEASURED");
+    // Review item 3: Forecast Accurate is in the write boundary, and every
+    // MEASURED transition (including the inconclusive re-check branch) writes it.
+    const boundary = measure.split("\n").find(line => line.includes("**Write boundaries:**")) || "";
+    assert.ok(boundary.includes("- **Forecast Accurate:**"), "growth-measure write boundary includes Forecast Accurate");
+    const recheck = measure.split("\n").find(line => line.includes("Re-check rule")) || "";
+    assert.ok(recheck.includes("Forecast Accurate:** n/a"), "inconclusive re-check writes Forecast Accurate n/a");
+    assert.ok(measure.includes("Every** transition to `- **Status:** MEASURED` writes `- **Forecast Accurate:**`"), "every MEASURED transition writes the label");
+    const execute = skillText("growth-execute");
+    assert.ok(execute.includes("growth_profile_stamp"), "growth-execute names the stamp check inside growth_can_execute");
+});

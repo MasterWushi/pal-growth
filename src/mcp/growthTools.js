@@ -1,18 +1,24 @@
 "use strict";
-// Read-only growth proposal tools (spec 53, review fixes). Same deterministic
-// rules as `pal-growth proposals validate|can-execute`; the skill entry gates
-// call these instead of re-reading proposal files by eye. New tool family: no
-// audithelm_* or pal_seo_* tool changes.
+// Read-only growth proposal tools (spec 53, review fixes; spec 54 state tools).
+// Same deterministic rules as `pal-growth proposals validate|can-execute|stamp|
+// due|calibration`; the skill entry gates call these instead of re-reading
+// proposal files by eye. New tool family: no audithelm_* or pal_seo_* changes.
 //
-// Workspace binding: both tools are bound to the configured workspace
+// Workspace binding: all tools are bound to the configured workspace
 // (ctx.workspaceDir, which the server sets from PAL_GROWTH_WORKSPACE /
 // PALSYNC_WORKSPACE / cwd at startup). An explicit `dir` is resolved like the
 // CLI (proposalsDirOf(workspaceDir), or the path itself when it already ends
 // in proposals/) and must stay inside the workspace after realpath resolution
 // — symlinks that escape the workspace are rejected. Profile stamps are
 // always read from the workspace files; callers cannot inject them.
-// Missing/unreadable proposals directories surface as tool errors, never a
-// clean pass; an existing but empty proposals directory validates clean.
+// Missing/unreadable proposals directories surface as tool errors for
+// validate/can-execute, never a clean pass; an existing but empty proposals
+// directory validates clean. growth_measure_due/growth_calibration are the
+// one exception: a fresh workspace with no proposals directory yet returns
+// an empty result plus a warning (their core functions do the same when no
+// explicit `dir` was given). An explicit `dir` that does not exist always
+// throws. Individual files (profile, STRATEGY.md, each proposal file) must
+// also resolve inside the workspace — symlinked files are checked by realpath.
 const fs = require("fs");
 const path = require("path");
 const { z } = require("zod");
@@ -21,6 +27,10 @@ const {
     proposalsDirOf, readProfileConfirmedAt, readStrategyConfirmedAt,
     ProposalsError
 } = require("../core/proposals");
+const {
+    profileStamp, dueForMeasurement, calibration,
+    assertListFilesInside, assertStampFilesInside, isMissingProposalsDir
+} = require("../core/growthState");
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
@@ -42,32 +52,46 @@ function isInside(parent, child) {
 // (a usage-level refusal) when the workspace is missing, `dir` escapes it, or
 // the directory cannot be read. The returned workspaceDir is the realpath of
 // the configured workspace, used for the stamp files.
-function resolveLoad(ctx, args) {
+// With { tolerateMissingDir: true } (due/calibration only) a DEFAULT missing
+// proposals directory yields an empty list instead of throwing; an EXPLICIT
+// `dir` that does not exist always throws.
+function resolveLoad(ctx, args, opts) {
+    const tolerateMissingDir = !!(opts && opts.tolerateMissingDir);
+    const explicit = !!(args && args.dir);
     const workspaceDir = workspaceOf(ctx);
     const wsReal = realpathOf(workspaceDir);
     if (!wsReal) {
         throw new ProposalsError("Workspace does not exist or cannot be read: " + workspaceDir);
     }
     let dir;
-    if (args && args.dir) {
+    if (explicit) {
         const given = path.resolve(wsReal, String(args.dir));
         dir = proposalsDirOf(given);
     } else {
-        dir = proposalsDirOf(workspaceDir);
+        dir = proposalsDirOf(wsReal);
     }
     const dirReal = realpathOf(dir);
     if (!dirReal) {
-        // Missing directory: let loadProposals raise the precise error, but
-        // still confirm the lexical path stays inside the workspace first.
+        // Missing directory: still confirm the lexical path stays inside the
+        // workspace first.
         if (!isInside(wsReal, path.resolve(dir))) {
             throw new ProposalsError("Proposals dir escapes the workspace: " + dir + " is outside " + workspaceDir);
         }
+        if (tolerateMissingDir && !explicit) {
+            return { workspaceDir: wsReal, list: [], missingDir: true };
+        }
+        // Explicit (or non-tolerating) missing dir: loadProposals raises the
+        // precise error — never silently fall back to the workspace root.
         return { workspaceDir: wsReal, list: loadProposals(dir) };
     }
     if (!isInside(wsReal, dirReal)) {
         throw new ProposalsError("Proposals dir escapes the workspace: " + dir + " resolves outside " + workspaceDir);
     }
-    return { workspaceDir: wsReal, list: loadProposals(dirReal) };
+    const list = loadProposals(dirReal);
+    // Symlinked proposal files must resolve inside the workspace too, not
+    // only the directory (each file's realpath is checked).
+    assertListFilesInside(wsReal, list);
+    return { workspaceDir: wsReal, list };
 }
 
 function errorResult(err) {
@@ -75,8 +99,46 @@ function errorResult(err) {
     return { ok: false, error: message, toolError: true, isError: true, message };
 }
 
+// Build the envelope with a null-prototype object via Object.fromEntries, so
+// a data key named "__proto__" (a calibration Type) stays an ordinary own
+// property instead of mutating the prototype. The envelope `message` is set
+// LAST, so it always carries the stable JSON text the server displays; a data
+// key named "message" (a calibration Type) is preserved nested instead —
+// callers never lose it (see growth_calibration's byType shape).
 function result(value) {
-    return Object.assign({}, value, { message: JSON.stringify(value) });
+    const entries = Object.entries(value || {});
+    const out = Object.fromEntries(entries);
+    Object.setPrototypeOf(out, null);
+    out.message = JSON.stringify(value || {});
+    return out;
+}
+
+// Resolve just the workspace (realpath), rejecting a dir that escapes it.
+// For tools that read profile/STRATEGY files only (growth_profile_stamp),
+// the proposals directory is not needed, so no proposals dir must exist.
+// An explicit `dir` that does not exist throws — never a silent fallback to
+// the workspace root (review item 10).
+function resolveWorkspace(ctx, args) {
+    const workspaceDir = workspaceOf(ctx);
+    const wsReal = realpathOf(workspaceDir);
+    if (!wsReal) {
+        throw new ProposalsError("Workspace does not exist or cannot be read: " + workspaceDir);
+    }
+    if (args && args.dir) {
+        const given = path.resolve(wsReal, String(args.dir));
+        const dirReal = realpathOf(given);
+        if (!dirReal) {
+            if (!isInside(wsReal, path.resolve(given))) {
+                throw new ProposalsError("Dir escapes the workspace: " + given + " is outside " + workspaceDir);
+            }
+            throw new ProposalsError("Dir does not exist: " + given + " is inside " + workspaceDir + " but cannot be read");
+        }
+        if (!isInside(wsReal, dirReal)) {
+            throw new ProposalsError("Dir escapes the workspace: " + given + " resolves outside " + workspaceDir);
+        }
+        return dirReal;
+    }
+    return wsReal;
 }
 
 const GROWTH_TOOLS = [
@@ -111,6 +173,7 @@ const GROWTH_TOOLS = [
         run(ctx, args = {}) {
             try {
                 const { workspaceDir, list } = resolveLoad(ctx, args);
+                assertStampFilesInside(workspaceDir);
                 const value = canExecute(list, args.id,
                     readProfileConfirmedAt(workspaceDir), readStrategyConfirmedAt(workspaceDir));
                 return result(value);
@@ -119,7 +182,75 @@ const GROWTH_TOOLS = [
                 throw err;
             }
         }
+    },
+    {
+        name: "growth_profile_stamp",
+        title: "Check the profile stamp",
+        description: "Read-only profile stamp check for the configured workspace: reads confirmedAt from .palsync/growth-profile.json and the Profile confirmedAt stamp from STRATEGY.md (header lines only) and returns { profileConfirmedAt, strategyConfirmedAt, match, reason }. Stamps always come from the workspace files; callers cannot inject them. A missing workspace is a tool error.",
+        annotations: READ_ONLY,
+        needsCtx: false,
+        inputShape: { dir: z.string().optional() },
+        run(ctx, args = {}) {
+            try {
+                const ws = resolveWorkspace(ctx, args);
+                return result(profileStamp(ws));
+            } catch (err) {
+                if (err && err.code === "PROPOSALS_USAGE") return errorResult(err);
+                throw err;
+            }
+        }
+    },
+    {
+        name: "growth_measure_due",
+        title: "List proposals due for measurement",
+        description: "Read-only due reminder for the configured workspace: returns { due: [ids], warnings, today } for proposals that are due for measurement. A proposal is due when it is PUBLISHED or OWNER_DONE and today >= Published + Measure After (complete non-negative integer token before 'day'; unparseable or missing values fall back to 28 days with a warning, and a missing/malformed Published date also warns), or when its ## Measurement Next Check is on or before today. Optional today (YYYY-MM-DD) overrides the current date. The proposals list is the one resolved from `dir` (never a rescan of the workspace root). A workspace with no proposals directory yet (fresh workspace) returns no due ids plus a warning in warnings; an explicit nonexistent `dir` is a tool error.",
+        annotations: READ_ONLY,
+        needsCtx: false,
+        inputShape: { dir: z.string().optional(), today: z.string().optional() },
+        run(ctx, args = {}) {
+            try {
+                // Use the resolved `dir` list (never a workspace-root rescan).
+                // A default missing proposals dir is a fresh workspace: the
+                // core adds the warning and returns no due ids.
+                const { workspaceDir, list, missingDir } = resolveLoad(ctx, args, { tolerateMissingDir: true });
+                if (missingDir) {
+                    // No list override: the core reloads the (missing) default
+                    // dir and adds the fresh-workspace warning.
+                    return result(dueForMeasurement(workspaceDir, args.today));
+                }
+                return result(dueForMeasurement(workspaceDir, args.today, list));
+            } catch (err) {
+                if (err && err.code === "PROPOSALS_USAGE") return errorResult(err);
+                throw err;
+            }
+        }
+    },
+    {
+        name: "growth_calibration",
+        title: "Forecast calibration by proposal type",
+        description: "Read-only forecast calibration for the configured workspace: returns { byType, warnings } where byType[Type] is { accurate, measured, adjust, source } counted from the Forecast Accurate label on MEASURED proposals (yes = accurate, no = measured, n/a is labelled but not counted). adjust is -1 when measured >= 3 and accurate/measured < 0.5, else 0. The Decision Log fallback applies only when a Type has no Forecast Accurate label at all, using the latest Calibration row inside STRATEGY.md's ## 7. Decision Log section, and source is 'decision-log'; an n/a-only Type reports measured 0, adjust 0, source 'proposals'. The counts come from the proposals list resolved from `dir` (never a workspace-root rescan). A workspace with no proposals directory yet returns no Types plus a warning in warnings; an explicit nonexistent `dir` is a tool error.",
+        annotations: READ_ONLY,
+        needsCtx: false,
+        inputShape: { dir: z.string().optional() },
+        run(ctx, args = {}) {
+            try {
+                // Use the resolved `dir` list (never a workspace-root rescan).
+                // A default missing proposals dir is a fresh workspace: the
+                // core adds the warning and returns no Types. The result is
+                // nested under byType so a Type named `message`/`__proto__`
+                // cannot clobber the envelope.
+                const { workspaceDir, list, missingDir } = resolveLoad(ctx, args, { tolerateMissingDir: true });
+                if (missingDir) {
+                    // No list override: the core adds the fresh-workspace warning.
+                    return result(calibration(workspaceDir));
+                }
+                return result(calibration(workspaceDir, list));
+            } catch (err) {
+                if (err && err.code === "PROPOSALS_USAGE") return errorResult(err);
+                throw err;
+            }
+        }
     }
 ];
 
-module.exports = { GROWTH_TOOLS, resolveLoad, workspaceOf };
+module.exports = { GROWTH_TOOLS, resolveLoad, resolveWorkspace, workspaceOf, result };
