@@ -2,7 +2,7 @@
 
 ```yaml
 id: "56-skill-eval-harness"
-status: "pending"
+status: "passed"
 depends_on:
   - "53-proposals-validate"
 estimated_steps: 8

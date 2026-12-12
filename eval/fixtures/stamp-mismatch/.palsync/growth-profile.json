@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "businessType": "b2b-saas",
+  "salesMotion": "sales-led",
+  "primaryConversion": "book-demo",
+  "market": {
+    "level": "country",
+    "value": "United States"
+  },
+  "dealSize": "unknown",
+  "confirmedAt": "2026-02-01"
+}

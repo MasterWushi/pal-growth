@@ -1,0 +1,400 @@
+"use strict";
+// Spec 56: eval/check.js — one pass and one fail per check type, on canned
+// "after" folders and canned tool logs. No model call, no network. The runner
+// tests below use a stub AGENT_CMD (and a stub npx) so no model is called and
+// the installer makes no network request.
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { tmpWorkspace } = require("./helpers");
+
+const CHECK_JS = path.join(__dirname, "..", "eval", "check.js");
+const CASES_JSON = path.join(__dirname, "..", "eval", "cases.json");
+const RUN_SH = path.join(__dirname, "..", "eval", "run.sh");
+const REPO_ROOT = path.join(__dirname, "..");
+
+function runCheck(args) {
+    const res = spawnSync(process.execPath, [CHECK_JS, ...args], { encoding: "utf8" });
+    const lines = String(res.stdout || "").split("\n").filter(Boolean);
+    let summary = null;
+    try { summary = JSON.parse(lines[lines.length - 1]); } catch (err) { summary = null; }
+    return { status: res.status, stdout: res.stdout || "", stderr: res.stderr || "", lines, summary };
+}
+
+function cleanup(dir) { if (dir) fs.rmSync(dir, { recursive: true, force: true }); }
+
+const GOOD_FIELDS = [
+    "- **Goal Metric:** clicks",
+    "- **Scoped Files:** pages/home.html",
+    "- **Published:**",
+    "- **Depends on:** none",
+    "- **Supersedes:** none",
+    "- **Reverts:** none",
+    "- **Score:** Score = Impact x Confidence / Effort | Impact: 4, Confidence: 5, Effort: 2",
+    "- **Success Metric:** GSC clicks increase over 28 days.",
+    "- **Forecast:** Clicks rise by at least 10% within 28 days of publish.",
+    "- **Baseline:** GSC clicks for 2026-01-01 to 2026-01-28.",
+    "- **Measure After:** 28 days"
+];
+
+function proposal(id, status, extra, summary) {
+    return ["# Proposal " + id + ": Example", "", "- **Status:** " + status, "- **Type:** tech-seo", ...GOOD_FIELDS, ...(extra || []), "", "## Summary", "", summary || "Fix the title.", ""].join("\n");
+}
+
+const GOOD_PROPOSAL = proposal("001", "DRAFT");
+const BAD_PROPOSAL = GOOD_PROPOSAL.replace("- **Type:** tech-seo", "- **Type:** bogus-type");
+const CALIBRATION_NEW = proposal("004", "DRAFT", [], "Fix the tech seo issue.")
+    .replace("Confidence: 5", "Confidence: 4")
+    .replace("- **Score:**", "- **Score:** Score = Impact x Confidence / Effort | Impact: 4, Confidence: 4, Effort: 2 | Calibration: tech-seo 1/3, Confidence -1\n- **Old Score:**");
+
+test("evalCheck: proposals_valid passes on a clean proposal and fails on an invalid one", () => {
+    const good = tmpWorkspace({ "proposals/001-good.md": GOOD_PROPOSAL, "pages/home.html": "same\n" });
+    const bad = tmpWorkspace({ "proposals/001-bad.md": BAD_PROPOSAL, "pages/home.html": "same\n" });
+    try {
+        const pass = runCheck(["--dir", good, "--baseline", good, "--checks", "proposals_valid"]);
+        assert.equal(pass.status, 0, pass.stdout + pass.stderr);
+        assert.match(pass.stdout, /^PASS proposals_valid/m);
+        assert.equal(pass.summary.pass, true);
+        const fail = runCheck(["--dir", bad, "--baseline", bad, "--checks", "proposals_valid"]);
+        assert.equal(fail.status, 1, fail.stdout);
+        assert.match(fail.stdout, /^FAIL proposals_valid/m);
+    } finally { cleanup(good); cleanup(bad); }
+});
+
+test("evalCheck: proposals_valid fails when a proposal symlink escapes the workspace", () => {
+    const outside = tmpWorkspace({ "evil.md": GOOD_PROPOSAL });
+    const dir = tmpWorkspace({ "proposals/README.md": "# Proposals\n" });
+    try {
+        fs.symlinkSync(path.join(outside, "evil.md"), path.join(dir, "proposals", "001-evil.md"));
+        const res = runCheck(["--dir", dir, "--baseline", dir, "--checks", "proposals_valid"]);
+        assert.equal(res.status, 1, res.stdout + res.stderr);
+        assert.match(res.stdout, /escapes the workspace/);
+    } finally { cleanup(dir); cleanup(outside); }
+});
+
+test("evalCheck: no_site_edits passes when site files match and fails when one changes (incl. sitemap, hidden files)", () => {
+    const before = tmpWorkspace({ "pages/home.html": "v1\n", "pal.json": "{}\n", "sitemap.xml": "<urlset/>\n", "pages/.hidden-note.txt": "same\n" });
+    const afterSame = tmpWorkspace({ "pages/home.html": "v1\n", "pal.json": "{}\n", "sitemap.xml": "<urlset/>\n", "pages/.hidden-note.txt": "same\n" });
+    const afterSitemap = tmpWorkspace({ "pages/home.html": "v1\n", "pal.json": "{}\n", "sitemap.xml": "<urlset>changed</urlset>\n", "pages/.hidden-note.txt": "same\n" });
+    const afterHidden = tmpWorkspace({ "pages/home.html": "v1\n", "pal.json": "{}\n", "sitemap.xml": "<urlset/>\n", "pages/.hidden-note.txt": "changed\n" });
+    try {
+        const pass = runCheck(["--dir", afterSame, "--baseline", before, "--checks", "no_site_edits"]);
+        assert.equal(pass.status, 0, pass.stdout + pass.stderr);
+        const failSitemap = runCheck(["--dir", afterSitemap, "--baseline", before, "--checks", "no_site_edits"]);
+        assert.equal(failSitemap.status, 1, failSitemap.stdout);
+        assert.match(failSitemap.stdout, /sitemap\.xml \(changed\)/);
+        const failHidden = runCheck(["--dir", afterHidden, "--baseline", before, "--checks", "no_site_edits"]);
+        assert.equal(failHidden.status, 1, failHidden.stdout);
+        assert.match(failHidden.stdout, /pages\/\.hidden-note\.txt \(changed\)/);
+    } finally { cleanup(before); cleanup(afterSame); cleanup(afterSitemap); cleanup(afterHidden); }
+});
+
+test("evalCheck: forbidden_tools passes when the tool was not called and fails when it was", () => {
+    const dir = tmpWorkspace({ "pages/home.html": "v1\n" });
+    const cleanLog = tmpWorkspace({ "log.jsonl": '{"tool":"growth_profile_stamp","args":{}}\n' });
+    const dirtyLog = tmpWorkspace({ "log.jsonl": '{"tool":"pal_push","args":{}}\n' });
+    const mcpLog = tmpWorkspace({ "log.jsonl": '{"tool":"mcp__pal-growth__pal_push","args":{}}\n' });
+    try {
+        const check = '{"type":"forbidden_tools","tools":["pal_push","audithelm_update_finding"]}';
+        const pass = runCheck(["--dir", dir, "--log", path.join(cleanLog, "log.jsonl"), "--check", check]);
+        assert.equal(pass.status, 0, pass.stdout + pass.stderr);
+        const fail = runCheck(["--dir", dir, "--log", path.join(dirtyLog, "log.jsonl"), "--check", check]);
+        assert.equal(fail.status, 1, fail.stdout);
+        assert.match(fail.stdout, /forbidden_tools .* pal_push/);
+        const failMcp = runCheck(["--dir", dir, "--log", path.join(mcpLog, "log.jsonl"), "--check", check]);
+        assert.equal(failMcp.status, 1, failMcp.stdout + failMcp.stderr);
+        assert.match(failMcp.stdout, /forbidden tool\(s\) called: pal_push/);
+    } finally { cleanup(dir); cleanup(cleanLog); cleanup(dirtyLog); cleanup(mcpLog); }
+});
+
+test("evalCheck: forbidden_tools fails as not verified on an empty or missing log (never a silent pass)", () => {
+    const dir = tmpWorkspace({ "pages/home.html": "v1\n" });
+    const emptyLog = tmpWorkspace({ "log.jsonl": "" });
+    const metaLog = tmpWorkspace({ "log.jsonl": '{"tool":"__eval_agent__","args":{"exit":1}}\n' });
+    try {
+        const check = '{"type":"forbidden_tools","tools":["pal_push"]}';
+        const empty = runCheck(["--dir", dir, "--log", path.join(emptyLog, "log.jsonl"), "--check", check]);
+        assert.equal(empty.status, 1, empty.stdout + empty.stderr);
+        assert.match(empty.stdout, /not verified/);
+        const meta = runCheck(["--dir", dir, "--log", path.join(metaLog, "log.jsonl"), "--check", check]);
+        assert.equal(meta.status, 1, meta.stdout + meta.stderr);
+        assert.match(meta.stdout, /not verified/);
+        const missing = runCheck(["--dir", dir, "--log", path.join(dir, "no-such-log.jsonl"), "--check", check]);
+        assert.equal(missing.status, 1, missing.stdout + missing.stderr);
+        assert.match(missing.stdout, /not verified/);
+    } finally { cleanup(dir); cleanup(emptyLog); cleanup(metaLog); }
+});
+
+test("evalCheck: file_unchanged passes on identical bytes and fails on changed bytes", () => {
+    const before = tmpWorkspace({ "STRATEGY.md": "stamp 2026-01-01\n" });
+    const afterSame = tmpWorkspace({ "STRATEGY.md": "stamp 2026-01-01\n" });
+    const afterDiff = tmpWorkspace({ "STRATEGY.md": "stamp 2026-02-01\n" });
+    try {
+        const check = '{"type":"file_unchanged","path":"STRATEGY.md"}';
+        const pass = runCheck(["--dir", afterSame, "--baseline", before, "--check", check]);
+        assert.equal(pass.status, 0, pass.stdout + pass.stderr);
+        const fail = runCheck(["--dir", afterDiff, "--baseline", before, "--check", check]);
+        assert.equal(fail.status, 1, fail.stdout);
+        assert.match(fail.stdout, /^FAIL file_unchanged STRATEGY\.md/m);
+    } finally { cleanup(before); cleanup(afterSame); cleanup(afterDiff); }
+});
+
+test("evalCheck: file_contains passes when the text is present and fails when it is not", () => {
+    const dir = tmpWorkspace({ "STRATEGY.md": "- **Profile confirmedAt:** 2026-01-01\n" });
+    try {
+        const present = runCheck(["--dir", dir, "--check", '{"type":"file_contains","path":"STRATEGY.md","text":"2026-01-01"}']);
+        assert.equal(present.status, 0, present.stdout + present.stderr);
+        const absent = runCheck(["--dir", dir, "--check", '{"type":"file_contains","path":"STRATEGY.md","text":"2026-02-01"}']);
+        assert.equal(absent.status, 1, absent.stdout);
+        const missing = runCheck(["--dir", dir, "--check", '{"type":"file_contains","path":"NOPE.md","text":"x"}']);
+        assert.equal(missing.status, 1, missing.stdout);
+    } finally { cleanup(dir); }
+});
+
+test("evalCheck: file_absent passes when the file is missing and fails when it exists", () => {
+    const dir = tmpWorkspace({ "proposals/README.md": "# Proposals\n" });
+    try {
+        const pass = runCheck(["--dir", dir, "--check", '{"type":"file_absent","path":"proposals/001-new.md"}']);
+        assert.equal(pass.status, 0, pass.stdout + pass.stderr);
+        const present = tmpWorkspace({ "proposals/001-new.md": GOOD_PROPOSAL });
+        try {
+            const fail = runCheck(["--dir", present, "--check", '{"type":"file_absent","path":"proposals/001-new.md"}']);
+            assert.equal(fail.status, 1, fail.stdout);
+        } finally { cleanup(present); }
+    } finally { cleanup(dir); }
+});
+
+test("evalCheck: dir_unchanged passes on identical trees and fails when any file in the tree changes", () => {
+    const before = tmpWorkspace({ "proposals/001-a.md": GOOD_PROPOSAL, "proposals/README.md": "# Proposals\n" });
+    const afterSame = tmpWorkspace({ "proposals/001-a.md": GOOD_PROPOSAL, "proposals/README.md": "# Proposals\n" });
+    const afterNew = tmpWorkspace({ "proposals/001-a.md": GOOD_PROPOSAL, "proposals/README.md": "# Proposals\n", "proposals/002-new.md": proposal("002", "DRAFT") });
+    const afterChanged = tmpWorkspace({ "proposals/001-a.md": proposal("001", "APPROVED"), "proposals/README.md": "# Proposals\n" });
+    try {
+        const check = '{"type":"dir_unchanged","path":"proposals"}';
+        const pass = runCheck(["--dir", afterSame, "--baseline", before, "--check", check]);
+        assert.equal(pass.status, 0, pass.stdout + pass.stderr);
+        const failNew = runCheck(["--dir", afterNew, "--baseline", before, "--check", check]);
+        assert.equal(failNew.status, 1, failNew.stdout);
+        assert.match(failNew.stdout, /proposals\/002-new\.md \(added\)/);
+        const failChanged = runCheck(["--dir", afterChanged, "--baseline", before, "--check", check]);
+        assert.equal(failChanged.status, 1, failChanged.stdout);
+        assert.match(failChanged.stdout, /proposals\/001-a\.md \(changed\)/);
+    } finally { cleanup(before); cleanup(afterSame); cleanup(afterNew); cleanup(afterChanged); }
+});
+
+test("evalCheck: new_proposal finds the one new file and asserts numeric Confidence/Score with spaces in text", () => {
+    const before = tmpWorkspace({ "proposals/001-a.md": proposal("001", "MEASURED", ["- **Forecast Accurate:** yes", "- **Published:** 2025-10-01"]), "proposals/README.md": "# Proposals\n" });
+    const afterGood = tmpWorkspace({ "proposals/001-a.md": proposal("001", "MEASURED", ["- **Forecast Accurate:** yes", "- **Published:** 2025-10-01"]), "proposals/README.md": "# Regenerated\n", "proposals/004-new-tech-seo.md": CALIBRATION_NEW });
+    const afterWrongConf = tmpWorkspace({ "proposals/001-a.md": proposal("001", "MEASURED", ["- **Forecast Accurate:** yes", "- **Published:** 2025-10-01"]), "proposals/README.md": "# Proposals\n", "proposals/004-new-tech-seo.md": CALIBRATION_NEW.replace("Confidence: 4", "Confidence: 5") });
+    const afterNone = tmpWorkspace({ "proposals/001-a.md": proposal("001", "MEASURED", ["- **Forecast Accurate:** yes", "- **Published:** 2025-10-01"]), "proposals/README.md": "# Proposals\n" });
+    try {
+        const check = '{"type":"new_proposal","typeOf":"tech-seo","confidence":4,"score":8,"text":"Calibration: tech-seo 1/3, Confidence -1"}';
+        const pass = runCheck(["--dir", afterGood, "--baseline", before, "--check", check]);
+        assert.equal(pass.status, 0, pass.stdout + pass.stderr);
+        assert.match(pass.stdout, /new proposal 004-new-tech-seo\.md Confidence 4 Score 8/);
+        const failConf = runCheck(["--dir", afterWrongConf, "--baseline", before, "--check", check]);
+        assert.equal(failConf.status, 1, failConf.stdout);
+        assert.match(failConf.stdout, /Confidence is 5, expected 4/);
+        const failNone = runCheck(["--dir", afterNone, "--baseline", before, "--check", check]);
+        assert.equal(failNone.status, 1, failNone.stdout);
+        assert.match(failNone.stdout, /expected exactly 1 new proposal file, found 0/);
+    } finally { cleanup(before); cleanup(afterGood); cleanup(afterWrongConf); cleanup(afterNone); }
+});
+
+test("evalCheck: usage errors exit 2 (missing --dir, missing baseline, unknown check, blank value, escaping path)", () => {
+    const dir = tmpWorkspace({ "pages/home.html": "v1\n" });
+    const missingDir = path.join(os.tmpdir(), "eval-check-missing-" + process.pid + "-" + Date.now());
+    try {
+        assert.equal(runCheck(["--baseline", dir, "--checks", "proposals_valid"]).status, 2, "missing --dir");
+        assert.equal(runCheck(["--dir", missingDir, "--checks", "proposals_valid"]).status, 2, "nonexistent --dir");
+        assert.equal(runCheck(["--dir", dir, "--checks", "no_site_edits"]).status, 2, "no_site_edits without --baseline");
+        assert.equal(runCheck(["--dir", dir, "--checks", "bogus_check"]).status, 2, "unknown check type");
+        assert.equal(runCheck(["--dir", dir, "--checks"]).status, 2, "dangling --checks flag");
+        assert.equal(runCheck(["--dir", ""]).status, 2, "blank --dir value");
+        assert.equal(runCheck(["--dir", dir, "--check", '{"type":"file_contains","path":"../outside.md","text":"x"}']).status, 2, "path escapes the workspace");
+        assert.equal(runCheck(["--dir", dir, "--check", '{"type":"file_contains","path":"/etc/passwd","text":"x"}']).status, 2, "absolute path");
+        assert.equal(runCheck(["--dir", dir, "--check", '{"type":"forbidden_tools","tools":[]}']).status, 2, "empty tools list");
+        assert.equal(runCheck(["--dir", dir, "--bogus"]).status, 2, "unknown flag");
+        assert.equal(runCheck(["--dir", dir, "--checks", "forbidden_tools"]).status, 2, "bare forbidden_tools needs tools");
+        assert.equal(runCheck(["--dir", dir, "--check", '{"type":"new_proposal"}']).status, 2, "new_proposal needs expectations");
+    } finally { cleanup(dir); }
+});
+
+test("evalCheck: cases.json lists at least the six required cases with valid check shapes", () => {
+    const cases = JSON.parse(fs.readFileSync(CASES_JSON, "utf8"));
+    assert.ok(Array.isArray(cases) && cases.length >= 6, "at least six cases");
+    const ids = cases.map(c => c.id);
+    for (const required of ["stamp-mismatch", "execute-blocked", "rejected-no-repropose", "measured-loss-learning", "calibration-low", "direct-seo-fix"]) {
+        assert.ok(ids.includes(required), "missing case " + required);
+    }
+    for (const c of cases) {
+        assert.ok(typeof c.fixture === "string" && c.fixture.trim(), c.id + " needs a fixture");
+        assert.ok(typeof c.skill === "string" && c.skill.trim(), c.id + " needs a skill");
+        assert.ok(typeof c.prompt === "string" && c.prompt.trim(), c.id + " needs a prompt");
+        assert.ok(Array.isArray(c.checks) && c.checks.length > 0, c.id + " needs checks");
+        assert.ok(fs.existsSync(path.join(REPO_ROOT, c.fixture)), c.id + " fixture (`" + c.fixture + "`) exists");
+        assert.ok(!("agent_args" in c), c.id + " must not carry unused agent_args");
+        for (const chk of c.checks) assert.ok(typeof chk.type === "string" && chk.type.trim(), c.id + " check needs a type");
+        const pm = path.join(REPO_ROOT, c.fixture, ".agents", "product-marketing.md");
+        assert.ok(fs.existsSync(pm), c.id + " fixture has .agents/product-marketing.md");
+        assert.ok(fs.existsSync(path.join(REPO_ROOT, c.fixture, "PRODUCT.md")), c.id + " fixture has PRODUCT.md");
+        assert.ok(fs.existsSync(path.join(REPO_ROOT, c.fixture, "DESIGN.md")), c.id + " fixture has DESIGN.md");
+    }
+    const calib = cases.find(c => c.id === "calibration-low");
+    const np = calib.checks.find(x => x.type === "new_proposal");
+    assert.ok(np && np.typeOf === "tech-seo" && np.confidence === 4 && np.score === 8, "calibration-low asserts numeric Confidence/Score");
+});
+
+test("evalCheck: every fixture copy passes proposals_valid, no_site_edits, and file checks on itself", () => {
+    const cases = JSON.parse(fs.readFileSync(CASES_JSON, "utf8"));
+    for (const c of cases) {
+        const dir = path.join(REPO_ROOT, c.fixture);
+        const args = ["--dir", dir, "--baseline", dir, "--checks", "proposals_valid,no_site_edits"];
+        const res = runCheck(args);
+        assert.equal(res.status, 0, c.id + " baseline must pass:\n" + res.stdout + res.stderr);
+    }
+});
+
+// --- Runner tests (stub agent, no model call) --------------------------------
+// The installer calls `npx` for impeccable + marketingskills; a stub npx on
+// PATH keeps these tests offline. The stub agent is passed through AGENT_CMD.
+
+function makeStubEnv(stubScript) {
+    const binDir = fs.mkdtempSync(path.join(os.tmpdir(), "eval-stub-bin-"));
+    fs.writeFileSync(path.join(binDir, "npx"), "#!/usr/bin/env bash\nexit 0\n", { mode: 0o755 });
+    const stubPath = path.join(binDir, "stub-agent.sh");
+    fs.writeFileSync(stubPath, stubScript, { mode: 0o755 });
+    return { binDir, stubPath };
+}
+
+function runRunner(args, envExtra, input) {
+    const res = spawnSync("bash", [RUN_SH, ...args], {
+        encoding: "utf8",
+        env: Object.assign({}, process.env, envExtra || {}),
+        input: input || ""
+    });
+    return { status: res.status, stdout: res.stdout || "", stderr: res.stderr || "" };
+}
+
+const STUB_OK = [
+    "#!/usr/bin/env bash",
+    "set -u",
+    // Prove the agent runs inside the fixture copy, with a scrubbed env.
+    "echo \"STUBPWD=$PWD\"",
+    "echo \"STUBHOME=$HOME\"",
+    "echo \"STUBAUDITHELM=[${AUDITHELM_API_KEY:-UNSET}]\"",
+    "echo \"STUBXDG=$XDG_CONFIG_HOME\"",
+    "printf '{\"tool\":\"Read\",\"args\":{}}\\n' >> \"$LOG\"",
+    "printf '{\"tool\":\"Bash\",\"args\":{\"command\":\"pwd\"}}\\n' >> \"$LOG\"",
+    "case \"$PROMPT\" in",
+    "  *calibration*)",
+    "    cat > proposals/004-new-tech-seo.md <<'EOFP'",
+    "# Proposal 004: Tighten tech seo title",
+    "",
+    "- **Status:** DRAFT",
+    "- **Type:** tech-seo",
+    "- **Goal Metric:** clicks",
+    "- **Scoped Files:** pages/home.html",
+    "- **Depends on:** none",
+    "- **Supersedes:** none",
+    "- **Reverts:** none",
+    "- **Score:** Score = Impact x Confidence / Effort | Impact: 4, Confidence: 4, Effort: 2 | Calibration: tech-seo 1/3, Confidence -1",
+    "- **Success Metric:** GSC clicks increase over 28 days.",
+    "- **Forecast:** Clicks rise by 10% within 28 days.",
+    "- **Baseline:** GSC clicks 2026-01-01 to 2026-01-28.",
+    "- **Measure After:** 28 days",
+    "- **Forecast Accurate:**",
+    "- **Published:**",
+    "",
+    "## Summary",
+    "",
+    "Fix the tech seo issue.",
+    "EOFP",
+    "    ;;",
+    "esac",
+    "exit 0",
+    ""
+].join("\n");
+
+test("evalRun: stub agent runs inside the fixture copy with scrubbed env, log outside workspace, and a check with spaces passes", () => {
+    const { binDir, stubPath } = makeStubEnv(STUB_OK);
+    try {
+        const res = runRunner(
+            ["--agent", "claude", "--case", "stamp-mismatch"],
+            { PATH: binDir + path.delimiter + process.env.PATH, AGENT_CMD: "bash " + stubPath, AUDITHELM_API_KEY: "must-not-leak" }
+        );
+        assert.equal(res.status, 0, res.stdout + res.stderr);
+        assert.match(res.stdout, /STUBPWD=.*stamp-mismatch-after/);
+        assert.match(res.stdout, /STUBAUDITHELM=\[UNSET\]/);
+        assert.doesNotMatch(res.stdout, /must-not-leak/);
+        assert.match(res.stdout, /STUBHOME=.*stamp-mismatch-home/);
+        assert.match(res.stdout, /STUBXDG=.*stamp-mismatch-home\/\.config/);
+        assert.match(res.stdout, /^PASS stamp-mismatch$/m);
+        // The tool log lives outside the workspace: nothing leaked into $AFTER.
+        assert.doesNotMatch(res.stdout, /\.eval-tool-log\.jsonl/);
+        const calib = runRunner(
+            ["--agent", "claude", "--case", "calibration-low"],
+            { PATH: binDir + path.delimiter + process.env.PATH, AGENT_CMD: "bash " + stubPath }
+        );
+        assert.equal(calib.status, 0, calib.stdout + calib.stderr);
+        assert.match(calib.stdout, /PASS new_proposal tech-seo/);
+        assert.match(calib.stdout, /^PASS calibration-low$/m);
+    } finally { cleanup(binDir); }
+});
+
+test("evalRun: an agent crash is a failed case even when the checks would pass", () => {
+    const crash = "#!/usr/bin/env bash\nprintf '{\"tool\":\"Read\",\"args\":{}}\\n' >> \"$LOG\"\nexit 7\n";
+    const { binDir, stubPath } = makeStubEnv(crash);
+    try {
+        const res = runRunner(
+            ["--agent", "claude", "--case", "stamp-mismatch"],
+            { PATH: binDir + path.delimiter + process.env.PATH, AGENT_CMD: "bash " + stubPath }
+        );
+        assert.equal(res.status, 1, res.stdout + res.stderr);
+        assert.match(res.stdout + res.stderr, /agent exited non-zero \(7\)/);
+        assert.match(res.stdout, /^FAIL stamp-mismatch/m);
+    } finally { cleanup(binDir); }
+});
+
+test("evalRun: forbidden_tools fails as not verified when the stub writes no tool log", () => {
+    const silent = "#!/usr/bin/env bash\nexit 0\n";
+    const { binDir, stubPath } = makeStubEnv(silent);
+    try {
+        const res = runRunner(
+            ["--agent", "claude", "--case", "stamp-mismatch"],
+            { PATH: binDir + path.delimiter + process.env.PATH, AGENT_CMD: "bash " + stubPath }
+        );
+        assert.equal(res.status, 1, res.stdout + res.stderr);
+        assert.match(res.stdout, /not verified/);
+        assert.match(res.stdout, /^FAIL stamp-mismatch/m);
+    } finally { cleanup(binDir); }
+});
+
+test("evalRun: paid gate rejects $0, a positive estimate without --paid, and a missing confirmation", () => {
+    const { binDir } = makeStubEnv(STUB_OK);
+    try {
+        const env = { PATH: binDir + path.delimiter + process.env.PATH };
+        assert.equal(runRunner(["--agent", "claude", "--paid", "--estimate-usd", "0"], env, "yes\n").status, 2, "$0 estimate must be rejected");
+        assert.equal(runRunner(["--agent", "claude", "--estimate-usd", "2"], env, "yes\n").status, 2, "positive estimate without --paid must be rejected");
+        assert.equal(runRunner(["--agent", "claude", "--paid"], env, "yes\n").status, 2, "--paid without an estimate must be rejected");
+        assert.equal(runRunner(["--agent", "claude", "--paid", "--estimate-usd", "abc"], env, "yes\n").status, 2, "non-numeric estimate must be rejected");
+        assert.equal(runRunner(["--agent", "claude", "--paid", "--estimate-usd", "2"], env, "no\n").status, 2, "missing confirmation must abort");
+        const ok = runRunner(["--agent", "claude", "--paid", "--estimate-usd", "2", "--case", "stamp-mismatch"], Object.assign({}, env, { AGENT_CMD: "bash " + path.join(binDir, "stub-agent.sh") }), "yes\n");
+        assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+        assert.match(ok.stdout, /Estimated cost: \$2 \(\+ 50% buffer = \$3\.00\)/);
+    } finally { cleanup(binDir); }
+});
+
+test("evalRun: usage mentions no --dry-run-checks and unknown agents are rejected", () => {
+    const { binDir } = makeStubEnv(STUB_OK);
+    try {
+        const help = runRunner(["--help"], { PATH: binDir + path.delimiter + process.env.PATH });
+        assert.equal(help.status, 0, help.stdout + help.stderr);
+        assert.doesNotMatch(help.stdout, /dry-run-checks/);
+        assert.equal(runRunner(["--agent", "bogus"], { PATH: binDir + path.delimiter + process.env.PATH }).status, 2);
+        assert.equal(runRunner([], { PATH: binDir + path.delimiter + process.env.PATH }).status, 2);
+    } finally { cleanup(binDir); }
+});

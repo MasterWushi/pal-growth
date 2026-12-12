@@ -372,3 +372,7 @@ Never store companion files under `.palsync/cache/` (`palsync` ignores and may d
 | `.palsync/growth-reports/` | Monthly client scorecards (`YYYY-MM.md`) from `growth-report`, in playbook 6.6 order. Each number names its source and period; a missing source prints `no data: <reason>`. QA sign-off stays empty for the owner. | Commit |
 | `.palsync/growth-worksheets/` | Filled playbook sheets (`<sheet-slug>.md`), one per sheet that a skill filled. Never passwords or keys. | **Commit** |
 | `.agents/competitors/landscape-YYYY-MM-DD.md` | Cross-competitor landscape report (per-competitor dossiers stay at `.agents/competitors/<slug>.md`). | **Commit** |
+
+### Offline skill evals (development only)
+
+`eval/` is for development only and is not shipped (it is not in `package.json -> files`). It holds sample workspaces (`eval/fixtures/<case>/`, canned data only), the case list (`eval/cases.json`), the deterministic checker (`eval/check.js`: `proposals_valid`, `no_site_edits`, `forbidden_tools`, `file_unchanged`, `file_contains`, `file_absent`, `dir_unchanged`, `new_proposal`), and the opt-in runner (`eval/run.sh --agent claude|codex|pi`, which runs the agent in a scrubbed environment with the tool log outside the workspace). It compares skill versions or models on rule failures before release; it never measures real search results and never calls a paid AuditHelm action. See `eval/README.md`.

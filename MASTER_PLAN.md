@@ -119,8 +119,16 @@ pal-growth/
 │   ├── PLAYBOOKS.md
 │   ├── CHECKLIST.template.md
 │   └── WORKSHEETS.template.md
-└── test/                           # node --test suites
+├── test/                           # node --test suites
+└── eval/                           # development only (not shipped): offline skill eval harness (spec 56)
+    ├── README.md                   # how to add a case, run it, and the cost rule
+    ├── cases.json                  # fixture, skill, prompt, and checks per case
+    ├── check.js                    # deterministic checker (proposals_valid, no_site_edits, forbidden_tools, file_unchanged, file_contains, file_absent, dir_unchanged, new_proposal)
+    ├── run.sh                      # opt-in runner (--agent claude|codex|pi); never in npm test
+    └── fixtures/                   # sample workspaces (stamp-mismatch, execute-blocked, rejected-no-repropose, measured-loss-learning, calibration-low, direct-seo-fix)
 ```
+
+`eval/` is for development only and is not in `package.json -> files`, so it does not ship. The harness compares skill versions or models on rule failures (a missed hard stop, a bad proposal file, a forbidden tool call) with the deterministic `eval/check.js`; it never measures real search results and never calls a paid AuditHelm action (`refresh: true` is forbidden; fixtures hold canned data).
 
 ---
 
