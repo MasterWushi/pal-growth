@@ -1,8 +1,12 @@
 "use strict";
-// Read-only growth proposal tools (spec 53, review fixes; spec 54 state tools).
-// Same deterministic rules as `pal-growth proposals validate|can-execute|stamp|
-// due|calibration`; the skill entry gates call these instead of re-reading
-// proposal files by eye. New tool family: no audithelm_* or pal_seo_* changes.
+// Read-only growth proposal tools (spec 53, review fixes; spec 54 state tools;
+// spec 55 measure band). Same deterministic rules as `pal-growth proposals
+// validate|can-execute|stamp|due|calibration|band`; the skill entry gates call
+// these instead of re-reading proposal files by eye. New tool family: no
+// audithelm_* or pal_seo_* changes. growth_measure_band reads site-wide daily
+// rows through the existing AuditHelm client (no new credentials); when the
+// client is injected on the context it is used as-is, otherwise a client is
+// built from the workspace config, and AuditHelm failures become toolErrors.
 //
 // Workspace binding: all tools are bound to the configured workspace
 // (ctx.workspaceDir, which the server sets from PAL_GROWTH_WORKSPACE /
@@ -31,6 +35,22 @@ const {
     profileStamp, dueForMeasurement, calibration,
     assertListFilesInside, assertStampFilesInside, isMissingProposalsDir
 } = require("../core/growthState");
+const { createClient, audithelmConfig, resolveClientId } = require("../core/audithelm");
+const { measureBand, siteDailyForBand, isValidDate } = require("../core/measureBand");
+
+function audithelmClientFor(ctx, workspaceDir) {
+    return (ctx && ctx.audithelmClient) ||
+        createClient({ config: audithelmConfig(process.env, { workspaceDir }) });
+}
+
+function bandErrorResult(err) {
+    const out = { ok: false, error: (err && err.code) || "error", toolError: true, isError: true, message: err && err.message ? err.message : String(err) };
+    const wrapped = result(out);
+    // Keep the machine-readable `error` code visible to the caller as well as
+    // the JSON `message` the server displays.
+    wrapped.error = out.error;
+    return wrapped;
+}
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
@@ -247,6 +267,59 @@ const GROWTH_TOOLS = [
                 return result(calibration(workspaceDir, list));
             } catch (err) {
                 if (err && err.code === "PROPOSALS_USAGE") return errorResult(err);
+                throw err;
+            }
+        }
+    },
+    {
+        name: "growth_measure_band",
+        title: "Calculate the measurement noise band",
+        description: "Read-only calculated noise band for a growth-measure verdict (spec 55): scales `after` to `beforeDays`, reads site-wide daily clicks for the 12 weeks before `published` (audithelm_gsc_daily through the existing AuditHelm client; clientId defaults to the client linked to this workspace), and returns { verdict, band, change, cv, weeks, defaults, note }. The band is max(k * cv * before, 2 * sqrt(before)) with defaults k=2, 12 weeks, minWeeks=4, and minVolume 30 clicks (pass minVolume: 3 for owner-reported conversions/leads; k, weeks, minWeeks, and minVolume may be overridden with a reason). `note` always states the band comes from site-wide daily data plus a count floor, not page daily data. AuditHelm failures return a toolError, never a guessed verdict.",
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+        needsCtx: false,
+        inputShape: {
+            before: z.number().nonnegative(),
+            after: z.number().nonnegative(),
+            beforeDays: z.number().int().positive(),
+            afterDays: z.number().int().positive(),
+            forecastDirection: z.enum(["up", "down", "unknown"]),
+            published: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+            clientId: z.number().int().positive().optional(),
+            k: z.number().positive().optional(),
+            weeks: z.number().int().positive().optional(),
+            minWeeks: z.number().int().positive().optional(),
+            minVolume: z.number().nonnegative().optional(),
+            dir: z.string().optional()
+        },
+        async run(ctx, args = {}) {
+            try {
+                const ws = resolveWorkspace(ctx, args);
+                if (!isValidDate(args.published)) {
+                    return bandErrorResult(new Error("published must be a valid YYYY-MM-DD date, got: " + args.published));
+                }
+                const client = audithelmClientFor(ctx, ws);
+                const clientId = resolveClientId(args.clientId, ws);
+                const options = {};
+                if (args.k != null) options.k = args.k;
+                if (args.weeks != null) options.weeks = args.weeks;
+                if (args.minWeeks != null) options.minWeeks = args.minWeeks;
+                if (args.minVolume != null) options.minVolume = args.minVolume;
+                const { rows: siteDaily } = await siteDailyForBand(client, clientId, args.published, options);
+                const value = measureBand({
+                    before: args.before,
+                    after: args.after,
+                    beforeDays: args.beforeDays,
+                    afterDays: args.afterDays,
+                    forecastDirection: args.forecastDirection,
+                    published: args.published,
+                    siteDaily,
+                    options
+                });
+                return result(Object.assign({}, value, { published: args.published, clientId }));
+            } catch (err) {
+                if (err && err.code === "PROPOSALS_USAGE") return errorResult(err);
+                if (err && err.name === "AuditHelmError") return bandErrorResult(err);
+                if (err instanceof TypeError) return bandErrorResult(err);
                 throw err;
             }
         }

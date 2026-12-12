@@ -100,6 +100,9 @@ Plain-Language Rules:
 
 - **Production Check:** `match | mismatch (<fields>) | not checked (<exact error>)`
 - **AuditHelm finding:** `resolved | still active (<status>)` (context only; never the verdict metric unless the `Success Metric` says so)
+- **Band:** `<growth_measure_band result: max(k × cv × before, 2 × sqrt(before)); skip only for Goal Metric: none or a no-data metric with no band call>`
+- **Change:** `<scaled after − before from the band call (after scaled to beforeDays); skip with Band:>`
+- **Note:** `<band note verbatim (site-wide daily clicks, not page daily data); skip with Band:>`
 
 ---
 

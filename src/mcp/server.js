@@ -23,7 +23,7 @@ const { stableStringify } = require("palsync/src/core/stableStringify");
 const { serializeToolDefinitions } = require("palsync/src/mcp/toolSchema");
 const pkg = require("../../package.json");
 
-const SERVER_INSTRUCTIONS = "pal-growth runtime tools act on the LAST PUSHED server version. Push local changes with pal_push before SEO audits. pal_seo_check is offline and needs only local files. growth_proposals_validate and growth_can_execute are read-only checks over proposals/*.md in the workspace (no push, no network). growth_profile_stamp is a read-only profile-stamp check (.palsync/growth-profile.json vs STRATEGY.md). growth_measure_due is a read-only list of proposals due for measurement. growth_calibration is a read-only forecast-calibration count per proposal Type.";
+const SERVER_INSTRUCTIONS = "pal-growth runtime tools act on the LAST PUSHED server version. Push local changes with pal_push before SEO audits. pal_seo_check is offline and needs only local files. growth_proposals_validate and growth_can_execute are read-only checks over proposals/*.md in the workspace (no push, no network). growth_profile_stamp is a read-only profile-stamp check (.palsync/growth-profile.json vs STRATEGY.md). growth_measure_due is a read-only list of proposals due for measurement. growth_calibration is a read-only forecast-calibration count per proposal Type. growth_measure_band is a read-only calculated noise band for growth-measure verdicts (site-wide daily clicks for the weeks before Published plus a count floor; not page daily data).";
 
 function byToolName(a, b) {
     // Code-point order, NOT localeCompare — locale/ICU dependent.

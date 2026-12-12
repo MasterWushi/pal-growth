@@ -2,7 +2,7 @@
 
 ```yaml
 id: "55-measure-noise-band"
-status: "pending"
+status: "passed"
 depends_on:
   - "54-growth-state-tools"
 estimated_steps: 6

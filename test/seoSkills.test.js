@@ -272,3 +272,33 @@ test("growth skills call the deterministic stamp, due, and calibration tools (sp
     const execute = skillText("growth-execute");
     assert.ok(execute.includes("growth_profile_stamp"), "growth-execute names the stamp check inside growth_can_execute");
 });
+
+test("growth-measure verdict comes from the calculated noise band (spec 55)", () => {
+    const measure = skillText("growth-measure");
+    assert.ok(measure.includes("growth_measure_band"), "growth-measure calls growth_measure_band for the metric verdict");
+    assert.ok(measure.includes("pal-growth proposals band"), "growth-measure names the band CLI fallback");
+    assert.ok(measure.includes("The tool's `verdict` is the metric verdict"), "growth-measure takes the band verdict as the metric verdict");
+    assert.ok(measure.includes("may change the tool verdict only to `inconclusive`"), "growth-measure may downgrade only to inconclusive, for a named confounder");
+    assert.ok(measure.includes("cannot change `neutral` to `win` or `loss`"), "growth-measure cannot upgrade a neutral band verdict");
+    assert.ok(measure.includes("`k = 2`, 12 weeks, the `2 × sqrt` count floor, and `minVolume` (default 30 clicks, 3 leads) are defaults"), "growth-measure states the band defaults");
+    assert.ok(measure.includes("Write `band`, `change`, and `note`"), "growth-measure writes band, change, and note into ## Measurement");
+    assert.ok(measure.includes("`Band:`"), "## Measurement fill list includes the Band line");
+    assert.ok(measure.includes("`Change:`"), "## Measurement fill list includes the Change line");
+    assert.ok(measure.includes("`Note:`"), "## Measurement fill list includes the Note line");
+    assert.doesNotMatch(measure, /beyond normal week-to-week variation/, "growth-measure no longer estimates variation by eye");
+    // Review fixes: literal conversion flag, legacy Success Metric path,
+    // AuditHelm tool-error data-gap path, validated overrides named.
+    assert.ok(measure.includes("--min-volume 3"), "conversions call uses the literal --min-volume 3 flag");
+    assert.ok(measure.includes("Legacy proposals (only `Success Metric`, no `Goal Metric`)"), "legacy proposals keep an explicit verdict path");
+    assert.ok(measure.includes("record a data gap"), "an AuditHelm tool error records a data gap");
+    assert.ok(measure.includes("omit the `Band:`/`Change:`/`Note:` lines"), "a tool error omits the band lines");
+    assert.ok(measure.includes("`k`, `weeks`, `minWeeks`, `minVolume`"), "growth-measure names the validated band overrides");
+});
+
+test("PROPOSAL.template.md ## Measurement carries the band lines (spec 55 review)", () => {
+    const text = read(path.join(__dirname, "..", "templates", "PROPOSAL.template.md"));
+    assert.ok(text.includes("- **Band:**"), "template ## Measurement has a Band line");
+    assert.ok(text.includes("- **Change:**"), "template ## Measurement has a Change line");
+    assert.ok(text.includes("- **Note:**"), "template ## Measurement has a Note line");
+    assert.ok(text.includes("skip only for Goal Metric: none"), "band lines state the Goal Metric: none exception");
+});

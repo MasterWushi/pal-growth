@@ -252,7 +252,7 @@ test("growthState: CLI stamp/due/calibration subcommands, exit codes, and arity"
         // Review item 8: top-level and proposals help name every subcommand.
         r = spawnSync(process.execPath, [BIN, "--help"], { encoding: "utf8" });
         assert.equal(r.status, 0, r.stderr);
-        assert.match(r.stdout, /<validate\|can-execute\|stamp\|due\|calibration>/);
+        assert.match(r.stdout, /<validate\|can-execute\|stamp\|due\|calibration\|band>/);
         r = run(["--help"]);
         assert.equal(r.status, 0, r.stderr);
         assert.match(r.stdout, /pal-growth proposals stamp/);
