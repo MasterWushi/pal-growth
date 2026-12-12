@@ -58,6 +58,14 @@ function extractIds(value) {
 // Header fields inside HTML comments and fenced code blocks are examples, not
 // real fields. Blank them out (keeping line count and offsets for sections)
 // before header parsing so a commented-out `- **Status:**` never wins.
+// Indent width in columns, with CommonMark tab stops of 4 (a tab moves to the
+// next multiple of 4, so "  \t" is 4 columns, not 6).
+function indentWidth(ws) {
+    let col = 0;
+    for (const ch of ws) col += ch === "\t" ? 4 - (col % 4) : 1;
+    return col;
+}
+
 function maskIgnored(lines) {
     const out = [];
     let inComment = false;
@@ -65,42 +73,49 @@ function maskIgnored(lines) {
     let fenceChar = "";
     let fenceLen = 0;
     let fenceIndent = 0;
-    // Indent width in columns, with CommonMark tab stops of 4 (a tab moves to
-    // the next multiple of 4, so "  \t" is 4 columns, not 6).
-    const indentWidth = (ws) => {
-        let col = 0;
-        for (const ch of ws) col += ch === "\t" ? 4 - (col % 4) : 1;
-        return col;
-    };
+    // Set when a fence layout depends on the list-item container column, which
+    // this masker does not track. Callers treat the whole file as unreadable
+    // (fail closed) instead of guessing which lines are fenced.
+    let ambiguous = false;
     for (const rawLine of lines) {
         let line = String(rawLine);
-        const fence = /^\s*(```|~~~)/.exec(line);
-        if (!inComment && !inFence && fence) {
+        const opener = !inComment && !inFence ? /^([ \t]*)(`{3,}|~{3,})(.*)$/.exec(line) : null;
+        // CommonMark: a backtick fence's info string may not contain a backtick
+        // (```a`b is inline code text, not a fence).
+        if (opener && !(opener[2][0] === "`" && opener[3].includes("`"))) {
             // Opening fence: ```, ~~~, or with a language tag after it. Track the
             // delimiter character and run length: only a run of the same character
             // with length >= the opener closes the fence (CommonMark rules), so a
             // ```` fence stays one fence across ``` lines and a ~~~ fence is never
             // closed by ``` lines.
-            const run = /^(\s*)(`{3,}|~{3,})/.exec(line);
             inFence = true;
-            fenceChar = run[2][0];
-            fenceLen = run[2].length;
-            fenceIndent = indentWidth(run[1]);
+            fenceChar = opener[2][0];
+            fenceLen = opener[2].length;
+            fenceIndent = indentWidth(opener[1]);
             out.push("");
             continue;
         }
         if (inFence) {
+            // Allowed layouts only. CommonMark lets a closer sit 0-3 columns past
+            // its container's column C, and C is unknown here: for an opener at
+            // indent N, C is somewhere in [max(0, N - 3), N].
+            //  - N = 0 (top level): a closer at 0-3 closes; deeper is content.
+            //  - N >= 1: a closer at N..max(3, N) closes for every possible C;
+            //    deeper than N + 3 is content for every C; any other closer
+            //    position, or a non-blank line indented less than N (which may
+            //    end the list item), depends on C and marks the file ambiguous.
             const closeRun = fenceChar === "~" ? "~{" + fenceLen + ",}" : "`{" + fenceLen + ",}";
-            // CommonMark lets a closer sit 0-3 columns past its container's
-            // indent. The container column is unknown here, but it is at least
-            // (opener indent - 3), so a closer indented at most max(3, opener
-            // indent) is always a real closer: a fence nested in a list item
-            // closes at its own indent, and a top-level fence (opener 0-3) is
-            // never closed by a line indented 4+ columns. A legal closer deeper
-            // than that keeps the fence open, which hides lines (fails closed)
-            // and never exposes fenced example fields.
             const closeMatch = new RegExp("^([ \\t]*)" + closeRun + "\\s*$").exec(line);
-            const close = !!closeMatch && indentWidth(closeMatch[1]) <= Math.max(3, fenceIndent);
+            const lead = indentWidth(/^[ \t]*/.exec(line)[0]);
+            let close = false;
+            if (closeMatch) {
+                const ind = indentWidth(closeMatch[1]);
+                if (fenceIndent === 0) close = ind <= 3;
+                else if (ind >= fenceIndent && ind <= Math.max(3, fenceIndent)) close = true;
+                else if (ind <= fenceIndent + 3) ambiguous = true;
+            } else if (fenceIndent > 0 && line.trim() && lead < fenceIndent) {
+                ambiguous = true;
+            }
             if (close) { inFence = false; fenceChar = ""; fenceLen = 0; fenceIndent = 0; }
             out.push("");
             continue;
@@ -125,12 +140,16 @@ function maskIgnored(lines) {
         }
         out.push(kept);
     }
+    out.ambiguous = ambiguous;
     return out;
 }
 
 function headerFields(lines) {
     const fields = Object.create(null);
     for (const line of lines) {
+        // A line indented 4+ columns may be an indented code block, which a
+        // reader sees as code; it never counts as a header field.
+        if (indentWidth(/^[ \t]*/.exec(line)[0]) > 3) continue;
         const trimmed = line.trim();
         if (!trimmed.startsWith("- **")) continue;
         const matches = [...trimmed.matchAll(/\*\*([^*:\n]+):\*\*/g)];
@@ -175,7 +194,9 @@ function parseProposal(text, file) {
     const masked = maskIgnored(lines);
     const firstSection = masked.findIndex(line => /^##\s+/.test(line));
     const headerLines = firstSection === -1 ? masked : masked.slice(0, firstSection);
-    const fields = headerFields(headerLines);
+    // An ambiguous fence layout makes every header field unreadable (fail
+    // closed): no Status, so no gate or guard can pass on it.
+    const fields = masked.ambiguous ? Object.create(null) : headerFields(headerLines);
     if (Object.prototype.hasOwnProperty.call(fields, "Status")) fields.Status = cleanStatus(fields.Status);
     const base = file ? path.basename(String(file)) : "";
     const idMatch = /^(\d+)/.exec(base);
@@ -202,6 +223,7 @@ function parseProposal(text, file) {
             ...supersedes.malformed.map(token => ({ field: "Supersedes", token })),
             ...reverts.malformed.map(token => ({ field: "Reverts", token }))
         ],
+        ambiguousFence: !!masked.ambiguous,
         stale: Object.prototype.hasOwnProperty.call(fields, "Stale") ? fields.Stale : null,
         summary: sections.Summary || ""
     };
@@ -318,6 +340,9 @@ function validateProposals(list) {
             push(p, "duplicate-id", "Proposal id " + p.id + " is used by more than one file in proposals/.");
         }
 
+        if (p.ambiguousFence) {
+            push(p, "ambiguous-fence", "A code fence layout depends on list indentation, so the header cannot be read safely. Put fences at the left margin, or indent the closer exactly like its opener.");
+        }
         const status = p.status || "";
         const type = p.type || "";
         const statusValid = STATUSES.includes(status);
@@ -424,7 +449,9 @@ function canExecute(list, id, profileConfirmedAt, strategyConfirmedAt) {
     if (counts.get(want) > 1) {
         reasons.push("Proposal " + want + " is duplicated in proposals/ (" + counts.get(want) + " files share id " + want + "); fix the duplicate ids first.");
     }
-    if (proposal.status !== "APPROVED") {
+    if (proposal.ambiguousFence) {
+        reasons.push("Proposal " + want + " has an ambiguous code fence layout, so its header cannot be read safely; fix the fence indentation first.");
+    } else if (proposal.status !== "APPROVED") {
         reasons.push("Proposal " + want + " is " + (proposal.status || "missing its Status") + ", not APPROVED.");
     }
     if (OFF_SITE_TYPES.includes(proposal.type)) {
@@ -580,6 +607,9 @@ function checkUpdateFindingProposal(list, input) {
         return { ok: false, reason: "Proposal " + proposalId + " is duplicated in proposals/ (" + matches.length + " files share id " + proposalId + "); fix the duplicate ids first." };
     }
     const proposal = matches[0];
+    if (proposal.ambiguousFence) {
+        return { ok: false, reason: "Proposal " + proposalId + " has an ambiguous code fence layout, so its header cannot be read safely; fix the fence indentation first." };
+    }
     if (proposal.status !== "APPROVED") {
         return { ok: false, reason: "Proposal " + proposalId + " is " + (proposal.status || "missing its Status") + ", not APPROVED." };
     }
@@ -631,6 +661,7 @@ function readStrategyConfirmedAt(workspaceDir) {
     try {
         const text = fs.readFileSync(path.join(workspaceDir || process.cwd(), "STRATEGY.md"), "utf8");
         const lines = maskIgnored(text.split(/\r?\n/));
+        if (lines.ambiguous) return null;
         const firstSection = lines.findIndex(line => /^##\s+/.test(line));
         const header = (firstSection === -1 ? lines : lines.slice(0, firstSection)).join("\n");
         const labelled = /\*\*Profile confirmedAt:\*\*\s*`?([^\s`|(]+)`?/.exec(header);

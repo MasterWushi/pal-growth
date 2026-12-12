@@ -71,6 +71,8 @@ function parse(argv) {
     // `--proposal` in a value position is refused below in every mode.
     const anyProposal = argv.some(t => t === "--proposal" || String(t).startsWith("--proposal="));
     const seen = new Set();
+    // Own keys only: an inherited name such as `constructor` is never a flag.
+    const isValueFlag = (k) => Object.prototype.hasOwnProperty.call(VALUE_FLAGS, k);
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
         const eq = a.indexOf("=");
@@ -79,7 +81,7 @@ function parse(argv) {
         else if (a === "--all") out.all = true;
         else if (a === "--refresh") out.refresh = true;
         else if (a === "--help" || a === "-h") out.help = true;
-        else if (VALUE_FLAGS[flag]) {
+        else if (isValueFlag(flag)) {
             const value = eq > 0 && a.startsWith("--") ? a.slice(eq + 1) : argv[++i];
             if (value === undefined) throw new Error(flag + " requires a value");
             // A `--proposal` token in a value position (`--note --proposal 042` or
@@ -94,7 +96,7 @@ function parse(argv) {
             const proposalMode = anyProposal;
             const isProposalToken = !inline && typeof value === "string" && (value === "--proposal" || value.startsWith("--proposal="));
             if (isProposalToken) throw new Error(flag + " requires a value (got a flag)");
-            const looksLikeFlag = !inline && typeof value === "string" && (/^--[a-z-]+(=.*)?$/i.test(value) || VALUE_FLAGS[value.split("=")[0]]);
+            const looksLikeFlag = !inline && typeof value === "string" && (/^--[a-z-]+(=.*)?$/i.test(value) || isValueFlag(value.split("=")[0]));
             if (proposalMode && looksLikeFlag) throw new Error(flag + " requires a value (got a flag)");
             if (proposalMode && !value.trim()) throw new Error(flag + " requires a non-empty value");
             if (flag === "--proposal" && seen.has(flag)) {

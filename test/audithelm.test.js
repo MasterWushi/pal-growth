@@ -507,6 +507,14 @@ test("CLI update-finding --proposal: value checks do not depend on flag order (s
         assert.equal(fetchImpl.calls.length, 2);
         assert.equal(fetchImpl.calls[0].body.note, "--x");
         assert.equal(fetchImpl.calls[1].body.note, "--x");
+
+        // An inherited object key is a literal note, never a flag, in either order.
+        for (const args of [["--note", "constructor", "--proposal", "042", "--json"], ["--proposal", "042", "--note", "constructor", "--json"]]) {
+            const r = await run(args);
+            assert.equal(r.code, 0, r.stderr);
+        }
+        assert.equal(fetchImpl.calls.length, 4);
+        assert.equal(fetchImpl.calls[3].body.note, "constructor");
     } finally { fs.rmSync(ws, { recursive: true, force: true }); }
 });
 

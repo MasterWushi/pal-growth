@@ -400,12 +400,46 @@ test("spec 58 re-review 3: a closer deeper than the opener's container never exp
     // A two-space top-level opener: a four-space line is fence content (CommonMark),
     // so the fenced APPROVED stays masked and the file has no Status.
     assert.equal(parseProposal("  ```\n    ```\n" + fenced + "```\n", path).status, "");
-    // The real closer at 0-3 columns still closes, so the real Status is read.
-    assert.equal(parseProposal("  ```\n- **Status:** REJECTED\n   ```\n" + approved, path).status, "APPROVED");
+    // Fenced lines at or past the opener's indent with a closer at N..3 close
+    // cleanly, so the real Status is read.
+    assert.equal(parseProposal("  ```\n  - **Status:** REJECTED\n   ```\n" + approved, path).status, "APPROVED");
+    // A fenced line indented less than an indented opener may end a list item:
+    // the layout is ambiguous, so the header is unreadable (fail closed).
+    const lessIndented = parseProposal("  ```\n- **Status:** REJECTED\n   ```\n" + approved, path);
+    assert.equal(lessIndented.status, "");
+    assert.equal(lessIndented.ambiguousFence, true);
     // Tab stops: " \t" is 4 columns (not 5), so a five-space line never closes it.
     assert.equal(parseProposal(" \t```\n     ```\n" + fenced + "\t```\n", path).status, "");
     // "  \t" is 4 columns: it does not close a top-level fence.
     assert.equal(parseProposal("```\n  \t```\n" + fenced + "```\n", path).status, "");
+});
+
+test("spec 58 re-review 4: ambiguous or non-CommonMark fence layouts never expose fenced fields", () => {
+    const path = "proposals/001-x.md";
+    const draft = proposalText({ status: "DRAFT" });
+    // Two fences in a list item; the first closer sits deeper than its opener
+    // (legal in CommonMark). The second fence holds an APPROVED example. The
+    // layout depends on the list column, so the header is unreadable.
+    const nested = parseProposal("- step\n  ```\n  x\n    ```\n  ```\n- **Status:** APPROVED\n  ```\n" + draft, path);
+    assert.equal(nested.status, "");
+    assert.equal(nested.ambiguousFence, true);
+    const v = validateProposals([nested]);
+    assert.ok(v.some(f => f.rule === "ambiguous-fence"), "validator names the ambiguous fence");
+    const gate = canExecute([nested], "001", "2026-01-01", "2026-01-01");
+    assert.equal(gate.ok, false);
+    assert.ok(gate.reasons.some(r => /ambiguous code fence/.test(r)));
+    // ```a`b is not a fence in CommonMark, so the next ``` opens one and the
+    // APPROVED example inside it stays masked.
+    assert.equal(parseProposal("```a`b\n```\n- **Status:** APPROVED\n```\n" + draft, path).status, "DRAFT");
+    // An indented code block (4+ columns) never supplies a header field.
+    assert.equal(parseProposal("# T\n\n    - **Status:** APPROVED\n\n" + draft, path).status, "DRAFT");
+});
+
+test("spec 58 re-review 4: an ambiguous fence in STRATEGY.md makes the stamp unreadable", () => {
+    const ws = tmpWorkspace({ "STRATEGY.md": "# Strategy\n\n- note\n  ```\nx\n  ```\n- **Profile confirmedAt:** 2026-01-01\n" });
+    try {
+        assert.equal(readStrategyConfirmedAt(ws), null);
+    } finally { fs.rmSync(ws, { recursive: true, force: true }); }
 });
 
 test("spec 58 re-review 3: a finding entry needs exactly two non-empty fields", () => {
