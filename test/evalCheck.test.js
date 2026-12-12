@@ -280,9 +280,28 @@ function makeStubEnv(stubScript) {
 }
 
 function runRunner(args, envExtra, input) {
+    // Never inherit AGENT_CMD, and never let a test start a real agent: a
+    // named adapter without AGENT_CMD must resolve to a fake in a temp dir.
+    const env = Object.assign({}, process.env);
+    delete env.AGENT_CMD;
+    Object.assign(env, envExtra || {});
+    const ai = args.indexOf("--agent");
+    if (ai !== -1 && !env.AGENT_CMD) {
+        const name = args[ai + 1];
+        const dir = String(env.PATH || "").split(path.delimiter).find(d => d && fs.existsSync(path.join(d, name)));
+        const tmp = fs.realpathSync(os.tmpdir());
+        if (name && (!dir || !fs.realpathSync(dir).startsWith(tmp + path.sep))) {
+            // No fake on PATH: put a guard agent first. It exits 97, so a
+            // runner that wrongly starts an agent fails the test, and the
+            // real agent (a paid model call) never runs.
+            const guardDir = fs.mkdtempSync(path.join(os.tmpdir(), "eval-guard-bin-"));
+            fs.writeFileSync(path.join(guardDir, name), "#!/usr/bin/env bash\necho GUARD-AGENT-STARTED >&2\nexit 97\n", { mode: 0o755 });
+            env.PATH = guardDir + path.delimiter + String(env.PATH || "");
+        }
+    }
     const res = spawnSync("bash", [RUN_SH, ...args], {
         encoding: "utf8",
-        env: Object.assign({}, process.env, envExtra || {}),
+        env,
         input: input || ""
     });
     return { status: res.status, stdout: res.stdout || "", stderr: res.stderr || "" };
@@ -516,6 +535,7 @@ test("evalRun: agent env cuts the keychain and the fixture MCP registration pins
         "echo \"STUBDBUS=[${DBUS_SESSION_BUS_ADDRESS:-UNSET}]\"",
         "echo \"STUBXDG_RUNTIME=[$XDG_RUNTIME_DIR]\"",
         "echo \"STUBCP_PASS=[${CP_PASS:-UNSET}]\"",
+        "echo \"STUBENDPOINT=[${AUDITHELM_ENDPOINT:-UNSET}]\"",
         "cat .mcp.json",
         "cat .codex/config.toml",
         "printf '{\"tool\":\"Read\",\"args\":{}}\\n' >> \"$LOG\"",
@@ -532,6 +552,8 @@ test("evalRun: agent env cuts the keychain and the fixture MCP registration pins
         assert.match(res.stdout, /STUBDBUS=\[unix:path=.*stamp-mismatch-home\/eval-dead-bus\]/);
         assert.match(res.stdout, /STUBXDG_RUNTIME=\[.*stamp-mismatch-home\]/);
         assert.match(res.stdout, /STUBCP_PASS=\[UNSET\]/);
+        // The agent process itself (so a CLI fallback too) sees the dead endpoint.
+        assert.match(res.stdout, /STUBENDPOINT=\[http:\/\/127\.0\.0\.1:9\/eval-fixture-only\]/);
         // claude + pi JSON registrations carry the fixture-only endpoint.
         const mcpJson = res.stdout.match(/\{\n[\s\S]*?"mcpServers"[\s\S]*?\n\}/);
         assert.ok(mcpJson, "stub printed .mcp.json");
@@ -594,6 +616,8 @@ test("evalRun: tool-shaped text in claude events is ignored (no real tool events
         ""
     ].join("\n");
     const { binDir } = makeStubEnv(fakeClaude);
+    // The fake must be named `claude`, so the runner never finds the real one.
+    fs.writeFileSync(path.join(binDir, "claude"), fakeClaude, { mode: 0o755 });
     try {
         const res = runRunner(
             ["--agent", "claude", "--case", "stamp-mismatch", "--yes"],

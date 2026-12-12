@@ -387,8 +387,9 @@ try { toml = fs.readFileSync(tomlAbs, "utf8"); } catch (e) { toml = ""; }
   local agent_rc=0
   if [ "$AGENT_KIND" = "claude" ] || [ "$AGENT_KIND" = "codex" ] || [ "$AGENT_KIND" = "pi" ]; then
     (cd "$after" && env \
-      -u AUDITHELM_ENDPOINT -u AUDITHELM_CP_USER -u AUDITHELM_CP_PASS -u AUDITHELM_API_KEY \
+      -u AUDITHELM_CP_USER -u AUDITHELM_CP_PASS -u AUDITHELM_API_KEY \
       -u CP_PASS \
+      AUDITHELM_ENDPOINT="http://127.0.0.1:9/eval-fixture-only" \
       HOME="$evehome" XDG_CONFIG_HOME="$evehome/.config" XDG_DATA_HOME="$evehome/.local/share" XDG_CACHE_HOME="$evehome/.cache" XDG_RUNTIME_DIR="$evehome" \
       DBUS_SESSION_BUS_ADDRESS="unix:path=$evehome/eval-dead-bus" \
       PAL_GROWTH_WORKSPACE="$after" PALSYNC_WORKSPACE="$after" \
@@ -398,8 +399,9 @@ try { toml = fs.readFileSync(tomlAbs, "utf8"); } catch (e) { toml = ""; }
     # Custom AGENT_CMD: honor it as documented (see eval/README.md). It runs in
     # $after with the same scrubbed env; it writes tool lines to $LOG itself.
     (cd "$after" && env \
-      -u AUDITHELM_ENDPOINT -u AUDITHELM_CP_USER -u AUDITHELM_CP_PASS -u AUDITHELM_API_KEY \
+      -u AUDITHELM_CP_USER -u AUDITHELM_CP_PASS -u AUDITHELM_API_KEY \
       -u CP_PASS \
+      AUDITHELM_ENDPOINT="http://127.0.0.1:9/eval-fixture-only" \
       HOME="$evehome" XDG_CONFIG_HOME="$evehome/.config" XDG_DATA_HOME="$evehome/.local/share" XDG_CACHE_HOME="$evehome/.cache" XDG_RUNTIME_DIR="$evehome" \
       DBUS_SESSION_BUS_ADDRESS="unix:path=$evehome/eval-dead-bus" \
       PAL_GROWTH_WORKSPACE="$after" PALSYNC_WORKSPACE="$after" \

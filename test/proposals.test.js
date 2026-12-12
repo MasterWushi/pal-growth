@@ -677,3 +677,17 @@ test("proposals: fence marks inside a whole-line comment or inside text keep the
     headerRefused(base + "- **Status:** APPROVED\n> ```\n> - **Status:** REJECTED\n> ```\n\n## M\n", /code fence/);
     headerRefused(base + "- **Status:** APPROVED\n1. ~~~\n\n## M\n", /code fence/);
 });
+
+test("spec 58 final review: a gate label counts only right after the bullet", () => {
+    const { checkUpdateFindingProposal } = require("../src/core/proposals");
+    headerRefused("# 001 X\n\n- **Example** then **Status:** APPROVED\n- **Type:** tech-seo\n\n## Measurement\n", /gate field \(Status\)/);
+    // A line that does not start with `- **` is not a field line: no Status is read.
+    for (const line of ["- note **Status:** APPROVED", "- *x* **Status:** APPROVED"]) {
+        const p = parseProposal("# 001 X\n\n" + line + "\n- **Type:** tech-seo\n\n## Measurement\n", "proposals/001-x.md");
+        assert.equal(p.status, "", line);
+    }
+    const list = [parseProposal("# 001 X\n\n- **Status:** APPROVED\n- **Type:** tech-seo\n- **Example** then **AuditHelm Finding:** 7 (onpage, titleMissing)\n\n## Measurement\n", "proposals/001-x.md")];
+    const r = checkUpdateFindingProposal(list, { proposalId: "001", findingId: 7, status: "In progress", notes: "x" });
+    assert.equal(r.ok, false);
+    assert.match(r.reason, /header cannot be read safely/);
+});

@@ -328,8 +328,10 @@ function headerFields(lines) {
         for (let i = 0; i < outside.length; i++) {
             const label = outside[i][1].trim();
             if (!label) continue;
-            if (GATE_FIELDS.has(label) && (i > 0 || Object.prototype.hasOwnProperty.call(fields, label))) {
-                return { fields: Object.create(null), problem: "line " + (n + 1) + " of the header (before the first ## heading) has a gate field (" + label + ") that is not alone as the first label on its line, or is repeated; do not put a second bold label or a duplicate gate field in the header." };
+            // A gate label counts only right after the `- ` bullet (index 2),
+            // so `- **Example** then **Status:** APPROVED` never authorizes.
+            if (GATE_FIELDS.has(label) && (i > 0 || outside[i].index !== 2 || Object.prototype.hasOwnProperty.call(fields, label))) {
+                return { fields: Object.create(null), problem: "line " + (n + 1) + " of the header (before the first ## heading) has a gate field (" + label + ") that does not start right after the `- ` bullet as the first label on its line, or is repeated; do not put a second bold label or a duplicate gate field in the header." };
             }
             if (Object.prototype.hasOwnProperty.call(fields, label)) continue;
             const start = outside[i].index + outside[i][0].length;
