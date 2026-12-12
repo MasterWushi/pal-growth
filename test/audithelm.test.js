@@ -1057,7 +1057,7 @@ test("audithelm_update_finding: fields inside tilde fences never satisfy the gua
 
         assert.equal(out.toolError, true);
         assert.equal(out.error, "invalid_input");
-        assert.match(out.message, /not APPROVED/);
+        assert.match(out.message, /header cannot be read safely: .*code fence/);
         assert.equal(fetchImpl.calls.length, 0);
     } finally { fs.rmSync(ws, { recursive: true, force: true }); }
 });

@@ -216,6 +216,25 @@ test("growthState: calibration falls back to the latest Decision Log row only wh
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test("growthState: a fenced example Calibration row never counts (spec 58 re-review 4)", () => {
+    const dir = tmpWorkspace({
+        "STRATEGY.md": strategyLog([
+            "| 2026-01-10 | Calibration | tech-seo: 3/4 forecasts accurate | - |",
+            "~~~",
+            "| 2026-02-10 | Calibration | tech-seo: 0/9 forecasts accurate | - |",
+            "~~~",
+            "````",
+            "```",
+            "| 2026-02-11 | Calibration | tech-seo: 0/8 forecasts accurate | - |",
+            "```",
+            "````"
+        ])
+    });
+    try {
+        assert.deepEqual(calibration(dir).byType["tech-seo"], { accurate: 3, measured: 4, adjust: 0, source: "decision-log" });
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test("growthState: CLI stamp/due/calibration subcommands, exit codes, and arity", () => {
     const dir = tmpWorkspace({
         ".palsync/growth-profile.json": JSON.stringify({ confirmedAt: "2026-01-01" }),

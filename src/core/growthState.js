@@ -16,6 +16,7 @@ const {
     proposalsDirOf,
     readProfileConfirmedAt,
     readStrategyConfirmedAt,
+    maskIgnored,
     ProposalsError
 } = require("./proposals");
 
@@ -255,50 +256,6 @@ function latestCalibrationRows(ws) {
     return rows;
 }
 
-// Same masking as proposals.js maskIgnored, kept local so this module does
-// not need a new export from proposals.js (spec 53 surface stays unchanged).
-function maskIgnored(lines) {
-    const out = [];
-    let inComment = false;
-    let inFence = false;
-    let fenceMark = "";
-    for (const rawLine of lines) {
-        let line = String(rawLine);
-        const fence = /^\s*```/.exec(line);
-        if (!inComment && !inFence && fence) {
-            const run = /^(\s*)(`{3,})/.exec(line);
-            inFence = true;
-            fenceMark = run[2];
-            out.push("");
-            continue;
-        }
-        if (inFence) {
-            const close = new RegExp("^\\s*" + fenceMark + "\\s*$").test(line) || /^\s*```\s*$/.test(line);
-            if (close) { inFence = false; fenceMark = ""; }
-            out.push("");
-            continue;
-        }
-        let kept = "";
-        let i = 0;
-        while (i < line.length) {
-            if (inComment) {
-                const end = line.indexOf("-->", i);
-                if (end === -1) { i = line.length; break; }
-                inComment = false;
-                i = end + 3;
-            } else {
-                const start = line.indexOf("<!--", i);
-                if (start === -1) { kept += line.slice(i); break; }
-                kept += line.slice(i, start);
-                const end = line.indexOf("-->", start + 4);
-                if (end === -1) { inComment = true; i = line.length; break; }
-                i = end + 3;
-            }
-        }
-        out.push(kept);
-    }
-    return out;
-}
 
 // Per-Type calibration. Prefers the `Forecast Accurate` label on MEASURED
 // proposals (yes counts accurate, no counts measured-not-accurate, n/a is

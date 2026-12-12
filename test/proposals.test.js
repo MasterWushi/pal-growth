@@ -5,7 +5,24 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { parseProposal, loadProposals, validateProposals, canExecute, readStrategyConfirmedAt, parseAuditHelmFindingIds } = require("../src/core/proposals");
+const { parseProposal, loadProposals, validateProposals, canExecute, readStrategyConfirmedAt, parseAuditHelmFindingIds, maskIgnored } = require("../src/core/proposals");
+
+// Body masker checks (sections and Decision Log rows): the example text is
+// masked, and the line after the prefix is kept only when the fence closes.
+function bodyVisible(text) { return maskIgnored(text.split("\n")).join("\n"); }
+function masksThenCloses(prefix) {
+    const v = bodyVisible(prefix + "AFTER");
+    assert.doesNotMatch(v, /REJECTED|APPROVED/, JSON.stringify(prefix) + ": fenced example is masked");
+    assert.match(v, /AFTER$/, JSON.stringify(prefix) + ": the fence closes");
+}
+// Header check: any fence before the first ## heading makes the header
+// unreadable, so no Status is read and every gate refuses.
+function headerRefused(text, what) {
+    const p = parseProposal(text, "proposals/001-x.md");
+    assert.equal(p.status, "", JSON.stringify(text) + ": no Status is read");
+    assert.match(p.headerProblem || "", what, JSON.stringify(text) + ": the problem is named");
+    return p;
+}
 const { tmpWorkspace } = require("./helpers");
 
 function proposalText({ status = "DRAFT", type = "tech-seo", goal = "clicks", summary = "Fix the title.", dependsOn = "none", supersedes = "none", reverts = "none", published = "", rejectedReason = "", trackerType = "", scopedFiles = "pages/home.html", ownerSteps = "", stale = null } = {}) {
@@ -260,8 +277,12 @@ test("review fix 3+5+8+9: parser ignores comments/fences, keeps Status case, fla
         proposalText({ status: "APPROVED" })
     ].join("\n");
     assert.equal(parseProposal(commented, "proposals/001-x.md").status, "APPROVED");
+    // A fence in the header makes the header unreadable (spec 58 strict
+    // header); a fence in the body leaves the header readable.
     const fenced = "```\n- **Status:** REJECTED\n```\n" + proposalText({ status: "APPROVED" });
-    assert.equal(parseProposal(fenced, "proposals/001-x.md").status, "APPROVED");
+    headerRefused(fenced, /code fence/);
+    const bodyFence = proposalText({ status: "APPROVED" }) + "\n## Notes\n\n```\n- **Status:** REJECTED\n```\n";
+    assert.equal(parseProposal(bodyFence, "proposals/001-x.md").status, "APPROVED");
 
     // Status case is kept exactly; only the legacy cleanup applies.
     const lower = parseProposal(proposalText({ status: "approved" }), "proposals/001-x.md");
@@ -292,15 +313,20 @@ test("review fix 3+5+8+9: parser ignores comments/fences, keeps Status case, fla
 
 test("spec 58 review finding 2: a fence closes only on same character with length >= opener", () => {
     const approved = proposalText({ status: "APPROVED" });
-    const path = "proposals/001-x.md";
-    // A four-backtick fence is not closed by a three-backtick line inside it.
-    assert.equal(parseProposal("````\n```\n- **Status:** REJECTED\n```\n````\n" + approved, path).status, "APPROVED");
-    // A tilde fence is not closed by a backtick line (and vice versa).
-    assert.equal(parseProposal("~~~\n```\n- **Status:** REJECTED\n```\n~~~\n" + approved, path).status, "APPROVED");
-    assert.equal(parseProposal("```\n~~~\n- **Status:** REJECTED\n~~~\n```\n" + approved, path).status, "APPROVED");
-    // A longer closing fence of the same character does close.
-    assert.equal(parseProposal("````\n- **Status:** REJECTED\n`````\n" + approved, path).status, "APPROVED");
-    assert.equal(parseProposal("~~~\n- **Status:** REJECTED\n~~~~\n" + approved, path).status, "APPROVED");
+    const prefixes = [
+        // A four-backtick fence is not closed by a three-backtick line inside it.
+        "````\n```\n- **Status:** REJECTED\n```\n````\n",
+        // A tilde fence is not closed by a backtick line (and vice versa).
+        "~~~\n```\n- **Status:** REJECTED\n```\n~~~\n",
+        "```\n~~~\n- **Status:** REJECTED\n~~~\n```\n",
+        // A longer closing fence of the same character does close.
+        "````\n- **Status:** REJECTED\n`````\n",
+        "~~~\n- **Status:** REJECTED\n~~~~\n"
+    ];
+    for (const prefix of prefixes) {
+        masksThenCloses(prefix);
+        headerRefused(prefix + approved, /code fence/);
+    }
 });
 
 test("spec 58 review finding 3: parseAuditHelmFindingIds takes documented entries only", () => {
@@ -367,11 +393,11 @@ test("review fix 6+7: strategy stamp reads header lines only; missing dirs are e
 
 test("spec 58 re-review: an indented closer (4+ spaces) never closes a fence", () => {
     const approved = proposalText({ status: "APPROVED" });
-    const path = "proposals/001-x.md";
     // A closer indented 4 spaces is fence content, so the fenced example stays masked.
-    assert.equal(parseProposal("```\n    ````\n- **Status:** REJECTED\n```\n" + approved, path).status, "APPROVED");
+    masksThenCloses("```\n    ````\n- **Status:** REJECTED\n```\n");
     // Up to 3 spaces of indentation still closes the fence.
-    assert.equal(parseProposal("```\n   ```\n" + approved, path).status, "APPROVED");
+    masksThenCloses("```\n   ```\n");
+    headerRefused("```\n    ````\n- **Status:** REJECTED\n```\n" + approved, /code fence/);
 });
 
 test("spec 58 re-review: a finding entry needs both reqId and priority", () => {
@@ -383,59 +409,57 @@ test("spec 58 re-review: a finding entry needs both reqId and priority", () => {
 });
 
 test("spec 58 re-review 2: a fence nested in a list item closes at its own indent", () => {
-    const approved = proposalText({ status: "APPROVED" });
-    const path = "proposals/001-x.md";
-    // Opener and closer both indented 4 spaces (list item): fields after it are read.
-    assert.equal(parseProposal("- step\n    ```\n    - **Status:** REJECTED\n    ```\n" + approved, path).status, "APPROVED");
+    // Opener and closer both indented 4 spaces (list item): the line after is kept.
+    masksThenCloses("- step\n    ```\n    - **Status:** REJECTED\n    ```\n");
     // The same with tab indentation.
-    assert.equal(parseProposal("- step\n\t```\n\t- **Status:** REJECTED\n\t```\n" + approved, path).status, "APPROVED");
-    // Without the fix the fence would never close and mask the real Status.
-    assert.equal(parseProposal("- step\n    ```\n    ```\n" + approved, path).status, "APPROVED");
+    masksThenCloses("- step\n\t```\n\t- **Status:** REJECTED\n\t```\n");
 });
 
 test("spec 58 re-review 3: a closer deeper than the opener's container never exposes fenced fields", () => {
-    const approved = proposalText({ status: "APPROVED" });
-    const path = "proposals/001-x.md";
-    const fenced = "- **Status:** APPROVED\n";
-    // A two-space top-level opener: a four-space line is fence content (CommonMark),
-    // so the fenced APPROVED stays masked and the file has no Status.
-    assert.equal(parseProposal("  ```\n    ```\n" + fenced + "```\n", path).status, "");
-    // Fenced lines at or past the opener's indent with a closer at N..3 close
-    // cleanly, so the real Status is read.
-    assert.equal(parseProposal("  ```\n  - **Status:** REJECTED\n   ```\n" + approved, path).status, "APPROVED");
-    // A fenced line indented less than an indented opener may end a list item:
-    // the layout is ambiguous, so the header is unreadable (fail closed).
-    const lessIndented = parseProposal("  ```\n- **Status:** REJECTED\n   ```\n" + approved, path);
-    assert.equal(lessIndented.status, "");
-    assert.equal(lessIndented.ambiguousFence, true);
+    // A two-space top-level opener: a four-space line is fence content (CommonMark).
+    assert.doesNotMatch(bodyVisible("  ```\n    ```\n- **Status:** APPROVED\n```\n"), /APPROVED/);
+    // A closer at the opener's indent up to column 3 closes.
+    masksThenCloses("  ```\n  - **Status:** REJECTED\n   ```\n");
     // Tab stops: " \t" is 4 columns (not 5), so a five-space line never closes it.
-    assert.equal(parseProposal(" \t```\n     ```\n" + fenced + "\t```\n", path).status, "");
+    assert.doesNotMatch(bodyVisible(" \t```\n     ```\n- **Status:** APPROVED\n"), /APPROVED/);
     // "  \t" is 4 columns: it does not close a top-level fence.
-    assert.equal(parseProposal("```\n  \t```\n" + fenced + "```\n", path).status, "");
+    assert.doesNotMatch(bodyVisible("```\n  \t```\n- **Status:** APPROVED\n"), /APPROVED/);
 });
 
-test("spec 58 re-review 4: ambiguous or non-CommonMark fence layouts never expose fenced fields", () => {
-    const path = "proposals/001-x.md";
+test("spec 58 re-review 4: header layouts that differ between Markdown readers make the header unreadable", () => {
     const draft = proposalText({ status: "DRAFT" });
+    const approved = proposalText({ status: "APPROVED" });
     // Two fences in a list item; the first closer sits deeper than its opener
-    // (legal in CommonMark). The second fence holds an APPROVED example. The
-    // layout depends on the list column, so the header is unreadable.
-    const nested = parseProposal("- step\n  ```\n  x\n    ```\n  ```\n- **Status:** APPROVED\n  ```\n" + draft, path);
-    assert.equal(nested.status, "");
-    assert.equal(nested.ambiguousFence, true);
-    const v = validateProposals([nested]);
-    assert.ok(v.some(f => f.rule === "ambiguous-fence"), "validator names the ambiguous fence");
+    // (legal in CommonMark). The second fence holds an APPROVED example.
+    const nested = headerRefused("- step\n  ```\n  x\n    ```\n  ```\n- **Status:** APPROVED\n  ```\n" + draft, /code fence/);
+    assert.ok(validateProposals([nested]).some(f => f.rule === "unreadable-header"), "validator names the problem");
     const gate = canExecute([nested], "001", "2026-01-01", "2026-01-01");
     assert.equal(gate.ok, false);
-    assert.ok(gate.reasons.some(r => /ambiguous code fence/.test(r)));
-    // ```a`b is not a fence in CommonMark, so the next ``` opens one and the
-    // APPROVED example inside it stays masked.
-    assert.equal(parseProposal("```a`b\n```\n- **Status:** APPROVED\n```\n" + draft, path).status, "DRAFT");
-    // An indented code block (4+ columns) never supplies a header field.
-    assert.equal(parseProposal("# T\n\n    - **Status:** APPROVED\n\n" + draft, path).status, "DRAFT");
+    assert.ok(gate.reasons.some(r => /header cannot be read safely/.test(r)));
+    // Info strings with a backtick or a Unicode line separator, and a closer
+    // followed by a no-break space, are all fence lines in the header.
+    headerRefused("```a`b\n```\n- **Status:** APPROVED\n```\n" + draft, /code fence/);
+    headerRefused("```js\u2028x\n- **Status:** APPROVED\n```\n" + draft, /code fence/);
+    headerRefused("```\n- **Status:** APPROVED\n```\u00a0\n" + draft, /code fence/);
+    // A bare CR is a line ending, so a CR-separated fence is still found.
+    headerRefused("x\r```\r- **Status:** APPROVED\r```\r" + draft, /code fence/);
+    // A field indented 4+ columns (indented code, or a nested Depends on that a
+    // reader may drop) is refused, never read or skipped.
+    headerRefused("# T\n\n    - **Status:** APPROVED\n\n" + draft, /indented 4 or more/);
+    const nestedDep = approved.replace("- **Status:**", "- Notes\n    - **Depends on:** 002\n- **Status:**");
+    headerRefused(nestedDep, /indented 4 or more/);
+    // Comments: only whole-line blocks with nothing after the end.
+    headerRefused("<!-- x --> - **Status:** APPROVED\n" + draft, /text after the end/);
+    headerRefused("<!--\nx\n--> - **Status:** APPROVED\n" + draft, /text after the end/);
+    headerRefused("Note <!-- c -->\n" + approved, /does not start its own line/);
+    assert.equal(parseProposal("<!-->\n" + approved, "proposals/001-x.md").status, "APPROVED", "<!--> is a complete comment");
+    // A list-nested fence in the body never clears the header.
+    const body = parseProposal(approved + "\n## Notes\n\n- step\n  ```\n  x\n    ```\n", "proposals/001-x.md");
+    assert.equal(body.status, "APPROVED");
+    assert.equal(body.headerProblem, null);
 });
 
-test("spec 58 re-review 4: an ambiguous fence in STRATEGY.md makes the stamp unreadable", () => {
+test("spec 58 re-review 4: a fence in the STRATEGY.md header makes the stamp unreadable", () => {
     const ws = tmpWorkspace({ "STRATEGY.md": "# Strategy\n\n- note\n  ```\nx\n  ```\n- **Profile confirmedAt:** 2026-01-01\n" });
     try {
         assert.equal(readStrategyConfirmedAt(ws), null);

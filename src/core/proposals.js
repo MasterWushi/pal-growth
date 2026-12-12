@@ -73,13 +73,9 @@ function maskIgnored(lines) {
     let fenceChar = "";
     let fenceLen = 0;
     let fenceIndent = 0;
-    // Set when a fence layout depends on the list-item container column, which
-    // this masker does not track. Callers treat the whole file as unreadable
-    // (fail closed) instead of guessing which lines are fenced.
-    let ambiguous = false;
     for (const rawLine of lines) {
         let line = String(rawLine);
-        const opener = !inComment && !inFence ? /^([ \t]*)(`{3,}|~{3,})(.*)$/.exec(line) : null;
+        const opener = !inComment && !inFence ? /^([ \t]*)(`{3,}|~{3,})([^]*)$/.exec(line) : null;
         // CommonMark: a backtick fence's info string may not contain a backtick
         // (```a`b is inline code text, not a fence).
         if (opener && !(opener[2][0] === "`" && opener[3].includes("`"))) {
@@ -101,20 +97,16 @@ function maskIgnored(lines) {
             // indent N, C is somewhere in [max(0, N - 3), N].
             //  - N = 0 (top level): a closer at 0-3 closes; deeper is content.
             //  - N >= 1: a closer at N..max(3, N) closes for every possible C;
-            //    deeper than N + 3 is content for every C; any other closer
-            //    position, or a non-blank line indented less than N (which may
-            //    end the list item), depends on C and marks the file ambiguous.
+            //    any other position keeps the fence open. This masker serves the
+            //    body sections only; the header has its own strict reader
+            //    (readHeader), so a body layout never changes a gated field.
             const closeRun = fenceChar === "~" ? "~{" + fenceLen + ",}" : "`{" + fenceLen + ",}";
-            const closeMatch = new RegExp("^([ \\t]*)" + closeRun + "\\s*$").exec(line);
-            const lead = indentWidth(/^[ \t]*/.exec(line)[0]);
+            const closeMatch = new RegExp("^([ \\t]*)" + closeRun + "[ \\t]*$").exec(line);
             let close = false;
             if (closeMatch) {
                 const ind = indentWidth(closeMatch[1]);
                 if (fenceIndent === 0) close = ind <= 3;
-                else if (ind >= fenceIndent && ind <= Math.max(3, fenceIndent)) close = true;
-                else if (ind <= fenceIndent + 3) ambiguous = true;
-            } else if (fenceIndent > 0 && line.trim() && lead < fenceIndent) {
-                ambiguous = true;
+                else close = ind >= fenceIndent && ind <= Math.max(3, fenceIndent);
             }
             if (close) { inFence = false; fenceChar = ""; fenceLen = 0; fenceIndent = 0; }
             out.push("");
@@ -140,16 +132,58 @@ function maskIgnored(lines) {
         }
         out.push(kept);
     }
-    out.ambiguous = ambiguous;
     return out;
+}
+
+// Strict header reader (spec 58). The header is every line before the first
+// `## ` heading, and it holds the fields that gate execution and the AuditHelm
+// write guard. It accepts only layouts with one meaning in every Markdown
+// reader, and returns a `problem` otherwise, so the caller reads no fields
+// (fail closed) instead of guessing:
+//  - no code fence line (``` or ~~~) anywhere in the header;
+//  - an HTML comment only as its own block: it starts a line (indent 0-3) with
+//    `<!--` and has no text after the `-->` that ends it;
+//  - no `- **Label:**` line indented 4+ columns (it may be an indented code
+//    block, or a nested field that another reader would drop).
+// Lines split on every CommonMark line ending (LF, CRLF, bare CR).
+function readHeader(source) {
+    const lines = String(source).split(/\r\n|\r|\n/);
+    const out = [];
+    let inComment = false;
+    const problemAt = (n, what) => ({ lines: [], problem: "line " + (n + 1) + " of the header (before the first ## heading) has " + what + "." });
+    for (let n = 0; n < lines.length; n++) {
+        const line = lines[n];
+        if (inComment) {
+            const end = line.indexOf("-->");
+            if (end !== -1) {
+                if (line.slice(end + 3).trim()) return problemAt(n, "text after the end of an HTML comment");
+                inComment = false;
+            }
+            out.push("");
+            continue;
+        }
+        if (/^##\s+/.test(line)) break;
+        if (/^[ \t]*(`{3,}|~{3,})/.test(line)) return problemAt(n, "a code fence; move examples below the first ## heading");
+        const lead = /^[ \t]*/.exec(line)[0];
+        const width = indentWidth(lead);
+        const open = line.indexOf("<!--");
+        if (open !== -1) {
+            if (open !== lead.length || width > 3) return problemAt(n, "an HTML comment that does not start its own line");
+            const end = line.indexOf("-->", open + 2);
+            if (end === -1) inComment = true;
+            else if (line.slice(end + 3).trim()) return problemAt(n, "text after the end of an HTML comment");
+            out.push("");
+            continue;
+        }
+        if (width > 3 && line.trim().startsWith("- **")) return problemAt(n, "a field line indented 4 or more columns");
+        out.push(line);
+    }
+    return { lines: out, problem: null };
 }
 
 function headerFields(lines) {
     const fields = Object.create(null);
     for (const line of lines) {
-        // A line indented 4+ columns may be an indented code block, which a
-        // reader sees as code; it never counts as a header field.
-        if (indentWidth(/^[ \t]*/.exec(line)[0]) > 3) continue;
         const trimmed = line.trim();
         if (!trimmed.startsWith("- **")) continue;
         const matches = [...trimmed.matchAll(/\*\*([^*:\n]+):\*\*/g)];
@@ -192,11 +226,10 @@ function parseProposal(text, file) {
     const source = String(text === undefined || text === null ? "" : text);
     const lines = source.split(/\r?\n/);
     const masked = maskIgnored(lines);
-    const firstSection = masked.findIndex(line => /^##\s+/.test(line));
-    const headerLines = firstSection === -1 ? masked : masked.slice(0, firstSection);
-    // An ambiguous fence layout makes every header field unreadable (fail
-    // closed): no Status, so no gate or guard can pass on it.
-    const fields = masked.ambiguous ? Object.create(null) : headerFields(headerLines);
+    // An unreadable header yields no fields (fail closed): no Status, so no
+    // gate or guard can pass on it, and the validator names the problem.
+    const header = readHeader(source);
+    const fields = header.problem ? Object.create(null) : headerFields(header.lines);
     if (Object.prototype.hasOwnProperty.call(fields, "Status")) fields.Status = cleanStatus(fields.Status);
     const base = file ? path.basename(String(file)) : "";
     const idMatch = /^(\d+)/.exec(base);
@@ -223,7 +256,7 @@ function parseProposal(text, file) {
             ...supersedes.malformed.map(token => ({ field: "Supersedes", token })),
             ...reverts.malformed.map(token => ({ field: "Reverts", token }))
         ],
-        ambiguousFence: !!masked.ambiguous,
+        headerProblem: header.problem,
         stale: Object.prototype.hasOwnProperty.call(fields, "Stale") ? fields.Stale : null,
         summary: sections.Summary || ""
     };
@@ -340,8 +373,8 @@ function validateProposals(list) {
             push(p, "duplicate-id", "Proposal id " + p.id + " is used by more than one file in proposals/.");
         }
 
-        if (p.ambiguousFence) {
-            push(p, "ambiguous-fence", "A code fence layout depends on list indentation, so the header cannot be read safely. Put fences at the left margin, or indent the closer exactly like its opener.");
+        if (p.headerProblem) {
+            push(p, "unreadable-header", "The header cannot be read safely: " + p.headerProblem);
         }
         const status = p.status || "";
         const type = p.type || "";
@@ -449,8 +482,8 @@ function canExecute(list, id, profileConfirmedAt, strategyConfirmedAt) {
     if (counts.get(want) > 1) {
         reasons.push("Proposal " + want + " is duplicated in proposals/ (" + counts.get(want) + " files share id " + want + "); fix the duplicate ids first.");
     }
-    if (proposal.ambiguousFence) {
-        reasons.push("Proposal " + want + " has an ambiguous code fence layout, so its header cannot be read safely; fix the fence indentation first.");
+    if (proposal.headerProblem) {
+        reasons.push("Proposal " + want + " header cannot be read safely: " + proposal.headerProblem);
     } else if (proposal.status !== "APPROVED") {
         reasons.push("Proposal " + want + " is " + (proposal.status || "missing its Status") + ", not APPROVED.");
     }
@@ -607,8 +640,8 @@ function checkUpdateFindingProposal(list, input) {
         return { ok: false, reason: "Proposal " + proposalId + " is duplicated in proposals/ (" + matches.length + " files share id " + proposalId + "); fix the duplicate ids first." };
     }
     const proposal = matches[0];
-    if (proposal.ambiguousFence) {
-        return { ok: false, reason: "Proposal " + proposalId + " has an ambiguous code fence layout, so its header cannot be read safely; fix the fence indentation first." };
+    if (proposal.headerProblem) {
+        return { ok: false, reason: "Proposal " + proposalId + " header cannot be read safely: " + proposal.headerProblem };
     }
     if (proposal.status !== "APPROVED") {
         return { ok: false, reason: "Proposal " + proposalId + " is " + (proposal.status || "missing its Status") + ", not APPROVED." };
@@ -660,10 +693,9 @@ function readProfileConfirmedAt(workspaceDir) {
 function readStrategyConfirmedAt(workspaceDir) {
     try {
         const text = fs.readFileSync(path.join(workspaceDir || process.cwd(), "STRATEGY.md"), "utf8");
-        const lines = maskIgnored(text.split(/\r?\n/));
-        if (lines.ambiguous) return null;
-        const firstSection = lines.findIndex(line => /^##\s+/.test(line));
-        const header = (firstSection === -1 ? lines : lines.slice(0, firstSection)).join("\n");
+        const read = readHeader(text);
+        if (read.problem) return null;
+        const header = read.lines.join("\n");
         const labelled = /\*\*Profile confirmedAt:\*\*\s*`?([^\s`|(]+)`?/.exec(header);
         if (labelled) return labelled[1];
         const plain = /Profile confirmedAt:\s*`?([^\s`|(]+)`?/.exec(header);
@@ -691,5 +723,6 @@ module.exports = {
     canExecute,
     proposalsDirOf,
     readProfileConfirmedAt,
-    readStrategyConfirmedAt
+    readStrategyConfirmedAt,
+    maskIgnored
 };

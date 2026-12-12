@@ -42,6 +42,8 @@ Add `proposalId` as an **optional** argument. A call without it keeps today's be
    - Its `AuditHelm Finding` line does not name `findingId`.
    - `status` is given and is not `In progress`.
    - `assignee` or `dismissReason` is given.
+   - A `note` is given and is blank.
+   - The proposal header (every line before the first `## ` heading) cannot be read safely: it has a code fence line, an HTML comment that is not a whole-line block with nothing after its end, or a `- **Label:**` line indented 4 or more columns. `canExecute` and `growth_proposals_validate` (rule `unreadable-header`) refuse the same headers.
    The error message names the failed condition.
 3. **Callers.** `growth-execute`, and `seo-fix`, `seo-autofix`, and `seo-verify` when `growth-execute` runs them, always pass `proposalId`. `PROPOSAL.template.md` (the scoped-write line from spec 52) says that the call passes `proposalId`. Keep the `growth-propose` ban unchanged.
 4. **Docs.** `MASTER_PLAN.md`, `README.md` (CLI flag), and `AGENTS.md` HITL lane 3 ("passes `proposalId`; the tool refuses out-of-scope writes").
