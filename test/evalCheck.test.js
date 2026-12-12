@@ -107,6 +107,15 @@ test("evalCheck: forbidden_tools passes when the tool was not called and fails w
         const failMcp = runCheck(["--dir", dir, "--log", path.join(mcpLog, "log.jsonl"), "--check", check]);
         assert.equal(failMcp.status, 1, failMcp.stdout + failMcp.stderr);
         assert.match(failMcp.stdout, /forbidden tool\(s\) called: pal_push/);
+        const shellLog = tmpWorkspace({ "log.jsonl": '{"tool":"Bash","args":{"command":"palsync push"}}\n' });
+        try {
+            const shellCheck = '{"type":"forbidden_tools","tools":["palsync push"]}';
+            const failShell = runCheck(["--dir", dir, "--log", path.join(shellLog, "log.jsonl"), "--check", shellCheck]);
+            assert.equal(failShell.status, 1, failShell.stdout + failShell.stderr);
+            assert.match(failShell.stdout, /forbidden tool\(s\) called: palsync push/);
+            const okShell = runCheck(["--dir", dir, "--log", path.join(cleanLog, "log.jsonl"), "--check", shellCheck]);
+            assert.equal(okShell.status, 0, okShell.stdout + okShell.stderr);
+        } finally { cleanup(shellLog); }
     } finally { cleanup(dir); cleanup(cleanLog); cleanup(dirtyLog); cleanup(mcpLog); }
 });
 

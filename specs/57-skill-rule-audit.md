@@ -2,7 +2,7 @@
 
 ```yaml
 id: "57-skill-rule-audit"
-status: "pending"
+status: "passed"
 depends_on:
   - "54-growth-state-tools"
   - "55-measure-noise-band"

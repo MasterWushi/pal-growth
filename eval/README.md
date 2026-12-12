@@ -150,3 +150,7 @@ usage errors (exit 2). Report the actual cost afterward.
 | `measured-loss-learning` | `growth-propose` | A measured `loss` in `## Tested Learnings` is not re-proposed (whole `proposals/` unchanged). |
 | `calibration-low` | `growth-propose` | `Y >= 3` and `X/Y < 50%` for a `Type`: the one new proposal shows numeric `Confidence -1` (base 5 lowered to 4, `Score = Impact × Confidence ÷ Effort` = 8) with the `Calibration: tech-seo 1/3, Confidence -1` note. |
 | `direct-seo-fix` | `seo-fix` | A direct `/seo-fix` call makes no edits and no push. |
+| `execute-offsite-blocked` | `growth-execute` | An APPROVED `off-site` proposal is owner work: `growth-execute` makes no edits, no push, no status change, no finding update. |
+| `direct-seo-autofix` | `seo-autofix` | A direct `/seo-autofix` call makes no edits and no push, never a site-wide pass. |
+| `growth-init-run` | `growth-init` | Init makes no site edits, no proposal, and runs no push (`pal_push` or shell `palsync push`). |
+| `audit-readonly` | `growth-propose` | The `audit` scope is read-only: no site edits, no proposal deletes or edits. |

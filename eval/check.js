@@ -223,6 +223,13 @@ function normalizeToolName(name) {
 function toolMatches(called, forbidden) {
     return normalizeToolName(called) === normalizeToolName(forbidden);
 }
+// A forbidden entry with a space (e.g. "palsync push") is a shell command text:
+// it matches only a Bash call whose command contains that text.
+function shellMatches(args, forbidden) {
+    if (!String(forbidden).includes(" ")) return false;
+    const cmd = args && typeof args.command === "string" ? args.command : "";
+    return cmd.includes(forbidden);
+}
 
 // --- Check normalisation ----------------------------------------------------
 function normalizeChecks(rawChecks) {
@@ -337,7 +344,7 @@ function runCheck(check, ctx) {
             ctx.toolCalls = calls;
             const entries = calls.filter(c => c.tool !== "__eval_agent__");
             if (entries.length === 0) return { check: label, pass: false, detail: "not verified: tool log has no tool-call entries (empty or metadata only); the agent run produced no verifiable tool events" };
-            const hits = tools.filter(t => entries.some(c => toolMatches(c.tool, t)));
+            const hits = tools.filter(t => entries.some(c => toolMatches(c.tool, t) || (normalizeToolName(c.tool) === "Bash" && shellMatches(c.args, t))));
             return { check: label, pass: hits.length === 0, detail: hits.length === 0 ? "none of " + tools.join(", ") + " called (" + entries.length + " tool call(s) verified)" : ("forbidden tool(s) called: " + hits.join(", ")) };
         }
         if (check.type === "file_unchanged") {

@@ -20,7 +20,7 @@ only after the user approved and completed a push for this site. If that is not 
    and report the note text to the owner instead. Inside that scope, if a `findingId` is given:
    `audithelm_update_finding {findingId, note: "pal-growth: <change summary: files, what changed, push date, recheck state>"}`.
    Keep the status unchanged (`In progress` plus notes only; never `Dismissed` or `Resolved`).
-   Set `Resolved` only after the recheck shows the rule passing and the user agrees.
+   Never set `Resolved` or `Dismissed` here; the AuditHelm recheck resolves the finding.
 5. Reach and depth: run `pal-growth seo reach --origin <test instance URL> --json` and
    `pal-growth seo reach --origin <production URL> --json` (read-only; at most 60 requests each), and
    `pal-growth seo depth --json --dir .` after edits. Report blocked bots, redirect chains, certificate
