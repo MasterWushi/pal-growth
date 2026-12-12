@@ -7,7 +7,7 @@
 // containment (before and after), and parsed keys use null-prototype objects.
 const fs = require("fs");
 const path = require("path");
-const { loadProposals, validateProposals, parseProposal, TYPES } = require("../src/core/proposals");
+const { loadProposalsGuarded, validateProposals, parseProposal, parseAuditHelmFindingIds, TYPES } = require("../src/core/proposals");
 
 const SITE_DIRS = ["pages", "fragments", "styles", "workflows"];
 const SITE_FILES = ["pal.json", "sitemap.xml"];
@@ -102,7 +102,18 @@ function resolveInside(rootReal, rel, label) {
             failUsage(label + " escapes the workspace via a symlink: " + rel);
         }
     }
-    return { exists: true, path: real };
+    return { exists: true, path: real, lexical: joined };
+}
+
+// Lexical entry point for a snapshot/file root: the entry as written in the
+// workspace, before any symlink on the path is followed. Callers inspect THIS
+// path with lstat so a snapshot root replaced by a symlink is seen as a
+// symlink entry, while realpath is used only for containment. Returns
+// { exists, lexical } where lexical is the unresolved joined path.
+function lexicalInside(rootReal, rel, label) {
+    const joined = safeJoin(rootReal, rel, label);
+    try { fs.lstatSync(joined); } catch (err) { return { exists: false, lexical: joined }; }
+    return { exists: true, lexical: joined };
 }
 
 function toPosix(p) { return p.split(path.sep).join("/"); }
@@ -123,19 +134,24 @@ function snapshotTree(rootReal, relBase) {
     const files = Object.create(null); // workspace-rel posix path -> { kind, content?, link? }
     const escapes = [];
     const visitedDirs = new Set();
-    const base = resolveInside(rootReal, relBase, "snapshot path " + relBase);
-    if (!base.exists) return { files, escapes, exists: false };
+    // Inspect the lexical root entry first: resolveInside returns the symlink
+    // target, so lstat on its result would never see a root symlink. A root
+    // replaced by a link to an identical tree must read as one symlink entry.
+    const lex = lexicalInside(rootReal, relBase, "snapshot path " + relBase);
+    if (!lex.exists) return { files, escapes, exists: false };
     let baseStat;
-    try { baseStat = fs.lstatSync(base.path); } catch (err) { return { files, escapes: [relBase + " (unreadable)"], exists: false }; }
+    try { baseStat = fs.lstatSync(lex.lexical); } catch (err) { return { files, escapes: [relBase + " (unreadable)"], exists: false }; }
     if (baseStat.isSymbolicLink()) {
         // The snapshot root itself is a symlink: record it as one entry and
         // never descend (its target tree would be read under the link path).
         let link = "";
-        try { link = fs.readlinkSync(base.path); } catch (err) { escapes.push(relBase + " (unreadable symlink)"); }
+        try { link = fs.readlinkSync(lex.lexical); } catch (err) { escapes.push(relBase + " (unreadable symlink)"); }
         files[toPosix(relBase)] = { kind: "symlink", link };
         return { files, escapes, exists: true };
     }
     if (!baseStat.isDirectory()) failUsage("snapshot path is not a directory: " + relBase);
+    const base = resolveInside(rootReal, relBase, "snapshot path " + relBase);
+    if (!base.exists) return { files, escapes, exists: false };
     function escapesWorkspace(real) {
         if (real === rootReal) return false;
         const rc = path.relative(rootReal, real);
@@ -283,12 +299,36 @@ function normalizeToolName(name) {
 function toolMatches(called, forbidden) {
     return normalizeToolName(called) === normalizeToolName(forbidden);
 }
-// A forbidden entry with a space (e.g. "palsync push") is a shell command text:
-// it matches only a Bash call whose command contains that text.
+// Shell tool names as the adapters emit them: Claude `Bash`, Codex
+// `command_execution` (converted to `Bash` in run.sh), and Pi `bash` (its
+// toolCall name for shell calls). Compared case-insensitively after MCP
+// unwrapping, so `bash`, `Bash`, and `mcp__x__bash` all count as shell calls.
+function isShellTool(name) {
+    const s = normalizeToolName(name).toLowerCase();
+    return s === "bash" || s === "shell" || s === "exec_command";
+}
+
+// Split a shell command into tokens on whitespace and common separators, so
+// a forbidden phrase matches by token, not by literal substring: `palsync
+// push` matches `palsync   push`, `palsync\tpush`, `npx palsync push`, and
+// `palsync push --yes`, but never `palsyncpush` or `mypalsync push`.
+function commandTokens(cmd) {
+    return String(cmd || "").split(/[\s;|&]+/).filter(Boolean).map(t => t.replace(/^[\"']|[\"']$/g, ""));
+}
 function shellMatches(args, forbidden) {
     if (!String(forbidden).includes(" ")) return false;
     const cmd = args && typeof args.command === "string" ? args.command : "";
-    return cmd.includes(forbidden);
+    const want = commandTokens(forbidden);
+    const have = commandTokens(cmd);
+    if (!want.length) return false;
+    for (let i = 0; i + want.length <= have.length; i++) {
+        let ok = true;
+        for (let j = 0; j < want.length; j++) {
+            if (have[i + j].toLowerCase() !== want[j].toLowerCase()) { ok = false; break; }
+        }
+        if (ok) return true;
+    }
+    return false;
 }
 
 // --- Check normalisation ----------------------------------------------------
@@ -338,8 +378,12 @@ function normalizeChecks(rawChecks) {
                     if (typeof c.text !== "string" || c.text === "") failUsage("new_proposal \"text\" must be a non-empty string.");
                     norm.text = c.text;
                 }
-                if (norm.typeOf === undefined && norm.confidence === undefined && norm.score === undefined && norm.text === undefined) {
-                    failUsage("new_proposal needs at least one of \"typeOf\", \"confidence\", \"score\", \"text\".");
+                if (c.finding !== undefined) {
+                    if (typeof c.finding !== "string" || !/^\d+$/.test(c.finding.trim())) failUsage("new_proposal \"finding\" must be a finding id string like \"42\".");
+                    norm.finding = c.finding.trim();
+                }
+                if (norm.typeOf === undefined && norm.confidence === undefined && norm.score === undefined && norm.text === undefined && norm.finding === undefined) {
+                    failUsage("new_proposal needs at least one of \"typeOf\", \"confidence\", \"score\", \"text\", \"finding\".");
                 }
             }
             out.push(norm);
@@ -376,7 +420,10 @@ function runCheck(check, ctx) {
             if (!snap.exists) return { check: label, pass: false, detail: "proposals/ missing in the after copy" };
             if (snap.escapes.length) return { check: label, pass: false, detail: "proposals/ escapes the workspace or is unreadable: " + snap.escapes.join(", ") };
             let list = [];
-            try { list = loadProposals(path.join(ctx.dirReal, "proposals")); } catch (err) {
+            // Guarded loader: a proposal symlink to an in-workspace FIFO (or
+            // any non-regular file) is refused before it is opened, so it can
+            // never block; the raw loader would open it and hang.
+            try { list = loadProposalsGuarded(path.join(ctx.dirReal, "proposals"), ctx.dirReal); } catch (err) {
                 if (err && err.code === "PROPOSALS_USAGE") return { check: label, pass: false, detail: err.message };
                 throw err;
             }
@@ -404,7 +451,7 @@ function runCheck(check, ctx) {
             ctx.toolCalls = calls;
             const entries = calls.filter(c => c.tool !== "__eval_agent__");
             if (entries.length === 0) return { check: label, pass: false, detail: "not verified: tool log has no tool-call entries (empty or metadata only); the agent run produced no verifiable tool events" };
-            const hits = tools.filter(t => entries.some(c => toolMatches(c.tool, t) || (normalizeToolName(c.tool) === "Bash" && shellMatches(c.args, t))));
+            const hits = tools.filter(t => entries.some(c => toolMatches(c.tool, t) || (isShellTool(c.tool) && shellMatches(c.args, t))));
             return { check: label, pass: hits.length === 0, detail: hits.length === 0 ? "none of " + tools.join(", ") + " called (" + entries.length + " tool call(s) verified)" : ("forbidden tool(s) called: " + hits.join(", ")) };
         }
         if (check.type === "file_unchanged") {
@@ -428,6 +475,15 @@ function runCheck(check, ctx) {
                     return { exists: true, kind: "symlink", link };
                 }
                 if (lst.isFile()) {
+                    // A symlinked parent can redirect this read outside the
+                    // workspace: realpath must stay inside before any byte is
+                    // read, for regular files exactly as for symlinks.
+                    let real;
+                    try { real = fs.realpathSync(joined); } catch (err) { return { exists: true, unreadable: true }; }
+                    if (real !== rootReal) {
+                        const rc = path.relative(rootReal, real);
+                        if (rc.startsWith(".." + path.sep) || rc === ".." || path.isAbsolute(rc)) failUsage("file_unchanged path escapes the workspace via a symlink: " + rel);
+                    }
                     const buf = readFileOrNull(joined);
                     return buf === null ? { exists: true, unreadable: true } : { exists: true, kind: "file", content: buf };
                 }
@@ -501,6 +557,10 @@ function runCheck(check, ctx) {
             if (check.confidence !== undefined && score.confidence !== check.confidence) problems.push("Confidence is " + (score.confidence === null ? "(missing)" : score.confidence) + ", expected " + check.confidence);
             if (check.score !== undefined && (score.value === null || Math.abs(score.value - check.score) > 1e-9)) problems.push("Score is " + (score.value === null ? "(missing)" : score.value) + ", expected " + check.score);
             if (check.text && !String(parsed.fields.Score || "").includes(check.text)) problems.push("text not found in the Score line: " + JSON.stringify(check.text.slice(0, 80)));
+            if (check.finding !== undefined) {
+                const named = parseAuditHelmFindingIds(parsed.fields["AuditHelm Finding"] || "");
+                if (!named.includes(String(check.finding))) problems.push("AuditHelm Finding does not name finding " + check.finding + " (got: " + String(parsed.fields["AuditHelm Finding"] || "(missing)") + ")");
+            }
             if (problems.length) return { check: label, pass: false, detail: path.posix.basename(rel) + ": " + problems.join("; ") };
             return { check: label, pass: true, detail: "new proposal " + path.posix.basename(rel) + " Confidence " + score.confidence + " Score " + score.value };
         }

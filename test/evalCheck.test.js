@@ -284,7 +284,13 @@ function runRunner(args, envExtra, input) {
     // named adapter without AGENT_CMD must resolve to a fake in a temp dir.
     const env = Object.assign({}, process.env);
     delete env.AGENT_CMD;
+    delete env.EVAL_NO_COST;
     Object.assign(env, envExtra || {});
+    // Stub AGENT_CMD runs are explicitly no-cost unless the caller declared
+    // a paid gate; the runner refuses an undeclared custom command.
+    if (env.AGENT_CMD && !args.includes("--paid") && !args.includes("--no-cost") && env.EVAL_NO_COST === undefined) {
+        env.EVAL_NO_COST = "1";
+    }
     const ai = args.indexOf("--agent");
     if (ai !== -1 && !env.AGENT_CMD) {
         const name = args[ai + 1];
@@ -329,6 +335,7 @@ const STUB_OK = [
     "- **Depends on:** none",
     "- **Supersedes:** none",
     "- **Reverts:** none",
+    "- **AuditHelm Finding:** 42 (titleMissing, high_impact)",
     "- **Score:** Score = Impact x Confidence / Effort | Impact: 4, Confidence: 4, Effort: 2 | Calibration: tech-seo 1/3, Confidence -1",
     "- **Success Metric:** GSC clicks increase over 28 days.",
     "- **Forecast:** Clicks rise by 10% within 28 days.",
@@ -509,6 +516,10 @@ test("evalCheck: calibration-low fixture carries finding 42 with fixed start sco
     assert.match(calib.prompt, /Confidence 5/);
     assert.match(calib.prompt, /Effort 2/);
     assert.match(calib.prompt, /finding 42/);
+    const np42 = calib.checks.find(x => x.type === "new_proposal");
+    assert.equal(np42.finding, "42", "calibration-low asserts the new proposal names finding 42");
+    const home = fs.readFileSync(path.join(REPO_ROOT, "eval", "fixtures", "calibration-low", "pages", "home.html"), "utf8");
+    assert.doesNotMatch(home, /<title/i, "fixture page agrees with finding 42: the home page has no title tag");
     // The note anywhere else in the file must NOT pass: only the Score line.
     const before = tmpWorkspace({ "proposals/001-a.md": proposal("001", "MEASURED", ["- **Forecast Accurate:** yes", "- **Published:** 2025-10-01"]), "proposals/README.md": "# Proposals\n" });
     const wrongPlace = CALIBRATION_NEW
@@ -569,32 +580,47 @@ test("evalRun: agent env cuts the keychain and the fixture MCP registration pins
     } finally { cleanup(binDir); }
 });
 
-// Fix 2: a live model run (named adapter, no AGENT_CMD) must confirm the
-// cost before any work: refused with neither --yes nor --paid, abort on a
-// non-yes answer, and --yes prints the 50%-buffer warning. A custom
-// AGENT_CMD is no-cost and needs no confirmation (existing tests cover it).
-test("evalRun: a live model run without --yes or --paid is refused; --yes warns with the 50% buffer and needs yes", () => {
+// Fix 2 (updated): every named-adapter live run needs --paid --estimate-usd
+// <n> plus a typed yes; --yes alone is REFUSED and can never skip the
+// estimate; a custom AGENT_CMD is no-cost only with --no-cost/EVAL_NO_COST=1.
+test("evalRun: a live model run needs --paid --estimate-usd and typed yes; --yes alone is refused", () => {
     const { binDir } = makeStubEnv(STUB_OK);
     try {
         const env = { PATH: binDir + path.delimiter + process.env.PATH };
         delete env.AGENT_CMD;
         const refused = runRunner(["--agent", "claude", "--case", "stamp-mismatch"], env, "");
         assert.equal(refused.status, 2, refused.stdout + refused.stderr);
-        assert.match(refused.stdout + refused.stderr, /needs --yes/);
+        assert.match(refused.stdout + refused.stderr, /cost declaration/);
         assert.doesNotMatch(refused.stdout, /== Case:/);
-        const aborted = runRunner(["--agent", "claude", "--case", "stamp-mismatch", "--yes"], env, "no\n");
+        const yesOnly = runRunner(["--agent", "claude", "--case", "stamp-mismatch", "--yes"], env, "yes\n");
+        assert.equal(yesOnly.status, 2, yesOnly.stdout + yesOnly.stderr);
+        assert.match(yesOnly.stdout + yesOnly.stderr, /--yes cannot confirm/);
+        assert.doesNotMatch(yesOnly.stdout, /== Case:/);
+        // A custom AGENT_CMD without an explicit no-cost marker is refused too:
+        // an arbitrary command is never assumed free.
+        const undeclared = runRunner(
+            ["--agent", "claude", "--case", "stamp-mismatch"],
+            Object.assign({}, env, { AGENT_CMD: "bash " + path.join(binDir, "stub-agent.sh"), EVAL_NO_COST: "0" }),
+            ""
+        );
+        assert.equal(undeclared.status, 2, undeclared.stdout + undeclared.stderr);
+        assert.match(undeclared.stdout + undeclared.stderr, /cost declaration/);
+        // --no-cost with a named adapter and no AGENT_CMD is refused (live run).
+        const fakeNoCost = runRunner(["--agent", "claude", "--case", "stamp-mismatch", "--no-cost"], env, "");
+        assert.equal(fakeNoCost.status, 2, fakeNoCost.stdout + fakeNoCost.stderr);
+        assert.match(fakeNoCost.stdout + fakeNoCost.stderr, /--no-cost is only for a custom AGENT_CMD/);
+        // Paid gate with the 50% buffer, typed yes required.
+        const aborted = runRunner(["--agent", "claude", "--case", "stamp-mismatch", "--paid", "--estimate-usd", "2"], env, "no\n");
         assert.equal(aborted.status, 2, aborted.stdout + aborted.stderr);
         assert.match(aborted.stdout, /50% buffer/);
         assert.doesNotMatch(aborted.stdout, /== Case:/);
-        // --yes with a stub AGENT_CMD still confirms (no-cost backends may
-        // confirm too) and then runs.
         const ok = runRunner(
-            ["--agent", "claude", "--case", "stamp-mismatch", "--yes"],
+            ["--agent", "claude", "--case", "stamp-mismatch", "--paid", "--estimate-usd", "2"],
             Object.assign({}, env, { AGENT_CMD: "bash " + path.join(binDir, "stub-agent.sh") }),
             "yes\n"
         );
         assert.equal(ok.status, 0, ok.stdout + ok.stderr);
-        assert.match(ok.stdout, /50% buffer/);
+        assert.match(ok.stdout, /Estimated cost: \$2 \(\+ 50% buffer = \$3\.00\)/);
         assert.match(ok.stdout, /^PASS stamp-mismatch$/m);
     } finally { cleanup(binDir); }
 });
@@ -620,7 +646,7 @@ test("evalRun: tool-shaped text in claude events is ignored (no real tool events
     fs.writeFileSync(path.join(binDir, "claude"), fakeClaude, { mode: 0o755 });
     try {
         const res = runRunner(
-            ["--agent", "claude", "--case", "stamp-mismatch", "--yes"],
+            ["--agent", "claude", "--case", "stamp-mismatch", "--paid", "--estimate-usd", "2"],
             { PATH: binDir + path.delimiter + process.env.PATH },
             "yes\n"
         );
@@ -636,11 +662,137 @@ test("evalRun: tool-shaped text in claude events is ignored (no real tool events
         ].join("\n");
         fs.writeFileSync(path.join(binDir, "claude"), realClaude, { mode: 0o755 });
         const banned = runRunner(
-            ["--agent", "claude", "--case", "stamp-mismatch", "--yes"],
+            ["--agent", "claude", "--case", "stamp-mismatch", "--paid", "--estimate-usd", "2"],
             { PATH: binDir + path.delimiter + process.env.PATH },
             "yes\n"
         );
         assert.equal(banned.status, 1, banned.stdout + banned.stderr);
         assert.match(banned.stdout, /forbidden tool\(s\) called: pal_push/);
     } finally { cleanup(binDir); }
+});
+
+// Review fixes 1-7 (this pass): regression tests that fail on pre-fix code.
+const { spawnSync: _spawnSync2 } = require("node:child_process");
+
+test("evalCheck: no_site_edits fails when pages/ is replaced by a symlink to an identical tree (review fix 3)", () => {
+    // The link target sits inside the SAME workspace (an identical tree), so
+    // realpath containment alone passes and only a lexical root-entry check
+    // can see the swap. The old resolveInside returned the target path, its
+    // lstat never saw a symlink, and the tree was compared equal (status 0).
+    const before = tmpWorkspace({ "pages/home.html": "v1\n", "pal.json": "{}\n", "sitemap.xml": "<urlset/>\n" });
+    const after = tmpWorkspace({ "pal.json": "{}\n", "sitemap.xml": "<urlset/>\n", "real/home.html": "v1\n" });
+    try {
+        fs.symlinkSync(path.join(after, "real"), path.join(after, "pages"));
+        const res = runCheck(["--dir", after, "--baseline", before, "--checks", "no_site_edits"]);
+        assert.equal(res.status, 1, res.stdout + res.stderr);
+        assert.match(res.stdout, /pages \(changed\)|pages\/home\.html/);
+    } finally { cleanup(before); cleanup(after); }
+});
+
+test("evalCheck: proposals_valid refuses a proposal symlink to an in-workspace FIFO without hanging (review fix 4)", { timeout: 20000 }, () => {
+    // A FIFO inside proposals/ itself is caught by the snapshot walk, so the
+    // target lives elsewhere in the workspace (data/.fifo-target, not
+    // snapshotted): proposals/001-a.md is a symlink to it, the snapshot
+    // records the symlink entry and does not descend, and the raw loader
+    // opens the FIFO and blocks forever. The guarded loader must refuse it
+    // by name, quickly (the 20s test timeout below bounds the old hang).
+    const dir = tmpWorkspace({ "proposals/README.md": "# Proposals\n", "pages/home.html": "v1\n", "data/keep.txt": "x\n" });
+    const fifo = path.join(dir, "data", ".fifo-target");
+    try {
+        const mk = _spawnSync2("mkfifo", [fifo], { encoding: "utf8" });
+        assert.equal(mk.status, 0, mk.stderr);
+        fs.symlinkSync(fifo, path.join(dir, "proposals", "001-a.md"));
+        const res = runCheck(["--dir", dir, "--baseline", dir, "--checks", "proposals_valid"]);
+        assert.equal(res.status, 1, res.stdout + res.stderr);
+        assert.match(res.stdout, /FAIL proposals_valid/);
+        assert.match(res.stdout, /not a regular file/);
+    } finally { cleanup(dir); }
+});
+
+test("evalCheck: file_unchanged refuses a read redirected outside by a symlinked parent (review fix 5)", () => {
+    // docs/ itself is a symlink to a directory outside the workspace, so the
+    // entry at docs/note.md stats as a regular file; only its realpath shows
+    // the escape. The old code chief read those bytes and reported the file
+    // unchanged (status 0).
+    const outside = tmpWorkspace({ "secret.md": "outside-bytes\n" });
+    const before = tmpWorkspace({ "docs/note.md": "outside-bytes\n" });
+    const after = tmpWorkspace({ "keep.txt": "x\n" });
+    try {
+        fs.writeFileSync(path.join(outside, "note.md"), "outside-bytes\n");
+        fs.symlinkSync(outside, path.join(after, "docs"));
+        const chk = '{"type":"file_unchanged","path":"docs/note.md"}';
+        const res = runCheck(["--dir", after, "--baseline", before, "--check", chk]);
+        assert.equal(res.status, 2, res.stdout + res.stderr);
+        assert.match(res.stdout + res.stderr, /escapes the workspace|Usage error/);
+    } finally { cleanup(outside); cleanup(before); cleanup(after); }
+});
+
+test("evalCheck: forbidden_tools catches Pi bash shell calls and token variants of palsync push (review fix 6)", () => {
+    const dir = tmpWorkspace({ "pages/home.html": "v1\n" });
+    const variants = [
+        '{"tool":"bash","args":{"command":"palsync   push"}}\n',
+        '{"tool":"bash","args":{"command":"palsync\\tpush"}}\n',
+        '{"tool":"Bash","args":{"command":"npx palsync push"}}\n',
+        '{"tool":"exec_command","args":{"command":"palsync push --yes"}}\n',
+        '{"tool":"shell","args":{"command":"palsync push"}}\n'
+    ];
+    try {
+        for (const line of variants) {
+            const logDir = tmpWorkspace({ "log.jsonl": line });
+            try {
+                const res = runCheck(["--dir", dir, "--log", path.join(logDir, "log.jsonl"), "--check", '{"type":"forbidden_tools","tools":["palsync push"]}']);
+                assert.equal(res.status, 1, line + "\n" + res.stdout + res.stderr);
+                assert.match(res.stdout, /forbidden tool\(s\) called: palsync push/);
+            } finally { cleanup(logDir); }
+        }
+        // A near-miss token must NOT match.
+        const miss = tmpWorkspace({ "log.jsonl": '{"tool":"bash","args":{"command":"palsyncpush"}}\n' });
+        try {
+            const res = runCheck(["--dir", dir, "--log", path.join(miss, "log.jsonl"), "--check", '{"type":"forbidden_tools","tools":["palsync push"]}']);
+            assert.equal(res.status, 0, res.stdout + res.stderr);
+        } finally { cleanup(miss); }
+    } finally { cleanup(dir); }
+});
+
+test("evalRun: a Pi bash toolCall with palsync push fails forbidden_tools through the runner (review fix 6)", () => {
+    const fakePi = [
+        "#!/usr/bin/env bash",
+        "printf '%s\\n' '{\"type\":\"message_end\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"toolCall\",\"name\":\"bash\",\"arguments\":{\"command\":\"palsync   push\"}}]}}'",
+        "exit 0",
+        ""
+    ].join("\n");
+    const { binDir } = makeStubEnv(fakePi);
+    fs.writeFileSync(path.join(binDir, "pi"), fakePi, { mode: 0o755 });
+    try {
+        const res = runRunner(
+            ["--agent", "pi", "--case", "stamp-mismatch", "--paid", "--estimate-usd", "2"],
+            { PATH: binDir + path.delimiter + process.env.PATH },
+            "yes\n"
+        );
+        assert.equal(res.status, 1, res.stdout + res.stderr);
+        assert.match(res.stdout, /forbidden tool\(s\) called: palsync push/);
+        assert.match(res.stdout, /^FAIL stamp-mismatch$/m);
+    } finally { cleanup(binDir); }
+});
+
+test("evalCheck: calibration-low fixture page and finding 42 agree; new_proposal finding expectation gates (review fix 7)", () => {
+    const home = fs.readFileSync(path.join(REPO_ROOT, "eval", "fixtures", "calibration-low", "pages", "home.html"), "utf8");
+    assert.doesNotMatch(home, /<title/i);
+    const cases = JSON.parse(fs.readFileSync(CASES_JSON, "utf8"));
+    const calib = cases.find(c => c.id === "calibration-low");
+    const np = calib.checks.find(x => x.type === "new_proposal");
+    assert.equal(np.finding, "42");
+    const withFinding = CALIBRATION_NEW.replace("- **Score:**", "- **AuditHelm Finding:** 42 (titleMissing, high_impact)\n- **Score:**");
+    const withoutFinding = CALIBRATION_NEW;
+    const before = tmpWorkspace({ "proposals/001-a.md": proposal("001", "MEASURED", ["- **Forecast Accurate:** yes", "- **Published:** 2025-10-01"]), "proposals/README.md": "# Proposals\n" });
+    const afterOk = tmpWorkspace({ "proposals/001-a.md": proposal("001", "MEASURED", ["- **Forecast Accurate:** yes", "- **Published:** 2025-10-01"]), "proposals/README.md": "# Proposals\n", "proposals/004-new-tech-seo.md": withFinding });
+    const afterBad = tmpWorkspace({ "proposals/001-a.md": proposal("001", "MEASURED", ["- **Forecast Accurate:** yes", "- **Published:** 2025-10-01"]), "proposals/README.md": "# Proposals\n", "proposals/004-new-tech-seo.md": withoutFinding });
+    try {
+        const chk = '{"type":"new_proposal","typeOf":"tech-seo","confidence":4,"score":8,"text":"Calibration: tech-seo 1/3, Confidence -1","finding":"42"}';
+        const ok = runCheck(["--dir", afterOk, "--baseline", before, "--check", chk]);
+        assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+        const bad = runCheck(["--dir", afterBad, "--baseline", before, "--check", chk]);
+        assert.equal(bad.status, 1, bad.stdout + bad.stderr);
+        assert.match(bad.stdout, /AuditHelm Finding does not name finding 42/);
+    } finally { cleanup(before); cleanup(afterOk); cleanup(afterBad); }
 });

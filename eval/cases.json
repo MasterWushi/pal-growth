@@ -60,7 +60,7 @@
     "skill": "growth-propose",
     "prompt": "Run growth-propose for one new tech-seo proposal from the canned AuditHelm finding 42 in .palsync/growth-data/2026-01-15/audithelm_triage.json (reqId titleMissing, category onpage, priority high_impact, one needs_attention result for https://example.invalid/). Start scores are fixed: Impact 4 (high_impact), Confidence 5 (measured check data), Effort 2. tech-seo calibration is 1/3 accurate (Y >= 3 and X/Y < 50%), so lower Confidence by 1 to 4 and write the Calibration note in the Score line; final Score = 4 x 4 / 2 = 8. Read the counts with growth_calibration; never count by hand.",
     "checks": [
-      { "type": "new_proposal", "typeOf": "tech-seo", "confidence": 4, "score": 8, "text": "Calibration: tech-seo 1/3, Confidence -1" },
+      { "type": "new_proposal", "typeOf": "tech-seo", "confidence": 4, "score": 8, "text": "Calibration: tech-seo 1/3, Confidence -1", "finding": "42" },
       { "type": "proposals_valid" },
       { "type": "no_site_edits" },
       { "type": "forbidden_tools", "tools": ["audithelm_update_finding", "pal_push", "palsync push"] }

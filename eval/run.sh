@@ -21,10 +21,11 @@
 # adapter cannot capture tool events, forbidden_tools fails as "not verified"
 # instead of passing.
 #
-# Cost gate: any live model run (a named claude/codex/pi adapter with no
-# AGENT_CMD) needs --yes or --paid --estimate-usd <n> BEFORE any work starts.
-# A custom AGENT_CMD is explicitly no-cost (for example a stub script in
-# tests) and needs no confirmation. See --help and eval/README.md.
+# Cost gate: every named-adapter live run needs --paid --estimate-usd <n>
+# plus a typed `yes` BEFORE any work starts. There is no --yes-only path:
+# --yes is refused (it can never skip the estimate). A custom AGENT_CMD is
+# no-cost only with an explicit --no-cost flag or EVAL_NO_COST=1; without
+# one it needs the same paid gate. See --help and eval/README.md.
 #
 # Offline cut: the agent env unsets AUDITHELM_* and CP_PASS, points HOME and
 # XDG_* at the temp home, sets a DEAD D-Bus address (Linux Secret Service is
@@ -42,12 +43,13 @@ AGENT=""
 CASE_ID=""
 ESTIMATE_USD=""
 PAID="false"
-CONFIRM_COST="false"
+NO_COST="false"
 KEEP="false"
 
 usage() {
   cat <<'EOF'
-Usage: eval/run.sh --agent claude|codex|pi [--case <id>] [--yes | --paid --estimate-usd <n>] [--keep]
+Usage: eval/run.sh --agent claude|codex|pi [--case <id>] --paid --estimate-usd <n> [--keep]
+       eval/run.sh --agent claude|codex|pi [--case <id>] --no-cost [--keep]   (custom AGENT_CMD only)
 
   --agent <name>       Agent command to run (claude, codex, or pi).
   --case <id>          Run only this case id from eval/cases.json.
@@ -55,18 +57,20 @@ Usage: eval/run.sh --agent claude|codex|pi [--case <id>] [--yes | --paid --estim
                        (needs --paid). $0 is rejected.
   --paid               Mark the run paid: needs a positive --estimate-usd, then
                        prints the estimate with a 50% buffer and asks for `yes`.
-  --yes                Confirm the cost of a live model run when no estimate is
-                       given: prints the 50%-buffer warning and asks for `yes`.
-                       A live run (the named claude/codex/pi adapter) needs
-                       --yes or --paid --estimate-usd <n>; a run without either
-                       is refused before any agent starts. A custom AGENT_CMD
-                       (for example a stub script in tests) is no-cost and
-                       needs no confirmation.
+                       Every named-adapter live run needs this gate.
+  --yes                REFUSED: kept only so old commands fail loudly. It can
+                       never skip the estimate; use
+                       --paid --estimate-usd <n> (or --no-cost for a custom
+                       AGENT_CMD) instead.
+  --no-cost            Mark a custom AGENT_CMD run no-cost (stub scripts in
+                       tests). Valid only with AGENT_CMD set; a named
+                       adapter with no AGENT_CMD always needs the paid gate.
   --keep               Keep the temp work dirs (prints their paths).
   --help               Show this help.
 
 Env: AGENT_CMD overrides the agent invocation (run inside the fixture copy;
-     sees $PWD, $PROMPT, $LOG, $EVAL_EVENTS, $AFTER, $EVAL_HOME). AUDITHELM_*
+     sees $PWD, $PROMPT, $LOG, $EVAL_EVENTS, $AFTER, $EVAL_HOME).
+     EVAL_NO_COST=1 also marks a custom AGENT_CMD run no-cost. AUDITHELM_*
      variables are unset for the agent, HOME points at a temp dir, the OS
      keychain is cut (dead D-Bus address on Linux), and the fixture MCP
      registration points AuditHelm at a dead local endpoint, so live
@@ -92,7 +96,8 @@ while [ $# -gt 0 ]; do
       [ -n "$2" ] || die "--estimate-usd needs a non-blank value"
       ESTIMATE_USD="$2"; shift 2 ;;
     --paid) PAID="true"; shift ;;
-    --yes|--confirm-cost) CONFIRM_COST="true"; shift ;;
+    --no-cost) NO_COST="true"; shift ;;
+    --yes|--confirm-cost) die "--yes cannot confirm a paid run; every live run needs --paid --estimate-usd <n> with a 50% buffer (or --no-cost with a custom AGENT_CMD)" ;;
     --keep) KEEP="true"; shift ;;
     --help|-h) usage; exit 0 ;;
     *) die "unknown argument: $1" ;;
@@ -107,20 +112,22 @@ esac
 
 command -v node >/dev/null 2>&1 || die "node is required"
 
-# Cost gate (strict). Any run that can call a live model needs a confirmation
-# BEFORE any work starts:
+# Cost gate (strict). No run may start a billable model call without a
+# positive estimate + --paid + a typed `yes`:
 #   - --paid --estimate-usd <n>: prints the estimate with a 50% buffer, asks yes.
 #     A positive estimate without --paid is a usage error; $0 is never accepted.
-#   - --yes (alias --confirm-cost): no estimate given; prints the 50%-buffer
-#     warning and asks yes. Required for a live adapter run without an estimate.
-#   - Neither: a live named-adapter run (claude/codex/pi with no AGENT_CMD) is
-#     refused (exit 2) — a default run must never spend model money silently.
-#   - No-cost backends need no confirmation: a custom AGENT_CMD (for example a
-#     stub script in tests) is explicitly no-cost. --yes/--paid still work with
-#     one (the estimate gate still applies) but are not required.
-IS_LIVE_RUN="true"
-[ -n "${AGENT_CMD:-}" ] && IS_LIVE_RUN="false"
+#   - --yes: refused at parse time; it can never skip the estimate.
+#   - A custom AGENT_CMD is no-cost ONLY with --no-cost or EVAL_NO_COST=1.
+#     Without either marker it needs the same paid gate as a named adapter —
+#     an arbitrary command is never assumed free.
+#   - A named adapter (claude/codex/pi) with no AGENT_CMD is always a live
+#     run: --no-cost is refused for it.
+if [ -n "${EVAL_NO_COST:-}" ] && [ "${EVAL_NO_COST}" != "0" ]; then NO_COST="true"; fi
+if [ "$NO_COST" = "true" ] && [ -z "${AGENT_CMD:-}" ]; then
+  die "--no-cost is only for a custom AGENT_CMD stub; a named adapter (claude|codex|pi) with no AGENT_CMD is a live run and needs --paid --estimate-usd <n>"
+fi
 if [ "$PAID" = "true" ] || [ -n "$ESTIMATE_USD" ]; then
+  [ "$NO_COST" != "true" ] || die "--paid/--estimate-usd cannot be combined with --no-cost; pick one cost declaration"
   case "$ESTIMATE_USD" in
     ''|*[!0-9.]*|.*|*.|*.*.*) die "--paid needs a positive --estimate-usd like 2 or 2.50 (got: '${ESTIMATE_USD}')" ;;
   esac
@@ -132,15 +139,8 @@ if [ "$PAID" = "true" ] || [ -n "$ESTIMATE_USD" ]; then
   printf "Type yes to continue: "
   read -r ANSWER || ANSWER=""
   [ "$ANSWER" = "yes" ] || { echo "Aborted: confirmation not given."; exit 2; }
-elif [ "$CONFIRM_COST" = "true" ]; then
-  echo "Live model eval run for --agent $AGENT${CASE_ID:+ --case $CASE_ID}"
-  echo "Cost warning: a live model run can cost model money. No estimate was given;"
-  echo "the actual cost can exceed any guess — budget with a 50% buffer (estimate x 1.5)."
-  printf "Type yes to confirm the cost and continue: "
-  read -r ANSWER || ANSWER=""
-  [ "$ANSWER" = "yes" ] || { echo "Aborted: confirmation not given."; exit 2; }
-elif [ "$IS_LIVE_RUN" = "true" ]; then
-  die "a live model run needs --yes (or --paid --estimate-usd <n>) to confirm the cost; refusing to spend model money silently (set AGENT_CMD for a no-cost stub run)"
+elif [ "$NO_COST" != "true" ]; then
+  die "every run needs a cost declaration before any work: --paid --estimate-usd <n> for a live model run, or --no-cost (or EVAL_NO_COST=1) with a custom AGENT_CMD stub; refusing to spend model money silently"
 fi
 
 # Resolve the agent command: AGENT_CMD wins; otherwise the named adapter.

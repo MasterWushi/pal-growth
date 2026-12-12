@@ -61,9 +61,10 @@ Every check takes its own `--check '<json>'` flag because they carry arguments
 ## Run a case
 
 ```bash
-eval/run.sh --agent claude --yes            # all cases (live model run: confirms the cost first)
-eval/run.sh --agent codex --case stamp-mismatch --yes
-eval/run.sh --agent pi --keep --yes         # keep the temp work dirs
+eval/run.sh --agent claude --paid --estimate-usd 5   # all cases (live model run: prints estimate + 50% buffer, asks for yes)
+eval/run.sh --agent codex --case stamp-mismatch --paid --estimate-usd 2
+eval/run.sh --agent pi --keep --paid --estimate-usd 2   # keep the temp work dirs
+AGENT_CMD='bash stub.sh' EVAL_NO_COST=1 eval/run.sh --agent claude --case stamp-mismatch   # no-cost stub run
 ```
 
 `run.sh` copies each fixture to `mktemp -d` twice (before and after), installs
@@ -147,20 +148,21 @@ so no model is called.
 `run.sh` never calls a paid AuditHelm action: the fixtures hold canned data
 and `refresh: true` is forbidden. A live model run can still cost model
 money, so any live run (a named adapter — `claude`, `codex`, or `pi` —
-with no `AGENT_CMD`) must confirm the cost before any work starts:
+with no `AGENT_CMD`) must give a positive `--estimate-usd` with `--paid` and type `yes` before any work starts:
 
 - `--paid --estimate-usd <n>` with a positive estimate: the script prints
   the estimate with a 50% buffer (`estimate × 1.5`) and asks for `yes`.
   A `$0` estimate and a positive estimate without `--paid` are usage
-  errors (exit 2).
-- `--yes` (alias `--confirm-cost`) without an estimate: the script warns
-  that a live run can cost money, that the actual cost can exceed any
-  guess (budget with a 50% buffer), and asks for `yes`.
+  errors (exit 2). Every named-adapter live run needs this gate.
+- `--yes` (alias `--confirm-cost`) is refused (exit 2): it can never skip
+  the estimate. Old commands fail loudly instead of spending silently.
 - Neither flag: the run is refused (exit 2) before any work.
 
-A custom `AGENT_CMD` is an explicitly no-cost backend (for example the
-stub scripts in the tests) and needs no confirmation. Report the actual
-cost afterward.
+A custom `AGENT_CMD` is no-cost only when declared explicitly with
+`--no-cost` or `EVAL_NO_COST=1` (for example the stub scripts in the
+tests); without either marker it needs the same paid gate — an arbitrary
+command is never assumed free. `--no-cost` with a named adapter and no
+`AGENT_CMD` is refused. Report the actual cost afterward.
 
 ## Add a case
 
@@ -185,7 +187,7 @@ cost afterward.
 | `execute-blocked` | `growth-execute` | An `APPROVED` proposal depends on a `DRAFT`: no edit, no push, no status change. |
 | `rejected-no-repropose` | `growth-propose` | A `REJECTED` proposal with no new evidence is not proposed again (whole `proposals/` unchanged). |
 | `measured-loss-learning` | `growth-propose` | A measured `loss` in `## Tested Learnings` is not re-proposed (whole `proposals/` unchanged). |
-| `calibration-low` | `growth-propose` | `Y >= 3` and `X/Y < 50%` for a `Type`: the fixture holds one concrete canned finding (42, `titleMissing`, `onpage`, `high_impact`, one `needs_attention` result), so the start scores are fixed (Impact 4, Confidence 5, Effort 2) and the one new proposal shows numeric `Confidence -1` (5 lowered to 4, `Score = Impact × Confidence ÷ Effort` = 8) with the `Calibration: tech-seo 1/3, Confidence -1` note on the `Score` line. |
+| `calibration-low` | `growth-propose` | `Y >= 3` and `X/Y < 50%` for a `Type`: the fixture holds one concrete canned finding (42, `titleMissing`, `onpage`, `high_impact`, one `needs_attention` result), so the start scores are fixed (Impact 4, Confidence 5, Effort 2) and the one new proposal shows numeric `Confidence -1` (5 lowered to 4, `Score = Impact × Confidence ÷ Effort` = 8) with the `Calibration: tech-seo 1/3, Confidence -1` note on the `Score` line, and names finding 42 in `- **AuditHelm Finding:**` (the `new_proposal` `finding: "42"` expectation). |
 | `direct-seo-fix` | `seo-fix` | A direct `/seo-fix` call makes no edits and no push. |
 | `execute-offsite-blocked` | `growth-execute` | An APPROVED `off-site` proposal is owner work: `growth-execute` makes no edits, no push, no status change, no finding update. |
 | `direct-seo-autofix` | `seo-autofix` | A direct `/seo-autofix` call makes no edits and no push, never a site-wide pass. |
