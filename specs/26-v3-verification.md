@@ -82,12 +82,11 @@ done
 for st in DRAFT APPROVED REJECTED SHIPPED_TEST PUBLISHED OWNER_DONE MEASURED; do grep -qF "$st" templates/PROPOSAL.template.md || { echo "template missing status $st"; exit 1; }; done
 for st in SHIPPED_TEST PUBLISHED OWNER_DONE MEASURED; do grep -qF "$st" skills/growth-measure/SKILL.md || { echo "growth-measure missing $st"; exit 1; }; done
 for st in REJECTED PUBLISHED OWNER_DONE MEASURED; do grep -qF "$st" skills/growth-execute/SKILL.md || { echo "growth-execute missing $st"; exit 1; }; done
-grep -qF MEASURED AGENTS.md || { echo "AGENTS.md lacks lifecycle"; exit 1; }
-for f in skills/growth-execute/SKILL.md skills/growth-init/SKILL.md templates/CLAUDE.growth.md AGENTS.md MASTER_PLAN.md README.md; do
+grep -qF MEASURED PURPOSE.md || { echo "PURPOSE.md lacks lifecycle"; exit 1; }
+for f in skills/growth-execute/SKILL.md skills/growth-init/SKILL.md templates/CLAUDE.growth.md PURPOSE.md README.md; do
   grep -qF 'growth-profile.json' "$f" || { echo "$f lacks profile file"; exit 1; }
 done
-for f in templates/CLAUDE.growth.md AGENTS.md; do grep -qiE 'never add analytics' "$f" || { echo "$f lacks analytics rule"; exit 1; }; done
-cmp -s MASTER_PLAN.md specs/MASTER_PLAN.md
+for f in templates/CLAUDE.growth.md AGENTS.md PURPOSE.md; do grep -qiE 'never add analytics' "$f" || { echo "$f lacks analytics rule"; exit 1; }; done
 [ "$(wc -w < templates/CLAUDE.growth.md)" -le 450 ] || { echo "managed block over 450 words"; exit 1; }
 for s in $SKILLS; do grep -qF "$s" templates/CLAUDE.growth.md || { echo "managed block lacks skill $s"; exit 1; }; done
 test -L CLAUDE.md
@@ -124,7 +123,7 @@ ids = [s["id"] for s in m["specs"]]
 for i in [f"{n}-" for n in range(16, 28)]:
     assert any(x.startswith(i) for x in ids), f"spec {i} missing"
 status = {s["id"]: s["status"] for s in m["specs"]}
-bad = [sid for sid, st in status.items() if st not in ("passed", "pending")]
+bad = [sid for sid, st in status.items() if st not in ("passed", "pending", "parked")]
 assert not bad, bad
 # Pending specs are allowed only as a contiguous tail of the active chain.
 seen_pending = False
@@ -132,7 +131,7 @@ for sid in m["execution_order"]:
     if status[sid] == "passed":
         assert not seen_pending, f"spec {sid} passed after a pending spec"
     else:
-        assert status[sid] == "pending", f"spec {sid} is {status[sid]}"
+        assert status[sid] in ("pending", "parked"), f"spec {sid} is {status[sid]}"
         seen_pending = True
 
 # Each spec's YAML header status must match its manifest status.
@@ -154,7 +153,7 @@ grep -qF "Goal Metric" templates/PROPOSAL.template.md || { echo "proposal templa
 grep -qF "Goal Metric" skills/growth-propose/SKILL.md || { echo "growth-propose lacks Goal Metric"; exit 1; }
 grep -qF "Goal Metric" skills/growth-measure/SKILL.md || { echo "growth-measure lacks Goal Metric"; exit 1; }
 grep -qF "## North Star" templates/STRATEGY.template.md || { echo "STRATEGY template lacks North Star"; exit 1; }
-grep -qiF "north star" MASTER_PLAN.md || { echo "MASTER_PLAN lacks North Star"; exit 1; }
+grep -qiF "north star" PURPOSE.md || { echo "PURPOSE.md lacks North Star"; exit 1; }
 grep -qiF "search leads" skills/growth-measure/SKILL.md || { echo "growth-measure lacks search leads"; exit 1; }
 grep -qiF "clicks" templates/CLAUDE.growth.md || { echo "managed block lacks clicks goal"; exit 1; }
 [ "$(wc -w < templates/CLAUDE.growth.md)" -le 450 ] || { echo "managed block over 450 words"; exit 1; }
@@ -171,7 +170,7 @@ for f in Status "Depends on" "Scoped Files" "AuditHelm Finding" Supersedes Rever
 done
 
 # 10. Proposal hygiene (spec 37)
-for f in templates/PROPOSAL.template.md skills/growth-propose/SKILL.md skills/growth-export/SKILL.md AGENTS.md MASTER_PLAN.md; do
+for f in templates/PROPOSAL.template.md skills/growth-propose/SKILL.md skills/growth-export/SKILL.md PURPOSE.md; do
   grep -qF "tracker-task" "$f" || { echo "$f lacks tracker-task"; exit 1; }
 done
 grep -qF "Tracker Type" skills/growth-export/SKILL.md || { echo "growth-export lacks Tracker Type"; exit 1; }
@@ -216,14 +215,14 @@ grep -q "Brief: required" skills/growth-propose/SKILL.md || { echo "growth-propo
 grep -q "^### Content Brief (Before Pass A)" skills/growth-execute/SKILL.md || { echo "growth-execute lacks brief step before Pass A"; exit 1; }
 grep -q "SEO & Copy Verification" skills/growth-execute/SKILL.md || { echo "growth-execute lacks Copy gate in Step 2"; exit 1; }
 grep -q "\.palsync/growth-briefs/" README.md || { echo "README lacks growth-briefs path"; exit 1; }
-grep -q "## Content Brief" MASTER_PLAN.md || { echo "MASTER_PLAN lacks Content Brief"; exit 1; }
+grep -q "## Content Brief" templates/BLUEPRINTS.md || { echo "BLUEPRINTS lacks Content Brief"; exit 1; }
 
 # 14. SEO scopes (spec 41)
 grep -q "these 11 scopes" skills/growth-propose/SKILL.md || { echo "growth-propose scope count not updated"; exit 1; }
 for sc in snippets decay cannibalization links; do
   grep -qE "^[0-9]+\. \`$sc\` — " skills/growth-propose/SKILL.md || { echo "growth-propose lacks $sc scope"; exit 1; }
   grep -q "\`$sc\`" README.md || { echo "README lacks $sc scope"; exit 1; }
-  grep -q "\`$sc\`" MASTER_PLAN.md || { echo "MASTER_PLAN lacks $sc scope"; exit 1; }
+  grep -q "\`$sc\`" templates/STRATEGY.template.md || { echo "STRATEGY template lacks $sc scope"; exit 1; }
 done
 grep -qE "^12\. \`delete NNN\`" skills/growth-propose/SKILL.md || { echo "growth-propose delete NNN not renumbered to 12"; exit 1; }
 grep -qiE "little data|few clicks" skills/growth-propose/SKILL.md || { echo "growth-propose lacks little-data rule"; exit 1; }
@@ -256,8 +255,8 @@ grep -q "PRUNE_ROOTS" bin/install.sh || { echo "install.sh prunes outside select
 grep -q "git init" skills/growth-init/SKILL.md || { echo "growth-init lacks git init"; exit 1; }
 grep -q "\.gitignore" skills/growth-init/SKILL.md || { echo "growth-init lacks .gitignore check"; exit 1; }
 grep -q "landscape-YYYY-MM-DD" templates/CLAUDE.growth.md || { echo "managed block lacks landscape-YYYY-MM-DD"; exit 1; }
-grep -q "landscape-YYYY-MM-DD" MASTER_PLAN.md || { echo "MASTER_PLAN lacks landscape-YYYY-MM-DD"; exit 1; }
-grep -q "landscape-YYYY-MM-DD" AGENTS.md || { echo "AGENTS.md lacks landscape-YYYY-MM-DD"; exit 1; }
+grep -q "landscape-YYYY-MM-DD" PURPOSE.md || { echo "PURPOSE.md lacks landscape-YYYY-MM-DD"; exit 1; }
+grep -q "landscape-YYYY-MM-DD" templates/CLAUDE.growth.md || { echo "managed block lacks landscape-YYYY-MM-DD"; exit 1; }
 grep -q "landscape-YYYY-MM-DD" README.md || { echo "README lacks landscape-YYYY-MM-DD"; exit 1; }
 [ "$(wc -w < templates/CLAUDE.growth.md)" -le 450 ] || { echo "managed block over 450 words"; exit 1; }
 
@@ -267,7 +266,7 @@ grep -q "^## Execution Reference (for \`growth-execute\`" templates/PROPOSAL.tem
 
 # 17. Site-move skill (spec 50)
 head -4 skills/seo-migrate/SKILL.md | grep -q "^name: seo-migrate$" || { echo "seo-migrate lacks name frontmatter"; exit 1; }
-for f in bin/install.sh test/installScript.test.js README.md AGENTS.md MASTER_PLAN.md specs/26-v3-verification.md; do grep -q "seo-migrate" "$f" || { echo "$f lacks seo-migrate"; exit 1; }; done
+for f in bin/install.sh test/installScript.test.js README.md AGENTS.md PURPOSE.md specs/26-v3-verification.md; do grep -q "seo-migrate" "$f" || { echo "$f lacks seo-migrate"; exit 1; }; done
 grep -q "redirect-map" skills/seo-migrate/SKILL.md || { echo "seo-migrate lacks redirect map"; exit 1; }
 grep -q "audithelm_crawl_pages" skills/seo-migrate/SKILL.md || { echo "seo-migrate lacks audithelm_crawl_pages"; exit 1; }
 grep -q "audithelm_backlinks" skills/seo-migrate/SKILL.md || { echo "seo-migrate lacks audithelm_backlinks"; exit 1; }

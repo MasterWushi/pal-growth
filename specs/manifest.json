@@ -1,6 +1,6 @@
 {
   "project": "pal-growth",
-  "master_plan": "specs/MASTER_PLAN.md",
+  "purpose": "PURPOSE.md",
   "retry_limit": 3,
   "execution_order": [
     "01-templates-and-blueprints",
@@ -521,20 +521,21 @@
     },
     {
       "id": "27-first-party-analytics",
-      "file": "specs/archive/27-first-party-analytics.md",
+      "file": "specs/27-first-party-analytics.md",
       "title": "First-Party Analytics Source (Waits for Contract)",
       "depends_on": [
         "26-v3-verification"
       ],
       "estimated_steps": 6,
-      "status": "pending",
+      "status": "parked",
       "attempts": 0,
       "deliverables": [
         "skills/growth-measure/SKILL.md",
         "skills/growth-propose/SKILL.md",
         "templates/CLAUDE.growth.md"
       ],
-      "sign_of_success": "Waits for specs/ANALYTICS_CONTRACT.md; growth-measure reads first-party conversions."
+      "sign_of_success": "Waits for specs/ANALYTICS_CONTRACT.md; growth-measure reads first-party conversions.",
+      "parked_reason": "Waits for specs/ANALYTICS_CONTRACT.md and owner configuration of the first-party analytics source."
     },
     {
       "id": "28-proposal-safety",
@@ -1375,11 +1376,17 @@
         "60-constraint-safety-fixes"
       ],
       "estimated_steps": 7,
-      "status": "pending",
-      "attempts": 0,
+      "status": "passed",
+      "attempts": 1,
       "deliverables": [
         "PURPOSE.md",
+        "MASTER_PLAN.md",
+        "specs/MASTER_PLAN.md",
         "AGENTS.md",
+        "specs/26-v3-verification.md",
+        "specs/COMMON_V4.md",
+        "specs/27-first-party-analytics.md",
+        "specs/manifest.json",
         "test/docSync.test.js",
         "specs/61-purpose-replaces-master-plan.md"
       ]

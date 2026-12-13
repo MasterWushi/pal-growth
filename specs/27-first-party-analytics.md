@@ -2,7 +2,8 @@
 
 ```yaml
 id: "27-first-party-analytics"
-status: "pending"
+status: "parked"
+parked_reason: "Waits for specs/ANALYTICS_CONTRACT.md and owner configuration of the first-party analytics source."
 depends_on:
   - "26-v3-verification"
 estimated_steps: 6

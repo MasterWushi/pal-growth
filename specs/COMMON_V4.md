@@ -1,3 +1,5 @@
+> Superseded by spec 61: rule 1's palsync-skill note and rule 7 are superseded (pal-growth owns the SEO skills; product rules live in `PURPOSE.md`, not a master plan file).
+
 # Common Rules for Specs 35-42 (v4)
 
 Every spec from 35 to 42 obeys these rules. Read this file before you start a spec.

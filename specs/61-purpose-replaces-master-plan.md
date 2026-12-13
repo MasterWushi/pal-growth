@@ -2,7 +2,7 @@
 
 ```yaml
 id: "61-purpose-replaces-master-plan"
-status: "pending"
+status: "passed"
 depends_on:
   - "60-constraint-safety-fixes"
 estimated_steps: 7

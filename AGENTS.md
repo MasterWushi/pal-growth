@@ -18,7 +18,7 @@ These are the only absolute rules in this file. Everything else is a normal inst
 
 This repo is a normal Git repo, not a PalSync workspace. Plain CommonJS, Node >= 20, no build step.
 
-**Sources of truth:** [`MASTER_PLAN.md`](MASTER_PLAN.md) holds the product rules (§1 Hard Constraints, §3 per-file requirements). The skills under `skills/` hold the workflow details. `specs/manifest.json` lists what each spec added. When this file and `MASTER_PLAN.md` disagree on a product rule, `MASTER_PLAN.md` wins; fix this file.
+**Sources of truth:** [`PURPOSE.md`](PURPOSE.md) holds the product rules (mission, non-goals, hard constraints, workspace context files). The skills under `skills/` hold the workflow details; `templates/CLAUDE.growth.md` is the managed block installed into target workspaces. `specs/manifest.json` lists what each spec added. When this file and `PURPOSE.md` disagree on a product rule, `PURPOSE.md` wins; fix this file.
 
 ## Glossary
 
@@ -33,7 +33,7 @@ This repo is a normal Git repo, not a PalSync workspace. Plain CommonJS, Node >=
 
 ## Repo Layout
 
-Shipped (`package.json -> files`): `bin/`, `src/`, `skills/`, `templates/`, `README.md`. Do not add shipped files without updating `MASTER_PLAN.md` and `README.md`.
+Shipped (`package.json -> files`): `bin/`, `src/`, `skills/`, `templates/`, `README.md`. Do not add shipped files without updating `README.md` and, when the new file changes a product rule, `PURPOSE.md`.
 
 - `bin/install.sh` (`0755`): idempotent installer, run from a *target* workspace root. Keep it portable (Linux + macOS, `set -euo pipefail`, `perl -0777` instead of GNU-only `sed -i`). It registers `pal-growth-mcp` by merging into `.mcp.json` (Claude), `.codex/config.toml` (Codex), and `.pi/mcp.json` (Pi) per `PAL_GROWTH_PROVIDERS`. It must keep every other server entry, palsync's included.
 - `bin/pal-growth.js`, `bin/pal-growth-mcp.js`: CLI and MCP entry points.
@@ -43,7 +43,7 @@ Shipped (`package.json -> files`): `bin/`, `src/`, `skills/`, `templates/`, `REA
 - `test/*.test.js`: `node --test` suites.
 - `eval/`: development-only offline skill eval harness (spec 56; not shipped, never part of `npm test`). See `eval/README.md`.
 - `scripts/verify.sh`: the repo check used by the Claude verify gate (not shipped).
-- `MASTER_PLAN.md`: the build spec. `specs/MASTER_PLAN.md` is a relative symlink to it. Edit `MASTER_PLAN.md` only.
+- `PURPOSE.md`: product mission, non-goals, hard constraints, and workspace context files (not shipped). Edit `PURPOSE.md` for product rules; edit the owning skill/template for workflow detail.
 - `specs/NN-*.md` + `specs/manifest.json`: build specs and their status. Finished specs move to `specs/archive/`; a spec that a shipped file names stays in `specs/`.
 
 ## Checks
@@ -56,15 +56,15 @@ Shipped (`package.json -> files`): `bin/`, `src/`, `skills/`, `templates/`, `REA
 
 ## Spec Workflow
 
-- `specs/manifest.json` sets `execution_order`, `retry_limit: 3`, and per-spec `status` (`passed` / `pending` / `blocked`) and `attempts`. Pending specs stay at the end of `execution_order`. Each spec file has a matching `status` in its YAML header and names the shared rules file it reads first (for example `specs/COMMON_V4.md`). Older runbooks: `specs/archive/CHAIN.md`, `specs/archive/CHAIN_V3.md`, `specs/EVIDENCE_V3.md`.
+- `specs/manifest.json` sets `execution_order`, `retry_limit: 3`, and per-spec `status` (`passed` / `pending` / `blocked` / `parked`) and `attempts`. Pending specs stay at the end of `execution_order`. A `parked` spec waits on outside input, is not in `execution_order`, and its file stays in `specs/` (for example spec 27 waits for `specs/ANALYTICS_CONTRACT.md`); record a `parked_reason` in the manifest and the spec YAML header. Each spec file has a matching `status` in its YAML header and names the shared rules file it reads first (for example `specs/COMMON_V4.md`). Older runbooks: `specs/archive/CHAIN.md`, `specs/archive/CHAIN_V3.md`, `specs/EVIDENCE_V3.md`.
 - After 3 failed test-fix attempts, set `"status": "blocked"` and stop with the exact error.
 - Commit each spec as `feat(spec-NN): <summary>`; other changes use plain Conventional Commits.
-- A working doc that no shipped file, `AGENTS.md`, `MASTER_PLAN.md`, `README.md`, or `specs/manifest.json` references stays local: add it to `.gitignore`. Check `git status` for such files before each commit.
-- A new spec does not need an entry in this file. Record it in `specs/manifest.json` and `MASTER_PLAN.md`.
+- A working doc that no shipped file, `AGENTS.md`, `PURPOSE.md`, `README.md`, or `specs/manifest.json` references stays local: add it to `.gitignore`. Check `git status` for such files before each commit.
+- A new spec does not need an entry in this file. Record it in `specs/manifest.json`; update `PURPOSE.md` only when the spec changes a product rule.
 
 ## Doc Sync
 
-`README.md` lists every installed skill, template, env var (`PAL_GROWTH_PROVIDERS`, `PAL_GROWTH_DIR`, `PAL_GROWTH_WORKSPACE`), onboarding step, and sprint step. Update it when any of these change. Rule changes in `MASTER_PLAN.md` must also land in the affected `SKILL.md`/template files.
+`README.md` lists every installed skill, template, env var (see the README env-var list), onboarding step, and sprint step. Update it when any of these change. Rule changes in `PURPOSE.md` must also land in the affected `SKILL.md`/template files; `test/docSync.test.js` checks that the README still names every skill, template, and `PAL_GROWTH_*` env var the installer reads.
 
 ## Palsync Boundary
 
@@ -76,20 +76,7 @@ Shipped (`package.json -> files`): `bin/`, `src/`, `skills/`, `templates/`, `REA
 
 ## Product Rules (summary)
 
-The full rules are in `MASTER_PLAN.md` §1 and the named skills. Keep code, skills, and templates consistent with them.
-
-- **Business profile:** every recommendation starts from `.palsync/growth-profile.json` and loads only the matching `PLAYBOOKS.md` section. See `skills/growth-init`.
-- **Data sources:** measure only with AuditHelm data (Search Console, AI visibility, audit findings, keyword tools) and owner-supplied attribution answers, until the owner's first-party analytics source is configured. Never invent keyword difficulty or search volume; a `null` volume means "no data", not 0. Paid AuditHelm calls (for example `audithelm_backlinks` with `refresh: true`) need a cost estimate first.
-- **Measurement:** every proposal has a forecast and a success metric. `growth-measure` judges results through the noise band (`growth_measure_band`) and writes `- **Forecast Accurate:**`. See `MASTER_PLAN.md` §3.12.
-- **Learning loop:** `growth-propose` uses `## Tested Learnings` and `growth_calibration`, and stops when `growth_profile_stamp` returns `match: false`. See `MASTER_PLAN.md` §3.3.
-- **No local rendering:** PalBuilder workflows and JEXL evaluate on the server. Visual and speed checks run as `edit -> pal_push` (test instance, not production) `-> preview / screenshot (1440px, 768px, 390px) / pal_seo_audit (Lighthouse)`.
-- **Approval lifecycle (HITL):** `DRAFT` -> `APPROVED` -> `SHIPPED_TEST` -> `PUBLISHED` -> `MEASURED`. `off-site` and `tracker-task` use `DRAFT` -> `APPROVED` -> `OWNER_DONE` -> `MEASURED`. `DRAFT` or `APPROVED` -> `REJECTED` is terminal. The skills run in four lanes:
-  1. `seo-direction` writes `STRATEGY.md` (§3.2).
-  2. `growth-propose` writes `DRAFT` proposals and stays read-only on site code (§3.3).
-  3. `growth-execute` runs only `APPROVED` on-site proposals, backs up first, and is the only runner of `seo-fix`/`seo-autofix` and the only caller of `audithelm_update_finding` (§3.4); that MCP tool requires `proposalId` and refuses calls without it, while the CLI `--proposal` flag stays optional for the owner.
-  4. `growth-measure` measures shipped proposals and writes revert proposals on a `loss` (§3.12).
-- **Installed third-party skills:** `bin/install.sh` installs `impeccable` and 10 `coreyhaines31/marketingskills` skills, with pruning rules in `MASTER_PLAN.md` §3.1.
-- **Context files in the target workspace:** the list of files and what each may hold is in `MASTER_PLAN.md` §1. Do not store passwords or keys in any of them.
+Product rules live in `PURPOSE.md` (hard constraints, lifecycle, measurement, data sources) and `templates/CLAUDE.growth.md` (the managed block installed into target workspaces); workflow detail lives in the named skills. Keep code, skills, and templates consistent with `PURPOSE.md`.
 
 ## Authoring
 
