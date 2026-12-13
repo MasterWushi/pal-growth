@@ -8,7 +8,7 @@ All new pages (`Type: new-page`) must extend `palsync`'s `web-page.html` and `we
 - Use valid PalBuilder `c-tags`, `cpresource` asset references, and `DESIGN.md` CSS tokens/classes (`palbuilder-frontend`).
 - Workflows and JEXL expressions evaluate **server-side** (`web-workflow.js`). Never assume local HTML rendering.
 - Keep exactly **one `<h1>`** per page and a clean `H1 -> H2 -> H3` outline.
-- Ground all copy, offers, pricing, and proof in `.agents/product-marketing.md` (and `<90`-day `.agents/competitors/<slug>.md` dossiers for comparisons).
+- Ground all copy, offers, pricing, and proof in `.agents/product-marketing.md` (and dated `.agents/competitors/<slug>.md` dossiers for comparisons; dossier freshness: see `.agents/growth-templates/STRATEGY.template.md` → `Source Order & Freshness Rule`).
 
 ---
 
@@ -48,7 +48,7 @@ Use for `[Us] vs [Competitor]` and `[Competitor] alternative` pages extending `w
    - Single `<h1>` targeting the comparison cluster + concise, objective summary verdict.
    - Primary CTA + link to quick comparison table.
 2. **Quick Comparison Table:**
-   - Scannable side-by-side matrix (capabilities, pricing model, support, ideal fit) using only verified facts from `.agents/product-marketing.md` and `<90d` competitor dossiers.
+   - Scannable side-by-side matrix (capabilities, pricing model, support, ideal fit) using only verified facts from `.agents/product-marketing.md` and dated competitor dossiers (dossier freshness: see `.agents/growth-templates/STRATEGY.template.md` → `Source Order & Freshness Rule`).
 3. **Deep-Dive Differences:**
    - 3–5 H2 sections comparing specific workflows, architecture, or service dimensions.
 4. **Who Should Choose Us vs. Them:**
@@ -92,7 +92,7 @@ Use for `[Competitor] alternatives` B2B SaaS bottom-of-funnel pages extending `w
 1. **Hero (Who Switches & Why):**
    - Single `<h1>` targeting `[Competitor] alternatives` + clear positioning summary (what the product does, who it is for, and why teams switch) with one primary CTA.
 2. **Honest Fit Table:**
-   - Scannable side-by-side matrix comparing credible alternatives (capabilities, pricing model, support, ideal fit) using only verified facts from `.agents/product-marketing.md` and `<90d` `.agents/competitors/<slug>.md` dossiers.
+   - Scannable side-by-side matrix comparing credible alternatives (capabilities, pricing model, support, ideal fit) using only verified facts from `.agents/product-marketing.md` and dated `.agents/competitors/<slug>.md` dossiers (dossier freshness: see `.agents/growth-templates/STRATEGY.template.md` → `Source Order & Freshness Rule`).
 3. **Migration Path:**
    - Concrete switching steps, data import/export support, onboarding timeline, and risk reduction.
 4. **Proof From Switchers:**

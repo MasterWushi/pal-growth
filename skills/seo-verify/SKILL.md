@@ -8,7 +8,7 @@ description: "/seo-verify [findingId]: after an approved push, refresh baseline,
 Follow `../palbuilder-seo/references/seo-rules.md`. Optional argument: the AuditHelm `findingId`. Run this
 only after the user approved and completed a push for this site. If that is not clear, ask.
 
-1. Linked-site check: see `../palbuilder-seo/references/seo-rules.md` → `## Linked-site check (first step of every SEO skill)`; if unlinked, stop and run `/audithelm-init`.
+1. Linked-site check: see `../palbuilder-seo/references/seo-rules.md` → `## Linked-site check (first step of every SEO skill)`; if unlinked, stop and tell the user to run `/audithelm-init`.
 2. Refresh the baseline:
    `pal-growth seo drift --snapshot --baseline .palsync/seo-baseline.json --dir . --json`. Report the
    route count.

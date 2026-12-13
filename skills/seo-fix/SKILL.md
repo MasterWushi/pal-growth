@@ -19,7 +19,7 @@ Pass A, `seo-autofix` handles the proposal's other AUTO items.
 status. This skill does the edits and the local checks below, then returns the diff and check
 results to `growth-execute`; it does not push, back up, or run `/seo-verify` itself.
 
-1. Linked-site check: see `../palbuilder-seo/references/seo-rules.md` → `## Linked-site check (first step of every SEO skill)`; if unlinked, stop and run `/audithelm-init`.
+1. Linked-site check: see `../palbuilder-seo/references/seo-rules.md` → `## Linked-site check (first step of every SEO skill)`; if unlinked, stop and tell the user to run `/audithelm-init`.
 2. `audithelm_triage` and find the finding in it. If it is absent, stop and say so.
 3. Only inside this `growth-execute` run, and only when `findingId` matches the proposal's
    `- **AuditHelm Finding:**`, always passing `proposalId` (the proposal id given by `growth-execute`):

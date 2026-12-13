@@ -18,7 +18,7 @@ push, and `SHIPPED_TEST` status. This skill does the edits, the local checks, an
 diagnosis, then returns results to `growth-execute`; it does not push, back up, or set proposal
 status itself.
 
-1. **Site and check.** Linked-site check: see `../palbuilder-seo/references/seo-rules.md` → `## Linked-site check (first step of every SEO skill)`; if unlinked, stop and run `/audithelm-init`. Read `.palsync/seo-context.md`. Use the latest check. If there is no check or
+1. **Site and check.** Linked-site check: see `../palbuilder-seo/references/seo-rules.md` → `## Linked-site check (first step of every SEO skill)`; if unlinked, stop and tell the user to run `/audithelm-init`. Read `.palsync/seo-context.md`. Use the latest check. If there is no check or
    it is older than 7 days, ask the user once before `audithelm_recheck` (the one consent point in `seo-rules.md`; it queues a paid check).
    After a recheck, stop until it completes; `state: "already_running"` is not an error.
 2. **Gather.**

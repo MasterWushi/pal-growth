@@ -216,6 +216,7 @@ grep -q "\*\*Do not:\*\*" templates/BLUEPRINTS.md || { echo "BLUEPRINTS lacks Do
 grep -q "\.palsync/growth-briefs/" templates/BLUEPRINTS.md || { echo "BLUEPRINTS lacks growth-briefs path"; exit 1; }
 [ "$(grep -c '^> \*\*Content Brief:\*\*' templates/BLUEPRINTS.md)" -eq 1 ] || { echo "Content Brief pointer is not the single top line in BLUEPRINTS.md"; exit 1; }
 grep -qF "This one line covers every blueprint below" templates/BLUEPRINTS.md || { echo "BLUEPRINTS top Content Brief line missing"; exit 1; }
+[ "$(grep -n '^> \*\*Content Brief:\*\*' templates/BLUEPRINTS.md | head -1 | cut -d: -f1)" -lt "$(grep -n '^## Blueprint 1:' templates/BLUEPRINTS.md | head -1 | cut -d: -f1)" ] || { echo "Content Brief pointer is not before the first blueprint heading in BLUEPRINTS.md"; exit 1; }
 grep -q "\.palsync/growth-briefs/" skills/growth-execute/SKILL.md || { echo "growth-execute lacks growth-briefs path"; exit 1; }
 grep -q "Brief: required" skills/growth-propose/SKILL.md || { echo "growth-propose lacks Brief: required"; exit 1; }
 grep -q "^### Content Brief (Before Pass A)" skills/growth-execute/SKILL.md || { echo "growth-execute lacks brief step before Pass A"; exit 1; }

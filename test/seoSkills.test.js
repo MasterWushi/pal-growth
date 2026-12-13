@@ -365,6 +365,7 @@ test("spec 63: each moved rule has one home and a pointer in skills that had a c
     // Rule 5: one Content Brief pointer at the top of BLUEPRINTS.md.
     assert.equal((blueprints.match(/^> \*\*Content Brief:\*\*/gm) || []).length, 1, "BLUEPRINTS has exactly one Content Brief pointer");
     assert.ok(blueprints.includes("This one line covers every blueprint below"), "BLUEPRINTS pointer covers every blueprint");
+    assert.ok(blueprints.indexOf("> **Content Brief:**") >= 0 && blueprints.indexOf("> **Content Brief:**") < blueprints.indexOf("\n## Blueprint 1:"), "BLUEPRINTS Content Brief pointer comes before the first blueprint heading");
     // Rule 6: drift guard, rubric, linked-site home in seo-rules.md.
     assert.ok(rules.includes("pal-growth seo drift --diff --baseline .palsync/seo-baseline.json"), "drift home keeps the command");
     assert.ok(rules.includes("Block only on drift rows you did not intend"), "drift home keeps intended/unintended semantics");

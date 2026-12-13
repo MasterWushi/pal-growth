@@ -7,7 +7,7 @@ description: "/seo-geo: AI-search readiness (robots.txt, llms.txt, answer blocks
 
 Follow `../palbuilder-seo/references/seo-rules.md`. Do not edit site files or push.
 
-1. Linked-site check: see `../palbuilder-seo/references/seo-rules.md` → `## Linked-site check (first step of every SEO skill)`; if unlinked, stop and run `/audithelm-init`.
+1. Linked-site check: see `../palbuilder-seo/references/seo-rules.md` → `## Linked-site check (first step of every SEO skill)`; if unlinked, stop and tell the user to run `/audithelm-init`.
    Read `.palsync/seo-context.md` first.
 2. Run `pal-growth seo agentic --dir . --json` (robots.txt AI crawlers, `llms.txt`, 404 handling).
 3. Optional context: `audithelm_striking_distance` for the pages that matter most.
@@ -32,6 +32,6 @@ Follow `../palbuilder-seo/references/seo-rules.md`. Do not edit site files or pu
    Never compare results across panel versions. A manual panel run is a paid run (target at most
    $2 per client per month inside the workspace cap): paid-call cost: see `.agents/growth-templates/STRATEGY.template.md` → `Keyword Discovery Reference` (Cost rule); run it only
    after the owner approves; the monthly panel run needs no extra approval.
-8. Diff and rubric: see `../palbuilder-seo/references/seo-rules.md` → `## Rule 1: fix-forward diff gating` and `## Rule 2: 4-field recommendation rubric` (`FILE / ISSUE / PROPOSED DIFF / WHY`). Robots or
+8. Present the proposals with the diff and rubric: see `../palbuilder-seo/references/seo-rules.md` → `## Rule 1: fix-forward diff gating` and `## Rule 2: 4-field recommendation rubric` (`FILE / ISSUE / PROPOSED DIFF / WHY`). Robots or
    llms changes need `seo agentic` before any push. Save to
    `.palsync/seo-reports/YYYY-MM-DD-seo-geo.md`.

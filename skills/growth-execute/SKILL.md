@@ -34,7 +34,7 @@ Execute **one** human-approved on-site proposal (`proposals/NNN-<slug>.md`) usin
    - `STRATEGY.md` (tiers, `Do-Not-Chase`, 1-cluster-per-URL map, `Decision Log`).
    - `.agents/product-marketing.md` (ICP, offers, pricing, verified proof points, VoC objections; read-only here).
    - `PRODUCT.md` and `DESIGN.md` (brand tone, visual tokens, component patterns only).
-   - Referenced `.agents/competitors/<slug>.md` dossiers. Dossier freshness: see `.agents/growth-templates/STRATEGY.template.md` → `Source Order & Freshness Rule`; if missing or stale, STOP and refresh before executing.
+   - Referenced `.agents/competitors/<slug>.md` dossiers. For `comparison` and `alternatives` pages, dossier freshness: see `.agents/growth-templates/STRATEGY.template.md` → `Source Order & Freshness Rule`; if a required dossier is absent or stale, STOP and refresh it before executing.
    - `palbuilder-frontend` plumbing (`c-tags`, `cpresource`, `browser-js`, `css-conventions.md`).
 
 ---
