@@ -50,7 +50,7 @@ Gather available ground-truth telemetry from AuditHelm MCP tools (the Bulk data 
 
 ## Step 3: Keyword Discovery & Validation
 
-Find the best keywords for the site: real demand in the target market, high business relevance, and a SERP the site can win. Run this step at setup (through `growth-init`) and on every sprint refresh. The limits and costs below come from the `pal-growth` AuditHelm contract (`specs/AUDITHELM_CONTRACT.md` in the `pal-growth` repo).
+Find the best keywords for the site: real demand in the target market, high business relevance, and a SERP the site can win. Run this step at setup (through `growth-init`) and on every sprint refresh. The limits and costs below come from the `pal-growth` AuditHelm contract in the `pal-growth` repo.
 
 **Source rule:** Candidate keywords come only from real sources: `audithelm_keyword_ideas` rows, GSC rows, `product-marketing.md` (services × service areas for `local-service`, or products, use cases, integrations, and competitors otherwise), live Google autocomplete / People Also Ask via live web search, competitor dossier pages, and owner input. Never invent a keyword "because it sounds likely". Volume comes only from `audithelm_keyword_ideas` or `audithelm_keyword_metrics` rows; KD only from `audithelm_keyword_metrics`. Write a `null` volume as `no data`, never 0.
 

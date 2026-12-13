@@ -48,4 +48,4 @@ changes go through the normal proposal approval in `growth-propose`/`growth-exec
 
 Do not build or run a bot-log parser. PalBuilder gives no server or CDN access logs to
 pal-growth today; that work is deferred until the owner has a log export with user
-agent, path, status, and time (see `specs/50-seo-migrate.md`).
+agent, path, status, and time; until then it stays deferred.

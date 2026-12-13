@@ -22,7 +22,7 @@
   ],
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
-    "palsync": "git+https://github.com/contractpal/palsync.git#7804a612097bbf6375bff0c7acb468f50bd1fb8a",
+    "palsync": "git+https://github.com/contractpal/palsync.git#ed0489e60dabb80dddeb7dee9d18ebc7d15ec287",
     "zod": "^4.4.3"
   }
 }

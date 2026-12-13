@@ -63,3 +63,29 @@ test("no tracked file outside specs/ mentions the deleted plan file", () => {
   });
   assert.deepEqual(hits, [], `deleted plan mentioned outside specs/: ${hits.join(", ")}`);
 });
+
+test("spec 62: every audithelm_* tool is named in seo-rules.md", () => {
+  const { AUDITHELM_TOOLS } = require("../src/mcp/audithelmTools");
+  const rules = read("skills/palbuilder-seo/references/seo-rules.md");
+  for (const tool of AUDITHELM_TOOLS) {
+    assert.ok(rules.includes(tool.name), `seo-rules.md lacks tool: ${tool.name}`);
+  }
+});
+
+test("spec 62: shipped files have no pointers to unshipped files", () => {
+  const dirs = ["skills", "templates"];
+  const hits = [];
+  for (const dir of dirs) {
+    for (const entry of fs.readdirSync(path.join(REPO, dir), { recursive: true })) {
+      const full = path.join(REPO, dir, entry);
+      if (!fs.statSync(full).isFile()) continue;
+      const text = fs.readFileSync(full, "utf8");
+      if (/EVIDENCE_V3|specs\/|\bspec[- ]?[0-9]/i.test(text)) hits.push(`${dir}/${entry}`);
+    }
+  }
+  assert.deepEqual(hits, [], `unshipped pointers in: ${hits.join(", ")}`);
+});
+
+test("spec 62: palsync bundled seo-fix skill does not exist", () => {
+  assert.ok(!fs.existsSync(path.join(REPO, "node_modules/palsync/bundled-context/skills/seo-fix")));
+});

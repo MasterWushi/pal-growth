@@ -123,11 +123,11 @@ Map exactly **one** primary keyword cluster per URL. Every target cluster must s
 
 ## 5. Cannibalization & Internal Linking Fixes
 
-Track competing URLs targeting the same intent and assign one deterministic resolution (`consolidate + redirect`, `differentiate intent`, or `canonicalize + re-link`).
+Track competing URLs targeting the same intent and assign one deterministic resolution, in the reference order below: `Merge + 301 redirect`, `Differentiate`, `Canonical tag`, or `noindex`.
 
 | Competing URLs | Shared Query / Intent | Resolution Type | Target Canonical / Winner | Internal Link Updates Required |
 | --- | --- | --- | --- | --- |
-| `/url-a` vs `/url-b` | `<query>` | `consolidate + redirect` / `differentiate intent` / `canonicalize + re-link` | `/winner` | `<source pages -> /winner>` |
+| `/url-a` vs `/url-b` | `<query>` | `Merge + 301 redirect` / `Differentiate` / `Canonical tag` / `noindex` | `/winner` | `<source pages -> /winner>` |
 
 ### Internal-Link Gaps & Orphan Tier 1/2 Pages (`audithelm_page_facts`)
 

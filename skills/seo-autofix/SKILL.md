@@ -20,7 +20,7 @@ status itself.
 
 1. **Site and check.** Linked-site check (rules file). If the site is not linked, stop and point to
    `/audithelm-init`. Read `.palsync/seo-context.md`. Use the latest check. If there is no check or
-   it is older than 7 days, ask the user once before `audithelm_recheck` (it queues a paid check).
+   it is older than 7 days, ask the user once before `audithelm_recheck` (the one consent point in `seo-rules.md`; it queues a paid check).
    After a recheck, stop until it completes; `state: "already_running"` is not an error.
 2. **Gather.**
    - `audithelm_triage {all: true}`: all failing results and active findings.
@@ -48,7 +48,7 @@ status itself.
    deploys it). For each fixed finding named in the proposal's `- **AuditHelm Finding:**`:
    `audithelm_update_finding {findingId, proposalId, status: "In progress", note: "pal-growth: autofix: <change>"}` always passing `proposalId` (this proposal's id).
    Only inside this `growth-execute` run; never set `Dismissed` or `Resolved`.
-5. **Lighthouse loop.** After `growth-execute` pushes the returned edits to the test instance, run `pal-growth seo audit --json` (or `pal_seo_audit`).
+5. **Lighthouse loop.** `growth-execute` owns each push and each rerun between rounds; this skill only returns fixes to it (it does not push, and it does not rerun the audit on its own to trigger a push). After `growth-execute` pushes the returned edits to the test instance, run `pal-growth seo audit --json` (or `pal_seo_audit`).
    It runs Lighthouse on the test instance for every page with status 200. The fields are under
    `envelope` in the `--json` output. `envelope.lighthouse.lowest` is the lowest score (0-100) per
    category. `envelope.lighthouse.pages[<page>]` has the category scores, the `failed` count, and
@@ -60,8 +60,9 @@ status itself.
    read the `audits` in its `.report.json` with score < 0.9. Lighthouse is advisory:
    it never blocks a push. The target is every
    category on every page >= 95. For each failed audit, classify it with `seo-autofix-classes.md`:
-   apply the AUTO technical fixes, run the step 4 checks, return them to `growth-execute` to
-   re-push to the test instance, and run the audit again. Stop after 3 rounds (the
+   apply the AUTO technical fixes, run the step 4 checks, and return them to `growth-execute`;
+   `growth-execute` owns the re-push to the test instance and the rerun of the audit, and this skill only
+   returns fixes. Stop after 3 rounds (the
    `growth-execute` 3-attempt cap governs), when every score is >= 95, or when no score improved in a round. A page with
    `skipped` in `lighthouse.pages` gets no fixes; report its `reason`. Failed audits that need a claim or
    content change are HUMAN: add them to step 6.

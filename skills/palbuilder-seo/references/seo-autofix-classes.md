@@ -20,7 +20,8 @@ Only these items are AUTO:
 7. Image alt text missing: describe the image from its context. Never stuff keywords.
 8. Broken internal link: point it to the correct existing URL.
 9. Redirect chain in an internal link: point it to the final URL.
-10. JSON-LD syntax or required-property errors, fixed with facts already visible on the page.
+10. JSON-LD syntax or required-property errors for `Organization`, `SoftwareApplication`, `FAQPage`, or
+    `BreadcrumbList` only, fixed with facts already visible on the page. Other JSON-LD types are HUMAN.
 11. robots.txt, llms.txt, or sitemap correctness.
 12. `noindex` on a page that must be indexed, only when the AuditHelm rule says so.
 13. Mixed content (`http:` asset on an `https:` page) when the `https:` URL works.

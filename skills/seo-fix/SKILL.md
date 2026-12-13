@@ -28,7 +28,8 @@ results to `growth-execute`; it does not push, back up, or run `/seo-verify` its
    `unknown_action`, report the error (rules file) and continue locally.
 4. Inspect the local files the finding concerns:
    - **JSON-LD** (`pal-growth seo schema --dir . --json`): fix syntax errors and missing required fields
-     for `Organization`, `SoftwareApplication`, `FAQPage`, `BreadcrumbList`. JSON-LD describes only
+     for `Organization`, `SoftwareApplication`, `FAQPage`, `BreadcrumbList` only (AUTO item 10 in
+     `seo-autofix-classes.md`; other JSON-LD types are HUMAN). JSON-LD describes only
      what the page visibly shows. No `aggregateRating`/`review` without visible ratings on that page;
      name the visible element if you include one. Do not replace `${...}` values with literals.
    - **Crawl/head** (`audithelm_crawl_pages`, `pal-growth seo lint`): status, redirects, canonicals,
