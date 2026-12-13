@@ -84,7 +84,7 @@ The shipped deliverable set:
 ```text
 pal-growth/
 ├── README.md
-├── AGENTS.md                       # symlink to CLAUDE.md when checked out in the palsync repo
+├── AGENTS.md                       # repo rules; CLAUDE.md is a symlink to it
 ├── package.json
 ├── package-lock.json
 ├── bin/
