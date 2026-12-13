@@ -139,26 +139,27 @@ const AUDITHELM_TOOLS = [
         { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
         (client, a) => client.keywordIdeas(a.clientId, Object.assign({}, a, { limit: a.limit == null ? MCP_IDEAS_DEFAULT_LIMIT : a.limit }))),
     makeTool("audithelm_update_finding", "Update an AuditHelm finding",
-        "Change a finding's status, assignee, or note. status Dismissed requires dismissReason. Statuses: Open, In progress, Awaiting client, Awaiting platform, Resolved, Dismissed. With proposalId, the call is refused unless that proposal is APPROVED, names this findingId in AuditHelm Finding, and the change is status In progress and/or a note.",
+        "Requires proposalId (NNN). Refused unless that proposal is APPROVED, names this findingId in AuditHelm Finding, and the change sets status In progress and/or a note (never assignee or dismissReason). Owners use the CLI (pal-growth audithelm update-finding) for other changes.",
         {
             findingId: z.number().int().positive(),
             status: z.string().optional(),
             assignee: z.string().optional(),
             note: z.string().optional(),
             dismissReason: z.string().optional(),
-            proposalId: z.string().regex(/^\d{3}$/).optional()
+            proposalId: z.string().regex(/^\d{3}$/)
         },
         { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
         (client, a, workspaceDir) => {
-            if (a.proposalId != null) {
-                let verdict;
-                try {
-                    verdict = checkUpdateFindingProposal(loadProposalsInWorkspace(workspaceDir), a);
-                } catch (err) {
-                    verdict = { ok: false, reason: err && err.message ? err.message : String(err) };
-                }
-                if (!verdict.ok) throw new AuditHelmError("invalid_input", verdict.reason);
+            if (typeof a.proposalId !== "string" || !/^\d{3}$/.test(a.proposalId)) {
+                throw new AuditHelmError("invalid_input", "proposalId is required: pass the 3-digit proposal id (NNN) of the APPROVED proposal that names this findingId in AuditHelm Finding (owners use the CLI for other changes).");
             }
+            let verdict;
+            try {
+                verdict = checkUpdateFindingProposal(loadProposalsInWorkspace(workspaceDir), a);
+            } catch (err) {
+                verdict = { ok: false, reason: err && err.message ? err.message : String(err) };
+            }
+            if (!verdict.ok) throw new AuditHelmError("invalid_input", verdict.reason);
             const { proposalId, ...rest } = a;
             return client.updateFinding(rest);
         }),

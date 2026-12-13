@@ -2,7 +2,7 @@
 
 ```yaml
 id: "60-constraint-safety-fixes"
-status: "pending"
+status: "passed"
 depends_on:
   - "59-playbook-generated-checklist"
 estimated_steps: 6

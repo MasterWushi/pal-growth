@@ -1106,21 +1106,37 @@ test("audithelm_update_finding: a symlinked proposal escaping the workspace is r
     }
 });
 
-test("audithelm_update_finding: without proposalId the call behaves as before (no proposal check)", async () => {
+test("audithelm_update_finding: without proposalId the call is refused with zero fetch calls (spec 60)", async () => {
     const { fetchImpl, client } = clientFor({ updateFinding: { body: { ok: true, updated: true } } });
     const tool = audithelmTools(ENV).find(t => t.name === "audithelm_update_finding");
     const out = await tool.run({ audithelmClient: client }, { findingId: 9, status: "Resolved", assignee: "someone" });
 
-    assert.equal(out.toolError, undefined);
-    assert.equal(fetchImpl.calls.length, 1);
-    assert.equal(fetchImpl.calls[0].body.status, "Resolved");
-    assert.equal(fetchImpl.calls[0].body.assignee, "someone");
+    assert.equal(out.toolError, true);
+    assert.equal(out.error, "invalid_input");
+    assert.match(out.message, /proposalId/);
+    assert.equal(fetchImpl.calls.length, 0);
+});
+
+test("CLI update-finding without --proposal still works (owner tool, spec 60)", async () => {
+    const ws = tmpWorkspace({});
+    try {
+        const fetchImpl = fakeFetch({ updateFinding: { body: { ok: true, updated: true } } });
+        const r = await cli(["update-finding", "9", "--dir", ws, "--status", "Resolved", "--assignee", "someone", "--json"],
+            { env: ENV, fetchImpl, ...ENV_ONLY });
+
+        assert.equal(r.code, 0, r.stderr);
+        assert.equal(fetchImpl.calls.length, 1);
+        assert.equal(fetchImpl.calls[0].body.findingId, "9");
+        assert.equal(fetchImpl.calls[0].body.status, "Resolved");
+        assert.equal(fetchImpl.calls[0].body.assignee, "someone");
+        assert.ok(!("proposalId" in fetchImpl.calls[0].body), "proposalId must not reach the AuditHelm API");
+    } finally { fs.rmSync(ws, { recursive: true, force: true }); }
 });
 
 test("audithelmTools: a local validation failure is also a toolError, with no request", async () => {
     const { fetchImpl, client } = clientFor({});
     const tool = audithelmTools(ENV).find(t => t.name === "audithelm_update_finding");
-    const out = await tool.run({ audithelmClient: client }, { findingId: 2, status: "Bogus" });
+    const out = await tool.run({ audithelmClient: client }, { findingId: 2, status: "Bogus", proposalId: "042" });
 
     assert.equal(out.toolError, true);
     assert.equal(out.error, "invalid_input");

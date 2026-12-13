@@ -86,7 +86,7 @@ The full rules are in `MASTER_PLAN.md` §1 and the named skills. Keep code, skil
 - **Approval lifecycle (HITL):** `DRAFT` -> `APPROVED` -> `SHIPPED_TEST` -> `PUBLISHED` -> `MEASURED`. `off-site` and `tracker-task` use `DRAFT` -> `APPROVED` -> `OWNER_DONE` -> `MEASURED`. `DRAFT` or `APPROVED` -> `REJECTED` is terminal. The skills run in four lanes:
   1. `seo-direction` writes `STRATEGY.md` (§3.2).
   2. `growth-propose` writes `DRAFT` proposals and stays read-only on site code (§3.3).
-  3. `growth-execute` runs only `APPROVED` on-site proposals, backs up first, and is the only runner of `seo-fix`/`seo-autofix` and the only caller of `audithelm_update_finding` (§3.4).
+  3. `growth-execute` runs only `APPROVED` on-site proposals, backs up first, and is the only runner of `seo-fix`/`seo-autofix` and the only caller of `audithelm_update_finding` (§3.4); that MCP tool requires `proposalId` and refuses calls without it, while the CLI `--proposal` flag stays optional for the owner.
   4. `growth-measure` measures shipped proposals and writes revert proposals on a `loss` (§3.12).
 - **Installed third-party skills:** `bin/install.sh` installs `impeccable` and 10 `coreyhaines31/marketingskills` skills, with pruning rules in `MASTER_PLAN.md` §3.1.
 - **Context files in the target workspace:** the list of files and what each may hold is in `MASTER_PLAN.md` §1. Do not store passwords or keys in any of them.

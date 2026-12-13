@@ -5,10 +5,10 @@
 - **Profile confirmedAt:** YYYY-MM-DD (from `.palsync/growth-profile.json`)
 - **Business Type:** `<from .palsync/growth-profile.json: businessType / salesMotion>`
 - **Primary Conversion Goal:** `<from .palsync/growth-profile.json: primaryConversion>`
-- **Telemetry Sources:** AuditHelm (`audithelm_striking_distance` GSC, `audithelm_crawl_pages`, `audithelm_page_facts`, `audithelm_dataforseo` monthly snapshots) + `web-research-mcp` (live SERP & competitor inspection)
+- **Telemetry Sources:** AuditHelm (`audithelm_striking_distance` GSC, `audithelm_crawl_pages`, `audithelm_page_facts`, `audithelm_dataforseo` monthly snapshots) + live web search (live SERP & competitor inspection)
 - **GSC Row Counts:** `<queries> queries / <pages> pages / <pairs> query-page pairs (capped at 25/25/100)` / `no data`
 
-> **AuditHelm Telemetry Limits:** AuditHelm provides GSC (`audithelm_striking_distance` at most 25 top queries, 25 top pages, and 100 query/page pairs per period; not a full list; `audithelm_triage` top 10 + totals), audit findings and rule results (`audithelm_triage`: active findings only; `results[]` hides `healthy`/`not_applicable`; join by `reqId`; up to 5000 rows, no size guard) plus rule text (`audithelm_requirements`, cap 300), crawl inventory (`audithelm_crawl_pages`, per-URL facts `audithelm_page_facts`), and monthly DataForSEO snapshots (`audithelm_dataforseo`) (backlinks, referring domains, Maps pack, Lighthouse lab scores, `competitors_domain`, LLM mentions, tracked AI Overview citations, GBP info/reviews, spam scores). On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. Use `web-research-mcp` for live SERP validation and never fabricate KD, search volume, or AI metrics.
+> **AuditHelm Telemetry Limits:** AuditHelm provides GSC (`audithelm_striking_distance` at most 25 top queries, 25 top pages, and 100 query/page pairs per period; not a full list; `audithelm_triage` top 10 + totals), audit findings and rule results (`audithelm_triage`: active findings only; `results[]` hides `healthy`/`not_applicable`; join by `reqId`; up to 5000 rows, no size guard) plus rule text (`audithelm_requirements`, cap 300), crawl inventory (`audithelm_crawl_pages`, per-URL facts `audithelm_page_facts`), and monthly DataForSEO snapshots (`audithelm_dataforseo`) (backlinks, referring domains, Maps pack, Lighthouse lab scores, `competitors_domain`, LLM mentions, tracked AI Overview citations, GBP info/reviews, spam scores). On-demand search volume and keyword difficulty come from `audithelm_keyword_metrics` (Google Ads volume at state/city level; `null` volume means no or low data, never 0; keyword difficulty is country-level; cached 30 days; per-client monthly spend cap). New keyword ideas with real volume come from `audithelm_keyword_ideas` (`mode`: `seeds`, `site`, `competitor_ranked`, or `gap` = keywords a competitor ranks for and the client does not); shortlist the ideas, then get KD from `audithelm_keyword_metrics`. Use live web search for live SERP validation and never fabricate KD, search volume, or AI metrics.
 
 ---
 
@@ -20,7 +20,7 @@ All work must raise search clicks or conversions from those clicks.
 
 | Period | GSC Clicks | Search Leads | Conversion Rate | Source | Date |
 | --- | --- | --- | --- | --- | --- |
-| `<YYYY-MM-DD to YYYY-MM-DD>` | `<clicks>` / `no data` | `<owner-reported search leads>` / `no data: conversions (owner did not report search leads)` | `<search leads ÷ GSC clicks>` / `no data` | `audithelm_striking_distance` + owner | YYYY-MM-DD |
+| `<YYYY-MM-DD to YYYY-MM-DD>` | `<clicks>` / `no data` | `<owner-reported search leads>` / `no data: conversions (owner did not report search leads)` | `<search leads ÷ GSC clicks>` / `no data` | `audithelm_triage` clicks + owner | YYYY-MM-DD |
 
 > **Fill rule:** `seo-direction` fills this table on each run from `audithelm_triage` -> `searchConsole.clicks` and its `periodStart`..`periodEnd`, and asks the owner once for search-lead counts for those exact dates (and for the pre-publish baseline period when it is missing). Never sum the capped `audithelm_striking_distance` rows into a site total. Write `no data` for clicks when there is no total, and for the rate when clicks are 0 (undefined). `growth-measure` adds one row per measured run. Search leads are owner-reported leads whose "How did you hear about us?" answer is a search source (Google, search, AI assistant). Never estimate conversions. When the first-party analytics source is configured, it replaces the owner count.
 
@@ -95,9 +95,9 @@ Each indexable target page gets **1 primary keyword** and at most **1 secondary 
 
 ## 3. Competitor Landscape & Exploitable Gaps
 
-> **Source Order & Freshness Rule:** Source competitors in order: (1) owner-named competitors from sales calls and lost deals (`b2b-saas` / `professional-services`), (2) `competitors_domain` overlap (`audithelm_dataforseo`), (3) live SERP overlap (`web-research-mcp`). Every comparison or alternatives proposal (`comparison` / `alternatives`) requires a dated `.agents/competitors/<slug>.md` dossier `<90` days old with verified source URLs.
+> **Source Order & Freshness Rule:** Source competitors in order: (1) owner-named competitors from sales calls and lost deals (`b2b-saas` / `professional-services`), (2) `competitors_domain` overlap (`audithelm_dataforseo`), (3) live SERP overlap (live web search). Every comparison or alternatives proposal (`comparison` / `alternatives`) requires a dated `.agents/competitors/<slug>.md` dossier `<90` days old with verified source URLs.
 
-| Competitor | Source | Dossier Path | Dossier Date | Freshness (`<90d`?) | AuditHelm Overlap (`competitors_domain`) | Exploitable Gap (`web-research-mcp` Verified) |
+| Competitor | Source | Dossier Path | Dossier Date | Freshness (`<90d`?) | AuditHelm Overlap (`competitors_domain`) | Exploitable Gap (verified by live web search) |
 | --- | --- | --- | --- | --- | --- | --- |
 | `<Competitor Name>` | `sales-calls` / `competitors_domain` / `serp` | `.agents/competitors/<slug>.md` | YYYY-MM-DD | `FRESH (<90d)` / `STALE (>90d)` | `<overlap signal>` | `<weak SERP / missing feature / pricing gap>` |
 
@@ -145,11 +145,11 @@ Each spoke links to its hub and the hub links to each spoke. Tier 1 and Tier 2 p
 
 ---
 
-## 6. New Page Backlog (SERP-Validated via `web-research-mcp`)
+## 6. New Page Backlog (SERP-Validated via live web search)
 
-All new-page candidates must be validated via live SERP inspection (`web-research-mcp`) using the Weak-SERP Proxy (forums, thin local directories, outdated posts `>2` years old, generic aggregators). Never fabricate KD or search volume.
+All new-page candidates must be validated via live SERP inspection (live web search) using the Weak-SERP Proxy (forums, thin local directories, outdated posts `>2` years old, generic aggregators). Never fabricate KD or search volume.
 
-| Proposed URL / Slug | Target Cluster | Business Relevance (`>=60`) | Weak-SERP Signal (`web-research-mcp` URL) | Required SERP Format | Blueprint | Priority |
+| Proposed URL / Slug | Target Cluster | Business Relevance (`>=60`) | Weak-SERP Signal (live web search URL) | Required SERP Format | Blueprint | Priority |
 | --- | --- | --- | --- | --- | --- | --- |
 | `/compare/<us>-vs-<them>` | `<us vs them>` | `90` | `<SERP evidence URL>` | Comparison table + verdict | `comparison` | P1 |
 | `/services/<service>` | `<service keyword>` | `95` | `<SERP evidence URL>` | Service landing page | `landing-service` | P1 |
@@ -161,7 +161,7 @@ New-page ideas without live SERP validation or without metrics go here, not in t
 
 | Proposed URL / Slug | Target Cluster | Business Relevance | Reason Not Validated | Next Step | Date Added |
 | --- | --- | --- | --- | --- | --- |
-| `/<slug>` | `<cluster>` | `<0–100>` | `no SERP check yet` / `no metrics (Volume: no data)` | `<web-research-mcp SERP check / audithelm_keyword_metrics>` | YYYY-MM-DD |
+| `/<slug>` | `<cluster>` | `<0–100>` | `no SERP check yet` / `no metrics (Volume: no data)` | `<live web search SERP check / audithelm_keyword_metrics>` | YYYY-MM-DD |
 
 ---
 
@@ -169,7 +169,7 @@ New-page ideas without live SERP validation or without metrics go here, not in t
 
 | Date | Proposal / Skill | Decision / Change Summary | Outcome / Status |
 | --- | --- | --- | --- |
-| YYYY-MM-DD | `seo-direction` | Initial strategy baseline created from AuditHelm + `web-research-mcp` | Active |
+| YYYY-MM-DD | `seo-direction` | Initial strategy baseline created from AuditHelm + live web search | Active |
 
 > `growth-measure` appends `Calibration` rows in the form `Date | Calibration | <Type>: X/Y forecasts accurate | -`, which stay as human-readable history. The counts themselves now come from the `growth_calibration` tool (CLI fallback: `pal-growth proposals calibration --json`), which recalculates X/Y from the raw `Forecast Accurate` label (`yes`/`no`; `n/a` is not counted) on each MEASURED proposal. When no proposal of a Type has that label yet, the tool falls back to the latest `Calibration` row for that Type (`source: "decision-log"`). `growth-propose` uses the tool's `adjust` value; it never counts rows by hand.
 
@@ -254,7 +254,7 @@ Never make paid calls for `do-not-chase` rows. Report the calls skipped and the 
    - Broad, hard keywords go to hub or home pages; specific, easier keywords get their own pages.
 
 2. **Live-SERP Search Intent & Rubric:**
-   - Read the live top-10 Google results with `web-research-mcp` for every shortlisted keyword (never guess).
+   - Read the live top-10 Google results with live web search for every shortlisted keyword (never guess).
    - Record the **3 C's**: content type (blog post, product page, category page, tool, video), format (list, how-to, comparison, review), and angle (e.g., "free", "for small business", "2026").
    - Intent label: `informational`, `commercial`, `transactional`, `navigational`, `local`. Dominant intent = the type of **6 or more of the top 10 (default)**; otherwise label `mixed` and name the two types.
    - Re-check intent every **90 days** in the sprint refresh. A keyword whose results do not match any page type the site can make goes to `## 2. Do-Not-Chase` with reason `intent mismatch`.
@@ -309,11 +309,11 @@ Never make paid calls for `do-not-chase` rows. Report the calls skipped and the 
    - **`decay` (pages that lost clicks):**
      - Call `audithelm_striking_distance` with `{"minImpressions":0,"minPos":0,"maxPos":100}` (25/25/100 cap) and save to `.palsync/growth-data/gsc-<period.end>.json`. Compare the latest period with the previous saved snapshot at least 28 days older. Compare with the same period last year only when a snapshot from that time exists; otherwise skip that comparison. If fewer than 2 snapshots exist or the page/query is missing from one snapshot, write `skipped: not enough history` and do not propose.
      - Use page clicks only from the **top pages** rows (page totals), never a sum of capped query/page pairs. A page that is not in the top pages rows of both snapshots gets `skipped: no comparable page total`. Query/page pairs can only help explain the cause.
-     - Default flag: a page lost 30% or more clicks and at least 20 clicks. Find the cause before proposing: rank drop, fewer searches (volume), lower CTR at the same rank (AI answer or new SERP features via `web-research-mcp`), or cannibalization (section 4 above).
+     - Default flag: a page lost 30% or more clicks and at least 20 clicks. Find the cause before proposing: rank drop, fewer searches (volume), lower CTR at the same rank (AI answer or new SERP features via live web search), or cannibalization (section 4 above).
      - Propose `tier2-page-refresh` with a new brief (`Brief: required` per `BLUEPRINTS.md -> ## Content Brief`), or the cannibalization fix per section 4. AuditHelm `search-traffic-drop` findings go to this scope.
    - **`cannibalization`:** Run the detection, confirm, and fix steps of section 4 above. Write one proposal per confirmed conflict.
    - **`links` (link building, off-site):**
-     - `audithelm_dataforseo` gives backlink totals only (do not claim per-link data from it; never fabricate links). Find link targets with `audithelm_keyword_ideas` (`competitor_ranked`, `gap` — reading saved rows in `.palsync/growth-keywords.json` first per `Keyword Discovery Reference`) to see which competitor pages win, then `web-research-mcp` to find the sites that list or mention them, guided by per-business-type link targets in `PLAYBOOKS.md`.
+     - `audithelm_dataforseo` gives backlink totals only (do not claim per-link data from it; never fabricate links). Find link targets with `audithelm_keyword_ideas` (`competitor_ranked`, `gap` — reading saved rows in `.palsync/growth-keywords.json` first per `Keyword Discovery Reference`) to see which competitor pages win, then live web search to find the sites that list or mention them, guided by per-business-type link targets in `PLAYBOOKS.md`.
      - Target types: review and comparison sites for the category, directories that searchers use, partner and integration pages, pages that name the brand without a link, journalist requests, list articles ("best X for Y"), and a free tool or data page that others link to (that one is a `new-page` proposal).
      - Write one `off-site` proposal per target type with a **prospect list** (at most 10: site, URL, why it fits, the ask) and `Owner steps:`. Set `Goal Metric: clicks` with `Leads to:` (links raise rank on the target page, which raises clicks) and name the target page.
      - Never propose paid links, link swaps, or link networks (Google spam policies).

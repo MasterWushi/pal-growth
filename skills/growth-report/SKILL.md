@@ -9,7 +9,7 @@ Write one Markdown scorecard per month. The owner checks it, signs it off, and s
 
 ## Hard Rules
 
-- **Write boundary:** Write only `.palsync/growth-reports/YYYY-MM.md`, `.palsync/growth-data/sc-totals-<periodEnd>.json`, and raw tool output under `.palsync/growth-data/<YYYY-MM-DD>/`. Read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`), `proposals/`, `STRATEGY.md`, and `.palsync/growth-checklist.md`.
+- **Write boundary:** Write only `.palsync/growth-reports/YYYY-MM.md`, `.palsync/growth-data/sc-totals-<periodEnd>.json`, and raw tool output under `.palsync/growth-data/<YYYY-MM-DD>/`. Read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `scripts/`, `pal.json`), `proposals/`, `STRATEGY.md`, and `.palsync/growth-checklist.md`.
 - **Profile:** Read `.palsync/growth-profile.json` first. If it is missing, stop and tell the owner to run `growth-init`.
 - **Every number names its source tool and period** (for example `audithelm_triage -> searchConsole, 2026-10-08..2026-11-04`). A missing source prints `no data: <reason>`. Never estimate, interpolate, or fill a gap.
 - **Analytics rule:** Never add analytics or tracking tags. Never use third-party analytics data (for example GA4). The goal metric comes from owner self-reported answers only.
@@ -29,7 +29,7 @@ Write one Markdown scorecard per month. The owner checks it, signs it off, and s
    - `proposals/*.md` and `STRATEGY.md -> ## 7. Decision Log` (status changes and verdicts in the period).
    - `.palsync/growth-checklist.md` (count of `done` / `open` / `N/A`; items set to `done` in the period).
    - `pal-growth seo agentic --json` (current robots.txt AI crawler rules) and any snippet controls (`nosnippet`, `max-snippet`, `data-nosnippet`) in the site head templates.
-3. **Data faults and updates (G6.9):** Ask the owner for known Search Console data faults and Google updates in the period. Or find them with `web-research-mcp` and cite each URL. List each with its dates.
+3. **Data faults and updates (G6.9):** Ask the owner for known Search Console data faults and Google updates in the period. Or find them with live web search and cite each URL. List each with its dates.
 4. **Write** `.palsync/growth-reports/YYYY-MM.md` with the sections below, in this order.
 5. **Reply:** Give the file path, each `no data` line, and the reminder that the report needs QA sign-off before the owner sends it.
 

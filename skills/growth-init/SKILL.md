@@ -13,8 +13,8 @@ Run the full `pal-growth` onboarding once, in order, and stop at the first propo
 - **Never run `growth-execute`.** This skill ends at the proposal index. Execution needs an owner `APPROVED` status, one proposal at a time.
 - **Resume, do not redo.** An artifact that exists and is complete is not overwritten. To refresh it, ask the owner first.
 - **Write lanes:** `growth-init` itself writes only `.palsync/growth-init.md`, `.palsync/growth-profile.json`, `.palsync/growth-checklist.md` (Step 0b, only when missing), and, in Step 4, `.palsync/seo-context.md` (only if it holds placeholders). Never put `.palsync/growth-profile.json` under `.palsync/cache/` or write it into `.agents/product-marketing.md`. The sub-skills write their own artifacts. `seo-direction` writes `.palsync/growth-keywords.json`.
-- **No site code:** Never edit `pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, or `sitemap.xml`. Never run `palsync` sync/server CLI subcommands (`push`, `pull`, `status`, `validate`, `test`, or `pkill`/`kill` on `palsync`) from bash. Use `pal_*` MCP tools.
-- **Analytics rule:** Never add analytics or tracking tags or tools. Do not use third-party analytics data (for example GA4). Use the owner's first-party analytics source only after its contract is recorded and the owner has configured it. Until then, measure with AuditHelm GSC, AuditHelm AI visibility data, and self-reported attribution answers the owner supplies, and state the gap. Use `web-research-mcp` for live SERP and competitor research.
+- **No site code:** Never edit `pages/`, `fragments/`, `styles/`, `workflows/`, `scripts/`, `pal.json`, or `sitemap.xml`. Never run `palsync` sync/server CLI subcommands (`push`, `pull`, `status`, `validate`, `test`, or `pkill`/`kill` on `palsync`) from bash. Use `pal_*` MCP tools.
+- **Analytics rule:** Never add analytics or tracking tags or tools. Do not use third-party analytics data (for example GA4). Use the owner's first-party analytics source only after its contract is recorded and the owner has configured it. Until then, measure with AuditHelm GSC, AuditHelm AI visibility data, and self-reported attribution answers the owner supplies, and state the gap. Use live web search for live SERP and competitor research.
 - **Show, then ask:** At each human checkpoint, show the facts or results first, then ask. Ask one checkpoint at a time.
 
 ---
@@ -96,7 +96,7 @@ State file format (`.palsync/growth-init.md`):
 
 ## Step 3: Competitor Dossiers
 
-1. Load `competitor-profiling` and use `web-research-mcp` for the research.
+1. Load `competitor-profiling` and use live web search for the research.
 2. Write one `.agents/competitors/<slug>.md` for each key competitor in `.agents/product-marketing.md`. Date each dossier and cite a source for each fact. Tell `competitor-profiling` to write its landscape summary to `.agents/competitors/landscape-YYYY-MM-DD.md` (not `competitor-profiles/_summary.md`). If it writes the default path, move the file there and confirm the new path.
 3. Refresh only dossiers that are missing or `>90` days old.
 

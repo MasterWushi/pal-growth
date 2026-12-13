@@ -1,6 +1,6 @@
 ---
 name: seo-direction
-description: Strategic SEO, keyword discovery and validation (AuditHelm keyword ideas + metrics), query qualification, competitor gap discovery, and multi-page tiering using AuditHelm (GSC + AI visibility + crawl) and web-research-mcp. Run BEFORE growth-propose or cro. Writes or updates STRATEGY.md.
+description: Strategic SEO, keyword discovery and validation (AuditHelm keyword ideas + metrics), query qualification, competitor gap discovery, and multi-page tiering using AuditHelm (GSC + AI visibility + crawl) and live web search. Run BEFORE growth-propose or cro. Writes or updates STRATEGY.md.
 ---
 
 # `seo-direction` — Strategic SEO & Growth Direction
@@ -9,7 +9,7 @@ Establish the site-wide SEO and growth strategy in `STRATEGY.md` before running 
 
 ## Hard Rules
 
-- **Write target:** Only write or update `STRATEGY.md` / `STRATEGY.draft.md` (using `.agents/growth-templates/STRATEGY.template.md`), `.palsync/growth-keywords.json` (Step 3), `- **Stale:**` lines in touched open `proposals/*.md` (Step 8), and raw telemetry under `.palsync/growth-data/`. Never edit site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, `sitemap.xml`).
+- **Write target:** Only write or update `STRATEGY.md` / `STRATEGY.draft.md` (using `.agents/growth-templates/STRATEGY.template.md`), `.palsync/growth-keywords.json` (Step 3), `- **Stale:**` lines in touched open `proposals/*.md` (Step 8), and raw telemetry under `.palsync/growth-data/`. Never edit site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `scripts/`, `scripts/`, `pal.json`, `sitemap.xml`).
 - **Shared rules:** AuditHelm limits: see `.agents/growth-templates/STRATEGY.template.md` (AuditHelm Telemetry Limits). Analytics rule and profile rule: see the `pal-growth` block in `CLAUDE.md`. When any AuditHelm source returns nothing, write `no data` and the tool name in `STRATEGY.md`.
 - **Bulk data rule:** Save raw AuditHelm tool output to `.palsync/growth-data/<YYYY-MM-DD>/<tool>.json` (CLI fallback: `pal-growth audithelm <command> --json > .palsync/growth-data/<YYYY-MM-DD>/<tool>.json`). Read only summaries (counts, top rows, filtered rows via `jq` or a short script); never paste a full crawl or full idea set into the reply. `.palsync/growth-data/` is companion state (never under `.palsync/cache/`); tell the owner it can be git-ignored.
 - **Checkpoints:** After each of Steps 3–7, write that step's section immediately to `STRATEGY.draft.md` (or update `STRATEGY.md` in place), then rename `STRATEGY.draft.md` to `STRATEGY.md` at Step 8. On a re-run in the same session or after a context reset, resume from the last written section.
@@ -24,7 +24,7 @@ Establish the site-wide SEO and growth strategy in `STRATEGY.md` before running 
    - **HARD STOP if missing:** Stop immediately. Say that `.agents/product-marketing.md` is missing and that the `product-marketing` skill makes it (or `growth-init` on a first setup). Run it first so ICP, offers, pricing, verified proof points, and Voice-of-Customer (VoC) objections exist before qualifying keywords.
 2. Read all existing competitor dossiers in `.agents/competitors/*.md`.
    - Source order: (1) owner-named competitors from sales calls and lost deals (for `b2b-saas` and `professional-services`, ask once if `.agents/product-marketing.md` has none), (2) `competitors_domain` overlap from `audithelm_dataforseo`, (3) SERP overlap from Step 6.
-   - Flag missing competitors or dossiers **`>90` days old** (`STALE (>90d)`); `comparison` / `alternatives` pages require `<90d` dossiers (`competitor-profiling` + `web-research-mcp`).
+   - Flag missing competitors or dossiers **`>90` days old** (`STALE (>90d)`); `comparison` / `alternatives` pages require `<90d` dossiers (`competitor-profiling` + live web search).
 3. Read existing `STRATEGY.md` (and `STRATEGY.draft.md` if resuming an interrupted run) so prior `Decision Log` entries and completed checkpoints are preserved; resume from the last written section.
 4. **Playbook first:** After Steps 1.0–1.3, read **only** the matching `## <playbook>` section of `.agents/growth-templates/PLAYBOOKS.md` (`b2b-saas` -> `b2b-saas`; `local-service` -> `local-service`; `ecommerce` -> `ecommerce`; `professional-services` -> `professional-services`; `publisher` -> `publisher`; `other` -> `generic`, and tell the owner no type-specific evidence exists yet). Steps 3–7 follow its **Order of work**, **Tier 1 pages**, **Keyword rules**, and **Off-site levers**.
 5. **Worksheets:** Load the account register, crawler decision record, brand facts sheet, and schema matrix sections of `.agents/growth-templates/WORKSHEETS.template.md`. Fill each in `.palsync/growth-worksheets/<sheet-slug>.md` (copy only that section on first fill).
@@ -52,7 +52,7 @@ Gather available ground-truth telemetry from AuditHelm MCP tools (the Bulk data 
 
 Find the best keywords for the site: real demand in the target market, high business relevance, and a SERP the site can win. Run this step at setup (through `growth-init`) and on every sprint refresh. The limits and costs below come from the `pal-growth` AuditHelm contract (`specs/AUDITHELM_CONTRACT.md` in the `pal-growth` repo).
 
-**Source rule:** Candidate keywords come only from real sources: `audithelm_keyword_ideas` rows, GSC rows, `product-marketing.md` (services × service areas for `local-service`, or products, use cases, integrations, and competitors otherwise), live Google autocomplete / People Also Ask via `web-research-mcp`, competitor dossier pages, and owner input. Never invent a keyword "because it sounds likely". Volume comes only from `audithelm_keyword_ideas` or `audithelm_keyword_metrics` rows; KD only from `audithelm_keyword_metrics`. Write a `null` volume as `no data`, never 0.
+**Source rule:** Candidate keywords come only from real sources: `audithelm_keyword_ideas` rows, GSC rows, `product-marketing.md` (services × service areas for `local-service`, or products, use cases, integrations, and competitors otherwise), live Google autocomplete / People Also Ask via live web search, competitor dossier pages, and owner input. Never invent a keyword "because it sounds likely". Volume comes only from `audithelm_keyword_ideas` or `audithelm_keyword_metrics` rows; KD only from `audithelm_keyword_metrics`. Write a `null` volume as `no data`, never 0.
 
 **Location rule:** Take the location from `market` in `.palsync/growth-profile.json`. `local-service` keeps the most specific level the tool supports (city needs its state, e.g. `"Provo,Utah,United States"`; else the state; never default to national data for a local business). Every other `businessType` uses `market.value` at country level (or the main country for `global`). Note: `competitor_ranked` and `gap` (Labs) modes and KD are country-level only.
 
@@ -66,7 +66,7 @@ Sub-steps:
    2. `site` mode for the client domain (if `site` returns `unknown_action`, record it and use `seeds` mode with the site's top pages and services; do not stop).
    3. `competitor_ranked` and `gap` modes for the top 3 competitors from `.agents/competitors/` ordered by the competitor source order (sales calls/lost deals, then `competitors_domain`, then Step 6 SERP overlap).
    Keep `source`, `rankPosition`, and `rankUrl` (and `competitor`) on each row. Save raw idea/metric outputs to `.palsync/growth-data/<YYYY-MM-DD>/<tool>.json` and filter via `jq` or a short script before merging into `.palsync/growth-keywords.json`.
-3. **Supplement.** For each core seed, use `web-research-mcp` to collect Google autocomplete suggestions and People Also Ask questions for the target `market`. Record the source and date.
+3. **Supplement.** For each core seed, use live web search to collect Google autocomplete suggestions and People Also Ask questions for the target `market`. Record the source and date.
 4. **Clean.** Lowercase and dedupe. Drop brand terms of rivals unless a comparison/alternatives page is planned. Group into clusters: one cluster = one search intent = one target URL. Separate **subtopics** (close variants, synonyms, questions) from primary/secondary targets per `## SEO Targeting Reference`.
 5. **Score & Winnability.** Build the short list: clusters with volume, or `BOFU`/high-relevance clusters with `no data`. Call `audithelm_keyword_metrics` (`3-5` keywords per call) for KD and missing volume (reuse stored rows `<90d`). Rank clusters by: (1) Business Relevance (Step 5 rubric), (2) buying stage (`BOFU` > `MOFU` > `TOFU`), (3) `PLAYBOOKS.md` priority of the page type, then (4) volume, KD, and winnability. A `BOFU` cluster with low or `no data` volume can be a target; say so in `Cluster Summary -> Action`. Score `Winnability: 1-5` per cluster using referring domains (`audithelm_dataforseo`), default KD bands (`0-20` first, `20-40` second, `>40` only with a weak result page for weak sites), and Step 6 weak-SERP signals. Explain the top 10 in one line each.
 6. **Qualify.** Score Business Relevance 0–100 using the 4-part Step 5 rubric (record all 4 part scores + total). Below 60 → `do-not-chase` in `Do-Not-Chase`.
@@ -102,14 +102,14 @@ Score every meaningful query from `audithelm_striking_distance` and every keywor
 
 ---
 
-## Step 6: Live SERP & Competitor Gap Discovery (`web-research-mcp`)
+## Step 6: Live SERP & Competitor Gap Discovery (live web search)
 
-Use `web-research-mcp` to inspect live top-10 Google results for:
+Use live web search to inspect live top-10 Google results for:
 
 1. **Shortlisted and high-relevance target candidates (`>= 60/100`)** surfaced from Steps 2, 3, and 5 or product-marketing gaps (re-check intent every 90 days in the sprint refresh).
 2. **Comparison/alternatives clusters:** `[Competitor] alternative`, `[Us] vs [Competitor]`, and `[A] vs [B]` for competitors in `.agents/competitors/*.md` and `competitors_domain` (and record any new SERP-overlap competitors as source #3).
 
-Classify **search intent** from the live top 10 per `STRATEGY.template.md -> ## SEO Targeting Reference`: record the **3 C's** (content type, format, angle) and label intent (`informational`, `commercial`, `transactional`, `navigational`, `local`, or `mixed` with the two types when fewer than 6/10 share one type). Map via the intent-to-page rubric to `BLUEPRINTS.md` (`landing-service`, `comparison`, `alternatives`, `integration`, `use-case`, `pricing`, `guide-aeo`). Move any keyword whose SERP does not match a page type the site can make to `Do-Not-Chase` with reason `intent mismatch`. Check **weak-SERP / winnability signals** (forums/Q&A or user posts, `2+` years old content, intent mismatches, few titles with the keyword, small/unknown sites) to finalize `Winnability: 1-5`, mark `Winnable` or `Quick Win`, and record the **exact `web-research-mcp` SERP URL**.
+Classify **search intent** from the live top 10 per `STRATEGY.template.md -> ## SEO Targeting Reference`: record the **3 C's** (content type, format, angle) and label intent (`informational`, `commercial`, `transactional`, `navigational`, `local`, or `mixed` with the two types when fewer than 6/10 share one type). Map via the intent-to-page rubric to `BLUEPRINTS.md` (`landing-service`, `comparison`, `alternatives`, `integration`, `use-case`, `pricing`, `guide-aeo`). Move any keyword whose SERP does not match a page type the site can make to `Do-Not-Chase` with reason `intent mismatch`. Check **weak-SERP / winnability signals** (forums/Q&A or user posts, `2+` years old content, intent mismatches, few titles with the keyword, small/unknown sites) to finalize `Winnability: 1-5`, mark `Winnable` or `Quick Win`, and record the **exact live web search SERP URL**.
 
 **Checkpoint:** Write `## 3. Competitor Landscape & Exploitable Gaps`, `## 6. New Page Backlog`, and `## 8. Off-Site & AI Visibility` to `STRATEGY.draft.md` (and update `## Keyword Map` / `### Cluster Summary` intent and winnability).
 

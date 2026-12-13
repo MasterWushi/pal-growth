@@ -116,7 +116,7 @@ Plain-Language Rules:
 - **Tool Data, IDs & Paths:**
   - AuditHelm: `<reqId, checkId, evaluationReason, affectedUrls, remediationHint, raw JSON path and date — or "none">`
   - Keyword volume/KD (`STRATEGY.md -> Keyword Universe`): `<volume / KD, fetch date, location — or "no data">`
-  - SERP / Dossier: `<web-research-mcp URLs, Weak-SERP format, .agents/competitors/<slug>.md + Dossier Date>`
+  - SERP / Dossier: `<live web search URLs, Weak-SERP format, .agents/competitors/<slug>.md + Dossier Date>`
   - Baseline screenshots (`1440px`, `768px`, `390px`): `<paths, N/A: <reason>, or "Baseline not captured: <exact error>">`
   - `palsync impact context`: `<affected routes/pages or N/A>`
 - **Test-Instance Verification Gates:** `seoLocal`/Pal AST -> `pal_push` (test) -> `palsync preview` + `npx impeccable detect` -> `/seo-verify` -> `pal-growth seo audit` (Lighthouse) -> `palsync screenshot` (`1440px`, `768px`, `390px`) -> `palsync regression` / `completionGate`.
@@ -150,7 +150,7 @@ Use this only when the proposal header has `- **Reverts:** <id>`. `growth-measur
 
 1. Restore every `Scoped Files` entry from `.palsync/growth-runs/NNN-before/`.
 2. Delete the files recorded as new.
-3. Undo the `new-page` wiring (`workflows/` route, `pal.json`, `sitemap.xml`, internal links).
+3. Undo the `new-page` wiring (`workflows/` route, `scripts/`, `pal.json`, `sitemap.xml`, internal links).
 4. Re-push with `pal_push` so the test instance is clean. If the restore push fails, report the test instance as **dirty** with the exact error.
 5. Keep `- **Status:** APPROVED`.
 6. Write `## Verification Receipt` with `Result: FAILED at gate <N>` and the exact error. Then stop.
@@ -195,7 +195,7 @@ Use this only on a measured `loss`. Stamp every revert with `- **Strategy Date:*
 
 ## Audit and Import (reference for `growth-propose`; not part of a proposal)
 
-Both scopes are strictly read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `pal.json`, `sitemap.xml`). `import` writes only to `proposals/` and `proposals/README.md`. `audit` writes to those and to `STRATEGY.md -> ## 7. Decision Log` (hygiene rows only).
+Both scopes are strictly read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `scripts/`, `scripts/`, `pal.json`, `sitemap.xml`). `import` writes only to `proposals/` and `proposals/README.md`. `audit` writes to those and to `STRATEGY.md -> ## 7. Decision Log` (hygiene rows only).
 
 ### `audit` scope (check all proposals together)
 
