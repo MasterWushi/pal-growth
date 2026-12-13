@@ -2,7 +2,7 @@
 
 ```yaml
 id: "64-triggers-and-descriptions"
-status: "pending"
+status: "passed"
 depends_on:
   - "63-one-home-per-rule"
 estimated_steps: 5

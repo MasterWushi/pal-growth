@@ -206,7 +206,7 @@ const SEO_TOOLS = [
     {
         name: "pal_seo_check",
         title: "Check local SEO source",
-        description: "Offline SEO checks on LOCAL source files (no push): lint (head tags, headings, alt, canonicals, internal links), schema (JSON-LD fields), drift (mode snapshot|diff against a baseline; the baseline must stay under the workspace's .palsync/ directory), agentic (robots.txt AI crawlers, llms.txt, 404). For the rendered page use pal_seo_audit.",
+        description: "Offline SEO checks on LOCAL source files (no push): lint, schema, drift snapshot and diff, and agentic robots and llms checks. For rendered pages use pal_seo_audit.",
         // drift mode snapshot writes the baseline file; every other check only reads.
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
         needsCtx: false,
@@ -232,7 +232,7 @@ const SEO_TOOLS = [
     {
         name: "pal_seo_reach",
         title: "Check bot access, redirects, and certificate",
-        description: "Read-only network check of one origin: per-bot robots.txt verdict and HTTP status (Googlebot, Bingbot, OAI-SearchBot, ChatGPT-User, GPTBot, PerplexityBot, ClaudeBot; Google-Extended as a robots.txt token only), http/https and www/bare redirect variants (pass = one 301/308 hop to one final URL), and certificate days left (warn < 30, error < 7). Requests go only to the origin host and its www/bare pair, at most 1 per second and 60 per run, with no cookies. A user-agent test does not prove a firewall rule.",
+        description: "Read-only network check of one origin: per-bot robots.txt verdict, http and https and www and bare redirect variants, and certificate days left. A user-agent test does not prove a firewall rule.",
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
         needsCtx: false,
         inputShape: {
@@ -248,7 +248,7 @@ const SEO_TOOLS = [
     {
         name: "pal_seo_depth",
         title: "Check click depth and orphan pages",
-        description: "Offline click-depth check on LOCAL pages: builds the link graph from static <a href> links in pages/ and their static fragments, reports depth from the home page, pages deeper than 3 clicks, and orphans (no inlink). Links that workflows build from data are not seen.",
+        description: "Offline click-depth check on LOCAL pages: depth from home, pages deeper than 3 clicks, and orphans. Workflow-built links are not seen.",
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
         needsCtx: false,
         inputShape: {

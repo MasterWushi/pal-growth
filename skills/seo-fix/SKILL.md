@@ -1,6 +1,6 @@
 ---
 name: seo-fix
-description: "/seo-fix <findingId>: growth-execute Pass A sub-step only, for one APPROVED proposal; never run standalone."
+description: "/seo-fix <findingId>: growth-execute Pass A sub-step only, for one APPROVED proposal; never run standalone. Use when growth-execute invokes it for one finding."
 ---
 
 # seo-fix: one finding to a checked local fix (growth-execute Pass A only)

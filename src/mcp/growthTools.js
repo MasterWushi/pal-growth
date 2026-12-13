@@ -166,7 +166,7 @@ const GROWTH_TOOLS = [
     {
         name: "growth_proposals_validate",
         title: "Validate growth proposals",
-        description: "Deterministically validate proposals/*.md in the configured workspace: unique ids, Status/Type/Goal Metric values, Status allowed for its Type, REJECTED reason, Tracker Type and Owner steps for tracker-task/off-site, Depends on/Supersedes/Reverts references (every token parsed; malformed tokens are findings) and Depends on cycles, Published dates, and non-empty ## Summary. Read-only; reports one finding per broken rule (file, id, rule, message). A missing or unreadable proposals directory is an error, never a clean pass. Hygiene fixes stay with the caller skill.",
+        description: "Deterministically validate proposals/*.md: unique ids, Status/Type/Goal Metric, references, cycles, and Summary. Read-only; one finding per broken rule. A missing proposals directory is an error.",
         annotations: READ_ONLY,
         needsCtx: false,
         inputShape: { dir: z.string().optional() },
@@ -184,7 +184,7 @@ const GROWTH_TOOLS = [
     {
         name: "growth_can_execute",
         title: "Check the growth-execute entry gate",
-        description: "growth-execute entry gate for one proposal id in the configured workspace: ok only when it is APPROVED, its Type is on-site, it has no Stale line, every Depends on id is SHIPPED_TEST/PUBLISHED/MEASURED/OWNER_DONE (duplicate ids and malformed tokens refuse), and the profile and STRATEGY.md Profile confirmedAt stamps read from the workspace files are present and equal. Returns { ok, reasons[] }.",
+        description: "growth-execute entry gate for one proposal id: ok only when APPROVED, on-site, no Stale line, dependencies shipped, and profile stamps match. Returns { ok, reasons[] }.",
         annotations: READ_ONLY,
         needsCtx: false,
         inputShape: {
@@ -207,7 +207,7 @@ const GROWTH_TOOLS = [
     {
         name: "growth_profile_stamp",
         title: "Check the profile stamp",
-        description: "Read-only profile stamp check for the configured workspace: reads confirmedAt from .palsync/growth-profile.json and the Profile confirmedAt stamp from STRATEGY.md (header lines only) and returns { profileConfirmedAt, strategyConfirmedAt, match, reason }. Stamps always come from the workspace files; callers cannot inject them. A missing workspace is a tool error.",
+        description: "Read-only profile stamp check: compares confirmedAt in .palsync/growth-profile.json with STRATEGY.md Profile confirmedAt. Returns match and reason; stamps cannot be injected.",
         annotations: READ_ONLY,
         needsCtx: false,
         inputShape: { dir: z.string().optional() },
@@ -224,7 +224,7 @@ const GROWTH_TOOLS = [
     {
         name: "growth_measure_due",
         title: "List proposals due for measurement",
-        description: "Read-only due reminder for the configured workspace: returns { due: [ids], warnings, today } for proposals that are due for measurement. A proposal is due when it is PUBLISHED or OWNER_DONE and today >= Published + Measure After (complete non-negative integer token before 'day'; unparseable or missing values fall back to 28 days with a warning, and a missing/malformed Published date also warns). A valid ## Measurement Next Check date overrides that date rule in both directions: the proposal is due only on/after its Next Check (and also becomes due at Next Check even before the date rule, or with a malformed Published date). Optional today (YYYY-MM-DD) overrides the current date. The proposals list is the one resolved from `dir` (never a rescan of the workspace root). A workspace with no proposals directory yet (fresh workspace) returns no due ids plus a warning in warnings; an explicit nonexistent `dir` is a tool error.",
+        description: "Read-only list of proposals due for measurement: PUBLISHED or OWNER_DONE proposals past Published plus Measure After. Returns { due, warnings, today }.",
         annotations: READ_ONLY,
         needsCtx: false,
         inputShape: { dir: z.string().optional(), today: z.string().optional() },
@@ -249,7 +249,7 @@ const GROWTH_TOOLS = [
     {
         name: "growth_calibration",
         title: "Forecast calibration by proposal type",
-        description: "Read-only forecast calibration for the configured workspace: returns { byType, warnings } where byType[Type] is { accurate, measured, adjust, source } counted from the Forecast Accurate label on MEASURED proposals (yes = accurate, no = measured, n/a is labelled but not counted). adjust is -1 when measured >= 3 and accurate/measured < 0.5, else 0. The Decision Log fallback applies only when a Type has no Forecast Accurate label at all, using the latest Calibration row inside STRATEGY.md's ## 7. Decision Log section, and source is 'decision-log'; an n/a-only Type reports measured 0, adjust 0, source 'proposals'. The counts come from the proposals list resolved from `dir` (never a workspace-root rescan). A workspace with no proposals directory yet returns no Types plus a warning in warnings; an explicit nonexistent `dir` is a tool error.",
+        description: "Read-only forecast calibration per proposal Type: { accurate, measured, adjust, source } from Forecast Accurate labels on MEASURED proposals.",
         annotations: READ_ONLY,
         needsCtx: false,
         inputShape: { dir: z.string().optional() },
@@ -275,7 +275,7 @@ const GROWTH_TOOLS = [
     {
         name: "growth_measure_band",
         title: "Calculate the measurement noise band",
-        description: "Read-only calculated noise band for a growth-measure verdict (spec 55): scales `after` to `beforeDays`, reads site-wide daily clicks for the 12 weeks before `published` (audithelm_gsc_daily through the existing AuditHelm client; clientId defaults to the client linked to this workspace), and returns { verdict, band, change, cv, weeks, defaults, note }. The band is max(k * cv * before, 2 * sqrt(before)) with defaults k=2, 12 weeks, minWeeks=4, and minVolume 30 clicks (pass minVolume: 3 for owner-reported conversions/leads; k, weeks, minWeeks, and minVolume may be overridden with a reason). `note` always states the band comes from site-wide daily data plus a count floor, not page daily data. AuditHelm failures return a toolError, never a guessed verdict.",
+        description: "Read-only noise band for a growth-measure verdict: scales after to beforeDays using site-wide daily clicks before published. Site-wide data only, never page data; AuditHelm failures return a toolError, never a guessed verdict.",
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
         needsCtx: false,
         inputShape: {

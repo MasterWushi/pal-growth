@@ -1433,7 +1433,7 @@
         "63-one-home-per-rule"
       ],
       "estimated_steps": 5,
-      "status": "pending",
+      "status": "passed",
       "attempts": 0,
       "deliverables": [
         "skills/*/SKILL.md",

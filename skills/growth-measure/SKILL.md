@@ -1,6 +1,6 @@
 ---
 name: growth-measure
-description: Measures shipped proposals after production publish against their forecast, accounts for confounders and AuditHelm caps, assigns a verdict, and writes measured learnings only from confirmed wins or losses.
+description: "Measures shipped proposals after production publish against their forecast and writes verdicts and learnings. Use when the owner asks whether a shipped proposal worked. Not for new proposals (use growth-propose)."
 ---
 
 # `growth-measure` — Post-Publish Measurement & Learning Loop

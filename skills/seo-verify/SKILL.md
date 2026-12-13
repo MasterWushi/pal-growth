@@ -1,6 +1,6 @@
 ---
 name: seo-verify
-description: "/seo-verify [findingId]: after an approved push, refresh baseline, recheck, log."
+description: "/seo-verify [findingId]: after an approved push, refresh baseline, recheck, log. Use when the owner approved a push and wants the recheck. Not for fixing findings (use seo-fix inside growth-execute)."
 ---
 
 # seo-verify: after an approved push

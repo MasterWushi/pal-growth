@@ -1,6 +1,6 @@
 ---
 name: seo-geo
-description: "/seo-geo: AI-search readiness (robots.txt, llms.txt, answer blocks)."
+description: "/seo-geo: AI-search readiness checks (robots.txt, llms.txt, answer blocks). Use when the owner asks whether AI search can crawl or cite the site. Not for page markup syntax (use palbuilder-seo)."
 ---
 
 # seo-geo: AI-search readiness

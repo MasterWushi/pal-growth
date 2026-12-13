@@ -1,6 +1,6 @@
 ---
 name: palbuilder-seo
-description: "Load with palbuilder-frontend for public WEB-pal SEO: head, structured data, sitemap/robots/llms.txt, performance, content/E-E-A-T, AI search (GEO), images, hreflang, local, audits via pal_seo_audit. Not console pals."
+description: "PalBuilder markup syntax for SEO tags on WEB pal pages, such as head elements, structured data, and crawler files. Use when writing or fixing page head markup. Not for audits or AI-search readiness (use pal_seo_audit or seo-geo)."
 ---
 
 # PalBuilder SEO Skill (web pals)

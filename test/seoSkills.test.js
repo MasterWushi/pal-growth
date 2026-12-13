@@ -396,3 +396,25 @@ test("spec 63: each moved rule has one home and a pointer in skills that had a c
         assert.ok(skillText(name).includes("`## All Business Types` plus **only** the matching"), name + " loads All Business Types plus the matching section");
     }
 });
+
+test("spec 64: every skill description has Use when and at most 60 words; every tool description at most 60 words; precedence line exists", () => {
+    const dirs = fs.readdirSync(SKILLS).sort();
+    for (const dir of dirs) {
+        const text = skillText(dir);
+        const line = text.split("\n").find(l => l.startsWith("description:")) || "";
+        assert.ok(line.includes("Use when"), dir + " description has Use when");
+        const value = line.slice("description:".length).trim().replace(/^"|"$/g, "");
+        const words = value.split(/\s+/).filter(Boolean).length;
+        assert.ok(words <= 60, dir + " description is " + words + " words (limit 60)");
+    }
+    const { AUDITHELM_TOOLS } = require("../src/mcp/audithelmTools");
+    const { GROWTH_TOOLS } = require("../src/mcp/growthTools");
+    const { SEO_TOOLS } = require("../src/mcp/seoTools");
+    for (const tool of [...SEO_TOOLS, ...GROWTH_TOOLS, ...AUDITHELM_TOOLS]) {
+        const words = String(tool.description).trim().split(/\s+/).filter(Boolean).length;
+        assert.ok(words <= 60, tool.name + " description is " + words + " words (limit 60)");
+    }
+    const managed = read(path.join(__dirname, "..", "templates", "CLAUDE.growth.md"));
+    assert.ok(managed.includes("this block wins"), "managed block precedence line exists");
+    assert.ok(managed.split(/\s+/).filter(Boolean).length <= 450, "managed block stays at 450 words or fewer");
+});

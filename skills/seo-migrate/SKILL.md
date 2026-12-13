@@ -1,6 +1,6 @@
 ---
 name: seo-migrate
-description: "/seo-migrate: guide a domain, platform, or URL move with a redirect map and 8-week watch."
+description: "/seo-migrate: guide a domain, platform, or URL move with a redirect map and 8-week watch. Use when the owner plans a site move. Not for normal SEO fixes (use growth-propose)."
 ---
 
 # seo-migrate: site move (domain, platform, or URL change)

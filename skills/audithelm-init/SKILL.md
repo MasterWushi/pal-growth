@@ -1,6 +1,6 @@
 ---
 name: audithelm-init
-description: "/audithelm-init: one-time AuditHelm login, site link, and SEO baseline for this pal."
+description: "/audithelm-init: one-time AuditHelm login, site link, and SEO baseline for this pal. Use when a workspace is not linked to AuditHelm. Not for keyword research (use seo-direction)."
 ---
 
 # audithelm-init: one-time AuditHelm setup for this site

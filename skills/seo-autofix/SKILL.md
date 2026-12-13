@@ -1,6 +1,6 @@
 ---
 name: seo-autofix
-description: "/seo-autofix: growth-execute Pass A sub-step only, for one APPROVED proposal; never run standalone."
+description: "/seo-autofix: growth-execute Pass A sub-step only, for one APPROVED proposal; never run standalone. Use when growth-execute invokes it to fix safe items."
 ---
 
 # seo-autofix: fix the proposal's safe AUTO items, recommend the rest (growth-execute Pass A only)

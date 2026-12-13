@@ -1,6 +1,6 @@
 ---
 name: growth-execute
-description: Stage 2 execution runner. Executes a single APPROVED on-site proposal from proposals/NNN-slug.md using sequential SEO -> Copy -> Design lanes on top of palbuilder-frontend, backs up scoped files, records a Lighthouse baseline, pushes to the PalBuilder test instance, runs deterministic verification gates with a 3-attempt cap, and records a baseline receipt.
+description: "Run one APPROVED on-site proposal through SEO, copy, and design lanes, verified on the test instance. Use when the owner approved a proposal and calls growth-execute. Not for drafting proposals (use growth-propose)."
 ---
 
 # `growth-execute` — Stage 2 Approved Proposal Runner
@@ -27,14 +27,14 @@ Execute **one** human-approved on-site proposal (`proposals/NNN-<slug>.md`) usin
 
 ## Step 0: Approval, Stale, Off-Site & Profile Gates (Hard Stop)
 
-1. **Entry gate (deterministic):** Call `growth_can_execute` for this proposal id first (CLI fallback: `pal-growth proposals can-execute NNN [--json]`). It returns `ok` only when the proposal is `APPROVED`, its `Type` is on-site, it has no `- **Stale:**` line, every `Depends on:` id is `SHIPPED_TEST`, `PUBLISHED`, `MEASURED`, or `OWNER_DONE`, and the profile and `STRATEGY.md` `Profile confirmedAt` stamps are present and equal. **HARD STOP when not `ok`:** **STOP immediately** without editing any files and show the returned `reasons`. A `REJECTED` dependency needs the owner to remove it or re-propose; an `off-site` / `tracker-task` proposal is owner work outside the site (the owner alone sets `- **Status:** OWNER_DONE` and `- **Published:** YYYY-MM-DD` when done; `growth-execute` never writes `OWNER_DONE`, it only tells the owner how); a `Stale:` proposal waits for the owner to remove the line or reject it. `REJECTED` is terminal. Do not re-read the proposal, its dependencies, or the two stamps by hand to second-guess the tool.
-2. **Profile & Playbook Gate:** Read `.palsync/growth-profile.json` and read `## All Business Types` plus **only** the matching `## <playbook>` section of `.agents/growth-templates/PLAYBOOKS.md` for context (`b2b-saas`, `local-service`, `ecommerce`, `professional-services`, `publisher`; `other` -> `generic`). Do **not** ask profile questions here; if `.palsync/growth-profile.json` is missing, **STOP immediately** and tell the owner to run `growth-init`.
+1. **Entry gate (deterministic):** Call `growth_can_execute` for this proposal id first (CLI fallback: `pal-growth proposals can-execute NNN [--json]`). It returns `ok` only when the proposal is `APPROVED`, its `Type` is on-site, it has no `- **Stale:**` line, every `Depends on:` id is `SHIPPED_TEST`, `PUBLISHED`, `MEASURED`, or `OWNER_DONE`, and the profile and `STRATEGY.md` `Profile confirmedAt` stamps are present and equal. **HARD STOP this proposal only when not `ok`:** **STOP immediately for this proposal** without editing any files and show the returned `reasons`. A `REJECTED` dependency needs the owner to remove it or re-propose; an `off-site` / `tracker-task` proposal is owner work outside the site (the owner alone sets `- **Status:** OWNER_DONE` and `- **Published:** YYYY-MM-DD` when done; `growth-execute` never writes `OWNER_DONE`, it only tells the owner how); a `Stale:` proposal waits for the owner to remove the line or reject it. `REJECTED` is terminal. Do not re-read the proposal, its dependencies, or the two stamps by hand to second-guess the tool.
+2. **Profile & Playbook Gate:** Read `.palsync/growth-profile.json` and read `## All Business Types` plus **only** the matching `## <playbook>` section of `.agents/growth-templates/PLAYBOOKS.md` for context (`b2b-saas`, `local-service`, `ecommerce`, `professional-services`, `publisher`; `other` -> `generic`). Do **not** ask profile questions here; if `.palsync/growth-profile.json` is missing, **STOP this proposal immediately** and tell the owner to run `growth-init`.
 3. Confirm the proposal's `Target Keyword Cluster` is NOT in `STRATEGY.md -> Do-Not-Chase`.
 4. Load remaining required context strictly within boundaries:
    - `STRATEGY.md` (tiers, `Do-Not-Chase`, 1-cluster-per-URL map, `Decision Log`).
    - `.agents/product-marketing.md` (ICP, offers, pricing, verified proof points, VoC objections; read-only here).
    - `PRODUCT.md` and `DESIGN.md` (brand tone, visual tokens, component patterns only).
-   - Referenced `.agents/competitors/<slug>.md` dossiers. For `comparison` and `alternatives` pages, dossier freshness: see `.agents/growth-templates/STRATEGY.template.md` → `Source Order & Freshness Rule`; if a required dossier is absent or stale, STOP and refresh it before executing.
+   - Referenced `.agents/competitors/<slug>.md` dossiers. For `comparison` and `alternatives` pages, dossier freshness: see `.agents/growth-templates/STRATEGY.template.md` → `Source Order & Freshness Rule`; if a required dossier is absent or stale, STOP before executing this comparison or alternatives proposal and refresh it.
    - `palbuilder-frontend` plumbing (`c-tags`, `cpresource`, `browser-js`, `css-conventions.md`).
 
 ---
@@ -64,7 +64,7 @@ Follow `.agents/growth-templates/BLUEPRINTS.md` (locked blueprint: `landing-serv
 
 ### Content Brief (Before Pass A)
 
-For `new-page`, `tier1-page-optimize`, and `tier2-page-refresh` with copy changes (`Brief: required`), read `.palsync/growth-briefs/NNN-<slug>.md` before any file change. Make it per `.agents/growth-templates/BLUEPRINTS.md -> ## Content Brief` when it is missing, or when its `Target` keywords or intent differ from the proposal's `Primary Keyword` / `Secondary Keyword`. If the brief needs a title or `H1` change that Pass A or `Scoped Files` does not allow, or the live results cannot be read, stop before any edit, keep `APPROVED`, and tell the owner what is needed.
+For `new-page`, `tier1-page-optimize`, and `tier2-page-refresh` with copy changes (`Brief: required`), read `.palsync/growth-briefs/NNN-<slug>.md` before any file change. Make it per `.agents/growth-templates/BLUEPRINTS.md -> ## Content Brief` when it is missing, or when its `Target` keywords or intent differ from the proposal's `Primary Keyword` / `Secondary Keyword`. If the brief needs a title or `H1` change that Pass A or `Scoped Files` does not allow, or the live results cannot be read, stop this proposal before any edit, keep `APPROVED`, and tell the owner what is needed.
 
 ### Pass A — SEO / GEO Lane
 

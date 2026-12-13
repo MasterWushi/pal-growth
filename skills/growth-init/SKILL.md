@@ -1,6 +1,6 @@
 ---
 name: growth-init
-description: First-run pal-growth onboarding in one command. Runs the AuditHelm and Search Console check, business profile gate, product-marketing, brand/design context (impeccable), dated competitor dossiers, keyword research + STRATEGY.md (seo-direction), and the first DRAFT proposals (growth-propose). Resumes where a past run stopped. Never runs growth-execute.
+description: "First-run pal-growth onboarding in one command covering checks, business profile, competitor research, and first proposals. Use when a pal workspace is new or incomplete. Not for running an approved proposal (use growth-execute)."
 ---
 
 # `growth-init` — First-Run Onboarding

@@ -1,6 +1,6 @@
 ---
 name: growth-report
-description: Writes the monthly client scorecard to .palsync/growth-reports/YYYY-MM.md in the SEO playbook section 6.6 order, from data pal-growth already has. Read-only on site code and proposals. Use when the owner asks for the monthly report or scorecard.
+description: "Writes the monthly client scorecard to .palsync/growth-reports/YYYY-MM.md from existing pal-growth data. Read-only on site code and proposals. Use when the owner asks for the monthly report or scorecard. Not for proposing changes (use growth-propose)."
 ---
 
 # `growth-report` — Monthly Client Scorecard
