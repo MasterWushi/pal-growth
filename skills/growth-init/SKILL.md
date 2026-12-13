@@ -28,7 +28,7 @@ Before Step 0, read `.palsync/growth-init.md` (if present) and run each check be
 | 0b Business profile | `.palsync/growth-profile.json`, `.palsync/growth-checklist.md` | Valid JSON with `businessType`, `salesMotion`, `primaryConversion`, `market`, and `confirmedAt`; the checklist file exists. |
 | 1 Product marketing | `.agents/product-marketing.md` | File exists, has ICP, offers, pricing, proof (plus services/service areas for `local-service`, or products/ICP/market otherwise), and `.palsync/growth-init.md` records the owner confirmation. |
 | 2 Brand and design | `PRODUCT.md`, `DESIGN.md` | Both files exist and are not empty. |
-| 3 Competitor dossiers | `.agents/competitors/<slug>.md` | One dated dossier for each key competitor in `product-marketing.md`, each `<90` days old. |
+| 3 Competitor dossiers | `.agents/competitors/<slug>.md` | One dated dossier for each key competitor in `product-marketing.md`, each `<90` days old (dossier freshness: see `.agents/growth-templates/STRATEGY.template.md` → `Source Order & Freshness Rule`). |
 | 4 Strategy and keywords | `STRATEGY.md`, `.palsync/growth-keywords.json` | `STRATEGY.md` has tiers, `## Keyword Universe`, and `Do-Not-Chase`; the keyword store has rows; the owner confirmation is recorded. |
 | 5 First proposals | `proposals/NNN-<slug>.md` | At least one proposal file exists and `.palsync/growth-init.md` marks Step 5 `done`. |
 | 6 Hand back | none | Always run. |
@@ -98,7 +98,7 @@ State file format (`.palsync/growth-init.md`):
 
 1. Load `competitor-profiling` and use live web search for the research.
 2. Write one `.agents/competitors/<slug>.md` for each key competitor in `.agents/product-marketing.md`. Date each dossier and cite a source for each fact. Tell `competitor-profiling` to write its landscape summary to `.agents/competitors/landscape-YYYY-MM-DD.md` (not `competitor-profiles/_summary.md`). If it writes the default path, move the file there and confirm the new path.
-3. Refresh only dossiers that are missing or `>90` days old.
+3. Dossier freshness: see `.agents/growth-templates/STRATEGY.template.md` → `Source Order & Freshness Rule`; refresh only dossiers that are missing or stale.
 
 ---
 
@@ -125,5 +125,5 @@ State file format (`.palsync/growth-init.md`):
    - Review each proposal.
    - To approve one, set its line to `- **Status:** APPROVED`.
    - Then run `growth-execute` on one approved proposal.
-3. **Due reminder (read-only):** Call the read-only `growth_measure_due` tool (CLI fallback: `pal-growth proposals due --json`) and relay its `due` ids: a proposal is due when it is `PUBLISHED` or `OWNER_DONE` and today is at least `Published:` plus `Measure After`; a valid `## Measurement` `Next Check:` overrides that date rule, so the proposal is due only on/after its `Next Check:` (and becomes due at `Next Check:` even before the date rule). Reply `N proposals due for measurement: <ids>. Run /growth-measure.` (or `0 proposals due for measurement.`). Relay any tool `warnings` as written. Never measure or change a proposal.
+3. **Due reminder (read-only):** see `.agents/growth-templates/PROPOSAL.template.md` → `### Due Reminder`; call `growth_measure_due` here.
 4. Update `.palsync/growth-init.md` and stop. Never run `growth-execute` from this skill.

@@ -21,7 +21,7 @@ tell the user to run `/audithelm-init`. Do not guess a clientId.
   `audithelm_striking_distance {minImpressions?=100, minPos?=8, maxPos?=20}`, `audithelm_crawl_pages`,
   `audithelm_dataforseo`, `audithelm_reports`, `audithelm_search_console {window?}`, `audithelm_gsc_daily {start, end, offset?, limit?}`,
   `audithelm_index_status {offset?, limit?}`, `audithelm_ai_visibility {month?, panelVersion?, offset?, limit?}`,
-  `audithelm_backlinks {mode?, limit?, refresh?}` (paid on a cache miss or with `refresh: true`: give a cost estimate first), `audithelm_keyword_metrics {keywords, location?, language?, refresh?}`,
+  `audithelm_backlinks {mode?, limit?, refresh?}` (paid on a cache miss or with `refresh: true`: paid-call cost: see `.agents/growth-templates/STRATEGY.template.md` → `Keyword Discovery Reference` (Cost rule)), `audithelm_keyword_metrics {keywords, location?, language?, refresh?}`,
   `audithelm_keyword_ideas {mode, seeds?, domain?, competitorDomain?, location?, language?, limit?, minVolume?, refresh?}`
   (`seeds`: `seeds` 1-20; `site`: optional `domain`, default client; `competitor_ranked`: `domain` = competitor host, required;
   `gap`: `competitorDomain` = competitor host, required),
@@ -105,7 +105,7 @@ Every proposed SEO change states all four fields. A recommendation without them 
 
 ## Drift guard (pre-push)
 
-1. Run `seo drift --diff`. If it reports `baselineMissing` or `baselineInvalid`, stop: a snapshot is
+1. Run `seo drift --diff` (`pal-growth seo drift --diff --baseline .palsync/seo-baseline.json --dir . --json`; it exits 1 on any change). Drift rows caused by your own intended edit do not block: review them. Block only on drift rows you did not intend (for example lost JSON-LD, title, canonical, or robots on pages you did not touch). If it reports `baselineMissing` or `baselineInvalid`, stop: a snapshot is
    needed first (`/audithelm-init` creates it). Never snapshot to clear a pre-push diff.
 2. Mark every `added`, `removed`, and `changed` route, and `robotsChanged`, EXPECTED (matches an
    approved diff) or UNEXPECTED.

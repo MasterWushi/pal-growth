@@ -76,7 +76,7 @@ Shipped (`package.json -> files`): `bin/`, `src/`, `skills/`, `templates/`, `REA
 
 ## Product Rules (summary)
 
-Product rules live in `PURPOSE.md` (hard constraints, lifecycle, measurement, data sources) and `templates/CLAUDE.growth.md` (the managed block installed into target workspaces); workflow detail lives in the named skills. Keep code, skills, and templates consistent with `PURPOSE.md`.
+Product rules live in `PURPOSE.md` (hard constraints, lifecycle, measurement, data sources) and `templates/CLAUDE.growth.md` (the managed block installed into target workspaces); workflow detail lives in the named skills. Business profile: every recommendation starts from `.palsync/growth-profile.json` and loads `templates/PLAYBOOKS.md` → `## All Business Types` plus only the matching `## <playbook>` section. Keep code, skills, and templates consistent with `PURPOSE.md`.
 
 ## Authoring
 

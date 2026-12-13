@@ -2,7 +2,7 @@
 
 ```yaml
 id: "63-one-home-per-rule"
-status: "pending"
+status: "passed"
 depends_on:
   - "62-drift-and-conflict-fixes"
 estimated_steps: 6

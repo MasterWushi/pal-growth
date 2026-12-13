@@ -2,6 +2,8 @@
 
 All new pages (`Type: new-page`) must extend `palsync`'s `web-page.html` and `web-workflow.js` conventions using one of the 7 locked blueprints below. Never invent ad-hoc page structures.
 
+> **Content Brief:** Before writing copy, read or create `.palsync/growth-briefs/NNN-<slug>.md` per [Content Brief](#content-brief-reference-for-growth-execute-copy-lane). This one line covers every blueprint below.
+
 **Global PalBuilder Requirements:**
 - Use valid PalBuilder `c-tags`, `cpresource` asset references, and `DESIGN.md` CSS tokens/classes (`palbuilder-frontend`).
 - Workflows and JEXL expressions evaluate **server-side** (`web-workflow.js`). Never assume local HTML rendering.
@@ -14,7 +16,6 @@ All new pages (`Type: new-page`) must extend `palsync`'s `web-page.html` and `we
 
 Use for Tier 1/2 core service, solution, or high-intent commercial landing pages extending `web-page.html` + `web-workflow.js`.
 
-> **Content Brief:** Before writing copy, read or create `.palsync/growth-briefs/NNN-<slug>.md` per [Content Brief](#content-brief-reference-for-growth-execute-copy-lane).
 
 ### Locked Section Structure
 
@@ -38,9 +39,8 @@ Use for Tier 1/2 core service, solution, or high-intent commercial landing pages
 
 Use for `[Us] vs [Competitor]` and `[Competitor] alternative` pages extending `web-page.html` + `web-workflow.js`.
 
-> **Mandatory Prerequisite:** You MUST read a dated `.agents/competitors/<slug>.md` dossier that is **`<90` days old** with verified source URLs before generating or editing a `comparison` page. If missing or stale (`>=90` days), STOP and refresh the dossier via `competitor-profiling` + live web search first.
+> **Mandatory Prerequisite (comparison):** Dossier freshness: see `.agents/growth-templates/STRATEGY.template.md` → `Source Order & Freshness Rule`.
 >
-> **Content Brief:** Before writing copy, read or create `.palsync/growth-briefs/NNN-<slug>.md` per [Content Brief](#content-brief-reference-for-growth-execute-copy-lane).
 
 ### Locked Section Structure
 
@@ -64,7 +64,6 @@ Use for `[Us] vs [Competitor]` and `[Competitor] alternative` pages extending `w
 
 Use for Tier 2/3 educational guides, definitions, and Answer Engine Optimization (AEO/GEO) pages extending `web-page.html` + `web-workflow.js`.
 
-> **Content Brief:** Before writing copy, read or create `.palsync/growth-briefs/NNN-<slug>.md` per [Content Brief](#content-brief-reference-for-growth-execute-copy-lane).
 
 ### Locked Section Structure
 
@@ -85,9 +84,8 @@ Use for Tier 2/3 educational guides, definitions, and Answer Engine Optimization
 
 Use for `[Competitor] alternatives` B2B SaaS bottom-of-funnel pages extending `web-page.html` + `web-workflow.js`. Treat as a sales page, not an article; place on the main site and link from product and pricing pages.
 
-> **Mandatory Prerequisite:** You MUST read a dated `.agents/competitors/<slug>.md` dossier that is **`<90` days old** with verified source URLs before generating or editing an `alternatives` page. If missing or stale (`>=90` days), STOP and refresh the dossier via `competitor-profiling` + live web search first.
+> **Mandatory Prerequisite (alternatives):** Dossier freshness: see `.agents/growth-templates/STRATEGY.template.md` → `Source Order & Freshness Rule`.
 >
-> **Content Brief:** Before writing copy, read or create `.palsync/growth-briefs/NNN-<slug>.md` per [Content Brief](#content-brief-reference-for-growth-execute-copy-lane).
 
 ### Locked Section Structure
 
@@ -108,7 +106,6 @@ Use for `[Competitor] alternatives` B2B SaaS bottom-of-funnel pages extending `w
 
 Use for `[Product] + [Tool]` B2B SaaS bottom-of-funnel integration pages extending `web-page.html` + `web-workflow.js`. Place on the main site and link from product and pricing pages.
 
-> **Content Brief:** Before writing copy, read or create `.palsync/growth-briefs/NNN-<slug>.md` per [Content Brief](#content-brief-reference-for-growth-execute-copy-lane).
 
 ### Locked Section Structure
 
@@ -129,7 +126,6 @@ Use for `[Product] + [Tool]` B2B SaaS bottom-of-funnel integration pages extendi
 
 Use for role- or industry-specific B2B SaaS pages extending `web-page.html` + `web-workflow.js`. Place on the main site and link from product and pricing pages.
 
-> **Content Brief:** Before writing copy, read or create `.palsync/growth-briefs/NNN-<slug>.md` per [Content Brief](#content-brief-reference-for-growth-execute-copy-lane).
 
 ### Locked Section Structure
 
@@ -150,7 +146,6 @@ Use for role- or industry-specific B2B SaaS pages extending `web-page.html` + `w
 
 Use for SaaS pricing and pricing-adjacent pages extending `web-page.html` + `web-workflow.js`. Ground all numbers, tiers, exclusions, and proof in `.agents/product-marketing.md`.
 
-> **Content Brief:** Before writing copy, read or create `.palsync/growth-briefs/NNN-<slug>.md` per [Content Brief](#content-brief-reference-for-growth-execute-copy-lane).
 
 ### Locked Section Structure
 

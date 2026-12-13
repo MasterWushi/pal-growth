@@ -18,8 +18,7 @@ push, and `SHIPPED_TEST` status. This skill does the edits, the local checks, an
 diagnosis, then returns results to `growth-execute`; it does not push, back up, or set proposal
 status itself.
 
-1. **Site and check.** Linked-site check (rules file). If the site is not linked, stop and point to
-   `/audithelm-init`. Read `.palsync/seo-context.md`. Use the latest check. If there is no check or
+1. **Site and check.** Linked-site check: see `../palbuilder-seo/references/seo-rules.md` → `## Linked-site check (first step of every SEO skill)`; if unlinked, stop and run `/audithelm-init`. Read `.palsync/seo-context.md`. Use the latest check. If there is no check or
    it is older than 7 days, ask the user once before `audithelm_recheck` (the one consent point in `seo-rules.md`; it queues a paid check).
    After a recheck, stop until it completes; `state: "already_running"` is not an error.
 2. **Gather.**
@@ -36,11 +35,7 @@ status itself.
    - `pal-growth seo lint --dir . --domain <linked host> --json`
    - `pal-growth seo schema --dir . --json`
    - `pal-growth seo agentic --dir . --json` when robots.txt, llms.txt, or the sitemap changed
-   - `pal-growth seo drift --diff --baseline .palsync/seo-baseline.json --dir . --json` (drift guard)
-
-   `seo drift --diff` exits 1 on any change, and AUTO edits are expected changes. Drift rows caused
-   by the AUTO changes you just made do not block: review them. Block only on drift rows you did not
-   intend (for example lost JSON-LD, title, canonical, or robots on pages you did not touch).
+   - Drift guard: see `../palbuilder-seo/references/seo-rules.md` → `## Drift guard (pre-push)`; AUTO edits are expected changes.
    Lint, schema, or agentic `errors`, an unintended drift row, or a push-gate BLOCK stops the
    return: revert or fix that change and run the checks again. When all pass, return the edits
    to `growth-execute` with no per-diff approval. Do not push yourself: `growth-execute` makes
@@ -66,8 +61,7 @@ status itself.
    `growth-execute` 3-attempt cap governs), when every score is >= 95, or when no score improved in a round. A page with
    `skipped` in `lighthouse.pages` gets no fixes; report its `reason`. Failed audits that need a claim or
    content change are HUMAN: add them to step 6.
-6. **HUMAN.** Write one recommendation per item with the 4 rubric fields, and the
-   `FILE / ISSUE / PROPOSED DIFF / WHY` block when a diff applies. Do not apply them. Items outside
+6. **HUMAN.** Diff and rubric: see `../palbuilder-seo/references/seo-rules.md` → `## Rule 1: fix-forward diff gating` and `## Rule 2: 4-field recommendation rubric` (`FILE / ISSUE / PROPOSED DIFF / WHY`); write one recommendation per item. Do not apply them. Items outside
    the APPROVED proposal's scope need a new proposal: ask the user which to send to
    `/growth-propose` with the structured question tool (multi-select), and report the rest to
    `growth-execute` as not applied. An item already written in the APPROVED proposal's diff is

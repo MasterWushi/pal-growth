@@ -116,8 +116,8 @@ test("seo-autofix follows the 6-step flow and the shared AUTO/HUMAN classes", ()
         "audithelm_requirements", "audithelm_crawl_pages", "audithelm_page_facts", "audithelm_link_checks",
         "audithelm_dataforseo", "audithelm_striking_distance", "Unsure → HUMAN", "without asking",
         "pal-growth seo lint", "pal-growth seo schema", "pal-growth seo agentic",
-        "pal-growth seo drift --diff --baseline .palsync/seo-baseline.json", "no per-diff approval",
-        "status: \"In progress\"", "audithelm_update_finding", "4 rubric fields", "FILE / ISSUE / PROPOSED DIFF / WHY",
+        "Drift guard: see `../palbuilder-seo/references/seo-rules.md` → `## Drift guard (pre-push)`", "no per-diff approval",
+        "status: \"In progress\"", "audithelm_update_finding", "`## Rule 2: 4-field recommendation rubric`", "FILE / ISSUE / PROPOSED DIFF / WHY",
         "Do not apply them", "multi-select", ".palsync/seo-reports/YYYY-MM-DD-autofix.md", "deploy in",
         "/seo-verify"]) {
         assert.ok(text.includes(needle), "seo-autofix must cover " + needle);
@@ -326,4 +326,72 @@ test("PROPOSAL.template.md ## Measurement carries the band lines (spec 55 review
     assert.ok(text.includes("- **Change:**"), "template ## Measurement has a Change line");
     assert.ok(text.includes("- **Note:**"), "template ## Measurement has a Note line");
     assert.ok(text.includes("skip only for Goal Metric: none"), "band lines state the Goal Metric: none exception");
+});
+
+test("spec 63: each moved rule has one home and a pointer in skills that had a copy", () => {
+    const tmpl = n => read(path.join(__dirname, "..", "templates", n));
+    const rules = read(RULES_FILE);
+    const strategy = tmpl("STRATEGY.template.md");
+    const proposal = tmpl("PROPOSAL.template.md");
+    const blueprints = tmpl("BLUEPRINTS.md");
+    const playbooks = tmpl("PLAYBOOKS.md");
+    // Rule 1: due reminder home in PROPOSAL.template.md; phrase lives nowhere in skills.
+    assert.ok(proposal.includes("Never measure or change a proposal"), "due reminder home keeps the phrase");
+    assert.ok(proposal.includes("### Due Reminder"), "due reminder home heading");
+    for (const name of ["growth-init", "seo-direction", "growth-propose"]) {
+        const t = skillText(name);
+        assert.ok(t.includes("PROPOSAL.template.md` → `### Due Reminder`"), name + " points to the due reminder home");
+        assert.ok(!t.includes("Never measure or change a proposal"), name + " no longer copies the due reminder phrase");
+    }
+    // Rule 2: dossier freshness home in STRATEGY.template.md.
+    assert.ok(strategy.includes("If a required dossier is missing or stale (`>=90` days), STOP and refresh it"), "dossier freshness home keeps the STOP sentence");
+    for (const name of ["growth-init", "seo-direction", "growth-propose", "growth-execute"]) {
+        assert.ok(skillText(name).includes("STRATEGY.template.md` → `Source Order & Freshness Rule`"), name + " points to the dossier home");
+    }
+    assert.ok(blueprints.includes("STRATEGY.template.md` → `Source Order & Freshness Rule`"), "BLUEPRINTS points to the dossier home");
+    // Rule 3: never sum capped rows home in STRATEGY.template.md.
+    assert.ok(strategy.includes("Never sum capped `audithelm_striking_distance` rows"), "never-sum home keeps the rule");
+    for (const name of ["seo-direction", "growth-measure", "growth-report"]) {
+        assert.ok(skillText(name).includes("STRATEGY.template.md` → `AuditHelm Telemetry Limits`"), name + " points to the never-sum home");
+    }
+    // Rule 4: paid-call cost home in STRATEGY.template.md.
+    assert.ok(strategy.includes("**Cost rule (all paid calls;"), "cost home covers all paid calls");
+    assert.ok(strategy.includes("ignore $0 cache hits"), "cost home keeps the cache-hit rule");
+    assert.ok(strategy.includes("report the actual cost after the run"), "cost home keeps report-actual-cost");
+    for (const name of ["seo-direction", "seo-migrate", "seo-geo"]) {
+        assert.ok(skillText(name).includes("STRATEGY.template.md` → `Keyword Discovery Reference` (Cost rule)"), name + " points to the cost home");
+    }
+    assert.ok(rules.includes("STRATEGY.template.md` → `Keyword Discovery Reference` (Cost rule)"), "seo-rules points to the cost home");
+    // Rule 5: one Content Brief pointer at the top of BLUEPRINTS.md.
+    assert.equal((blueprints.match(/^> \*\*Content Brief:\*\*/gm) || []).length, 1, "BLUEPRINTS has exactly one Content Brief pointer");
+    assert.ok(blueprints.includes("This one line covers every blueprint below"), "BLUEPRINTS pointer covers every blueprint");
+    // Rule 6: drift guard, rubric, linked-site home in seo-rules.md.
+    assert.ok(rules.includes("pal-growth seo drift --diff --baseline .palsync/seo-baseline.json"), "drift home keeps the command");
+    assert.ok(rules.includes("Block only on drift rows you did not intend"), "drift home keeps intended/unintended semantics");
+    assert.ok(rules.includes("## Rule 2: 4-field recommendation rubric"), "rubric home heading");
+    for (const name of ["seo-fix", "seo-geo", "seo-autofix"]) {
+        const t = skillText(name);
+        assert.ok(t.includes("`## Rule 1: fix-forward diff gating`"), name + " points to Rule 1 home");
+        assert.ok(t.includes("`## Rule 2: 4-field recommendation rubric`"), name + " points to Rule 2 home");
+    }
+    for (const name of ["seo-fix", "seo-autofix", "seo-geo", "seo-verify", "seo-migrate"]) {
+        assert.ok(skillText(name).includes("seo-rules.md` → `## Linked-site check"), name + " points to the linked-site home");
+    }
+    for (const name of ["seo-fix", "seo-autofix"]) {
+        assert.ok(skillText(name).includes("## Drift guard (pre-push)"), name + " points to the drift home");
+        assert.ok(!skillText(name).includes("pal-growth seo drift --diff"), name + " no longer copies the drift command");
+    }
+    // Rule 7: cross-type rules home in PLAYBOOKS.md ## All Business Types.
+    const allStart = playbooks.indexOf("\n## All Business Types\n");
+    const all = playbooks.slice(allStart, playbooks.indexOf("\n## b2b-saas\n", allStart));
+    assert.ok(all.includes("**Prioritization:**"), "All Business Types prioritization home");
+    assert.ok(all.includes("**CRO breakage first:**"), "All Business Types CRO home");
+    assert.ok(all.includes("**AI citation and crawler access:**"), "All Business Types AI home");
+    assert.ok(all.includes("129,000"), "All Business Types keeps the referring-domain stat");
+    assert.ok(all.includes("22,315"), "All Business Types keeps the search-step stat");
+    assert.ok(all.includes("**28-day windows assumption:**"), "All Business Types 28-day home");
+    assert.ok(playbooks.includes("read `## All Business Types` plus only `## <playbook>`"), "PLAYBOOKS header tells readers to load All Business Types");
+    for (const name of ["seo-direction", "growth-propose", "growth-execute"]) {
+        assert.ok(skillText(name).includes("`## All Business Types` plus **only** the matching"), name + " loads All Business Types plus the matching section");
+    }
 });

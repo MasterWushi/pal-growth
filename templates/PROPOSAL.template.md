@@ -235,3 +235,11 @@ For each item:
 4. **Classify `Type`:** Map each kept item to an on-site `Type` (`template-update`, `tier1-page-optimize`, `tier2-page-refresh`, `new-page`, `tech-seo`, `cro-update`), `off-site`, or `tracker-task` (requiring `Tracker Type`, `Owner steps:`, and `Scoped Files: N/A`). Apply `Depends on:` against open proposals and the `<90`-day dossier gate for `comparison`/`alternatives` `new-page` items.
 5. **Write `DRAFT` proposals:** Create `proposals/NNN-<slug>.md` using this template and all normal Step 4/Step 5 rules (`- **Status:** DRAFT`, `- **Strategy Date:**`, `Goal Metric`, `Score`, `Success Metric`, `Forecast`, `Baseline`, `Measure After`, plain-language `## Summary` / `## Problem & Evidence` / `## Proposed Change`, and `## Builder Notes`). Before you write each draft, run the Step 3 read-only checks that its `Type` requires (for example, the baseline screenshots and critique for `tier1-page-optimize`, `tier2-page-refresh`, and `new-page`). Add `- **Source:** <document name, date>`. Regenerate `proposals/README.md`.
 6. **Summary table & reply:** End with a table (`Item | Result | Reason`) where `Result` is `proposal NNN` or `dropped`, and `Reason` states `already exists: <where>`, the blocking rule, or the assigned `Type` and `Score`. Then include the Step 5 reply order and Step 5 due reminder (Step 5 item 3, **Due reminder (read-only)**).
+
+---
+
+## Due Reminder Reference (reference for `growth-init`, `seo-direction`, and `growth-propose`; not part of a proposal)
+
+### Due Reminder
+
+Call the read-only `growth_measure_due` tool (CLI fallback: `pal-growth proposals due --json`) and relay its `due` ids: a proposal is due when it is `PUBLISHED` or `OWNER_DONE` and today is at least `Published:` plus `Measure After`; a valid `## Measurement` `Next Check:` overrides that date rule, so the proposal is due only on/after its `Next Check:` (and becomes due at `Next Check:` even before the date rule). Reply `N proposals due for measurement: <ids>. Run /growth-measure.` (or `0 proposals due for measurement.`). Relay any tool `warnings` as written. Never measure or change a proposal.

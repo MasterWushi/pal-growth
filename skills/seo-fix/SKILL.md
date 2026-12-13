@@ -19,7 +19,7 @@ Pass A, `seo-autofix` handles the proposal's other AUTO items.
 status. This skill does the edits and the local checks below, then returns the diff and check
 results to `growth-execute`; it does not push, back up, or run `/seo-verify` itself.
 
-1. Linked-site check (rules file). If the site is not linked, stop and point to `/audithelm-init`.
+1. Linked-site check: see `../palbuilder-seo/references/seo-rules.md` → `## Linked-site check (first step of every SEO skill)`; if unlinked, stop and run `/audithelm-init`.
 2. `audithelm_triage` and find the finding in it. If it is absent, stop and say so.
 3. Only inside this `growth-execute` run, and only when `findingId` matches the proposal's
    `- **AuditHelm Finding:**`, always passing `proposalId` (the proposal id given by `growth-execute`):
@@ -35,18 +35,12 @@ results to `growth-execute`; it does not push, back up, or run `/seo-verify` its
    - **Crawl/head** (`audithelm_crawl_pages`, `pal-growth seo lint`): status, redirects, canonicals,
      titles, meta descriptions, H1s, sitemap.
    - **Content:** follow `.palsync/seo-context.md`; never invent facts (`TODO_FACT`).
-5. Draft the fix as `FILE / ISSUE / PROPOSED DIFF / WHY` with the 4 rubric fields.
+5. Diff and rubric: see `../palbuilder-seo/references/seo-rules.md` → `## Rule 1: fix-forward diff gating` and `## Rule 2: 4-field recommendation rubric` (`FILE / ISSUE / PROPOSED DIFF / WHY`).
 6. Apply the diff locally only, then run:
    - `pal-growth seo lint --dir . --domain <linked host> --json`
    - `pal-growth seo schema --dir . --json`
    - `pal-growth seo agentic --dir . --json` when robots.txt or llms.txt changed
-   - the drift guard: `pal-growth seo drift --diff --baseline .palsync/seo-baseline.json --dir . --json`
-     (rules file).
-
-   `seo drift --diff` exits 1 on any change. Drift rows caused by your own edit do not block: review
-   them. Block only on drift rows you did not intend (for example lost JSON-LD, title, canonical, or
-   robots on pages you did not touch). If lint, schema, or agentic report `errors`, drift has an
-   unintended row, or a push-gate BLOCK appears, fix or revert your local edit and report.
+   - Drift guard: see `../palbuilder-seo/references/seo-rules.md` → `## Drift guard (pre-push)`; if lint, schema, or agentic report `errors`, drift has an unintended row, or a push-gate BLOCK appears, fix or revert your local edit and report.
 7. **Stop and return.** Show the diff and check results to `growth-execute`. Do not push, do not
    set the finding to `Resolved`, and do not run `/seo-verify <findingId>` yourself:
    `growth-execute` pushes once to the test instance (Step 2 gate 2) and runs `/seo-verify`

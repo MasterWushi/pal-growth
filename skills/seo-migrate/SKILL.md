@@ -9,8 +9,7 @@ Follow `../palbuilder-seo/references/seo-rules.md`. Use this skill only when the
 plans a move. Do not edit site files or push from this skill alone: redirect and routing
 changes go through the normal proposal approval in `growth-propose`/`growth-execute`.
 
-1. Linked-site check (rules file). If the site is not linked, stop and point to
-   `/audithelm-init`. Read `.palsync/seo-context.md`. Ask the owner to confirm: the old
+1. Linked-site check: see `../palbuilder-seo/references/seo-rules.md` → `## Linked-site check (first step of every SEO skill)`; if unlinked, stop and run `/audithelm-init`. Read `.palsync/seo-context.md`. Ask the owner to confirm: the old
    origin, the new origin, the move date, and whether the content stays the same.
 2. **Before the move — export the inventory.** Collect, on the old origin:
    - `audithelm_crawl_pages` (every crawled URL with its status and redirect target);
@@ -18,7 +17,7 @@ changes go through the normal proposal approval in `growth-propose`/`growth-exec
      `audithelm_search_console` top pages);
    - backlink targets from `audithelm_backlinks` (`urlTo` values). This read is paid
      when it refreshes: before any `refresh: true` call, show the owner the cost
-     estimate (about $0.024 per call plus $0.000036 per row, plus a 50% buffer) and run
+     estimate (paid-call cost: see `.agents/growth-templates/STRATEGY.template.md` → `Keyword Discovery Reference` (Cost rule)) and run
      it only after approval. Record the actual cost in the `Decision Log`.
    Save the pre-move daily baseline for step 5: `audithelm_gsc_daily` for the 8 weeks
    before the move (save the raw rows under `.palsync/growth-data/`).
