@@ -131,8 +131,13 @@ for sid in m["execution_order"]:
     if status[sid] == "passed":
         assert not seen_pending, f"spec {sid} passed after a pending spec"
     else:
-        assert status[sid] in ("pending", "parked"), f"spec {sid} is {status[sid]}"
+        assert status[sid] == "pending", f"spec {sid} is {status[sid]}"
         seen_pending = True
+# Parked specs wait on outside input: never in execution_order, always with a reason.
+for s in m["specs"]:
+    if s["status"] == "parked":
+        assert s["id"] not in m["execution_order"], f"parked spec {s['id']} is in execution_order"
+        assert s.get("parked_reason"), f"parked spec {s['id']} lacks parked_reason"
 
 # Each spec's YAML header status must match its manifest status.
 for s in m["specs"]:
@@ -256,7 +261,6 @@ grep -q "git init" skills/growth-init/SKILL.md || { echo "growth-init lacks git 
 grep -q "\.gitignore" skills/growth-init/SKILL.md || { echo "growth-init lacks .gitignore check"; exit 1; }
 grep -q "landscape-YYYY-MM-DD" templates/CLAUDE.growth.md || { echo "managed block lacks landscape-YYYY-MM-DD"; exit 1; }
 grep -q "landscape-YYYY-MM-DD" PURPOSE.md || { echo "PURPOSE.md lacks landscape-YYYY-MM-DD"; exit 1; }
-grep -q "landscape-YYYY-MM-DD" templates/CLAUDE.growth.md || { echo "managed block lacks landscape-YYYY-MM-DD"; exit 1; }
 grep -q "landscape-YYYY-MM-DD" README.md || { echo "README lacks landscape-YYYY-MM-DD"; exit 1; }
 [ "$(wc -w < templates/CLAUDE.growth.md)" -le 450 ] || { echo "managed block over 450 words"; exit 1; }
 

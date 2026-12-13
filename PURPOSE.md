@@ -16,11 +16,10 @@ Until first-party analytics is configured, measure clicks from `audithelm_triage
 
 ## Non-Goals
 
-- Never edit, fork, or depend on changes to `palsync` code or its bundled skills. pal-growth owns the SEO skills (`palbuilder-seo`, `seo-*`, `audithelm-init`); palsync must not ship them.
-- Never add analytics or tracking tags or tools, use third-party analytics data (for example GA4), or install/reference `ab-testing` or `conversion-tracking`.
-- Never render PalBuilder pages locally. Workflows and JEXL evaluate on the server; verify on the test instance only.
-- Never fabricate data: no invented keyword difficulty, search volume, AI metrics, testimonials, proof points, pricing, or rival claims.
-- Never publish or push a growth edit to production without owner approval. The owner approves each proposal before it ships.
+- pal-growth is not a fork or replacement of palsync. It only adds skills, templates, and tools on top.
+- It is not an analytics or tracking product.
+- It does not build, host, or render sites. PalBuilder and palsync do that.
+- It does not ship on its own. The owner decides what is published.
 
 ## Hard Constraints
 
@@ -29,12 +28,12 @@ Until first-party analytics is configured, measure clicks from `audithelm_triage
 - **Business profile first.** Before any recommendation, read `.palsync/growth-profile.json` (business type, sales motion, primary conversion, market, deal size). If missing, ask the owner once, write it, and continue. Re-read on each run. Load only the matching `PLAYBOOKS.md` section (`other` → `generic`).
 - **Data sources.** Measure only with AuditHelm (Search Console, AI visibility, audit findings, crawl, keyword tools) and owner-supplied attribution answers, until a first-party analytics source is configured. Keyword difficulty and volume come **only** from `audithelm_keyword_metrics`/`audithelm_keyword_ideas`; a `null` volume means "no data", not 0. Live SERP and competitor research use web research with cited sources. Paid calls (for example `audithelm_backlinks` with `refresh: true`) need a cost estimate with a 50% buffer first; report the actual cost after.
 - **Analytics rule.** Never add analytics/tracking tags or tools; never use third-party analytics (for example GA4); never install/reference `ab-testing` or `conversion-tracking`. Use a first-party analytics source **only after** its contract is recorded (`specs/ANALYTICS_CONTRACT.md`) and the owner has configured it. Until then, state the gap.
-- **No local rendering.** Every visual/performance check is `edit → pal_push` (test instance, not production) `→ preview / screenshot (1440px, 768px, 390px) / pal_seo_audit (Lighthouse)`. The `pal_seo_audit` tool is **advisory** (Lighthouse); `growth-execute` gate 5 fails on a category drop of more than 5 points below baseline.
-- **Measurement.** Every proposal carries a forecast and a success metric naming its Goal Metric. `growth-measure` judges the result through the calculated noise band (`growth_measure_band`), writes `- **Forecast Accurate:**`, and appends one `Calibration` row per measured `Type`. `## Tested Learnings` holds only measured wins/losses.
+- **No local rendering.** Verify unpublished changes on the test instance only; read-only production checks after publish (`growth-measure`, `seo-verify`) are allowed. Every visual/performance check is `edit → pal_push` (test instance) `→ preview / screenshot (1440px, 768px, 390px) / pal_seo_audit (Lighthouse)`. The `pal_seo_audit` tool is **advisory** (Lighthouse); `growth-execute` gate 5 fails on a category drop of more than 5 points below baseline.
+- **Measurement.** Every proposal carries a forecast and a success metric naming its Goal Metric. `growth-measure` judges the result through the calculated noise band (`growth_measure_band`), writes `- **Forecast Accurate:**`, and appends one `Calibration` row per measured `Type` (none for `Goal Metric: none` proposals, which are always `inconclusive: no goal metric`). `## Tested Learnings` holds only measured wins/losses.
 - **Learning loop.** `growth-propose` reads `## Tested Learnings` and `growth_calibration`, lowers Confidence when calibration says so, and hard-stops when `growth_profile_stamp` returns `match: false` (naming `seo-direction` to re-score and re-stamp).
 - **Approval lifecycle (human in the loop).** On-site proposals: `DRAFT → APPROVED → SHIPPED_TEST → PUBLISHED → MEASURED`. `off-site` and `tracker-task`: `DRAFT → APPROVED → OWNER_DONE → MEASURED`. `DRAFT`/`APPROVED → REJECTED` is terminal with a `Rejected Reason`. Four lanes: `seo-direction` writes `STRATEGY.md`; `growth-propose` writes `DRAFT` proposals and stays read-only on site code; `growth-execute` runs only `APPROVED` on-site proposals, backs up scoped files first (**approval scope** includes `pages/`, `fragments/`, `styles/`, `workflows/`, `scripts/`, `pal.json`), and is the only caller of `audithelm_update_finding` (MCP tool requires `proposalId`; `In progress` plus notes only, for finding ids in `- **AuditHelm Finding:**`; never `Dismissed`/`Resolved`); `growth-measure` measures shipped proposals and writes a revert proposal on a `loss`. No growth edit without an `APPROVED` proposal; never delete proposals by hand (use `REJECTED` or `growth-propose delete NNN`).
 - **Installed third-party skills.** The installer installs pruned `impeccable` (no `live`/`generate`/`craft`/`native`/`ios`/`android`) and 10 `coreyhaines31/marketingskills` skills, with GA4/analytics/`ab-testing`/`conversion-tracking` references pruned. Details live in `bin/install.sh` and `README.md`.
-- **Never store secrets in context files.** No passwords or keys in any workspace context file; credentials live in the keychain or hidden prompts (`request_secret` with `delivery: "file"`).
+- **Never store secrets in context files.** No passwords or secret keys in any workspace context file (the IndexNow key is public by design); credentials live in the keychain or hidden prompts (`request_secret` with `delivery: "file"`).
 
 ## Workspace Context Files
 

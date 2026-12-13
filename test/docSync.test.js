@@ -24,7 +24,7 @@ test("PURPOSE.md exists with the five headings and at most 1,200 words", () => {
     "## Hard Constraints",
     "## Workspace Context Files",
   ]) {
-    assert.ok(text.includes(heading), `PURPOSE.md lacks heading: ${heading}`);
+    assert.ok(text.split("\n").some(line => line.trim() === heading), `PURPOSE.md lacks heading: ${heading}`);
   }
   const words = text.trim().split(/\s+/).filter(Boolean).length;
   assert.ok(words <= 1200, `PURPOSE.md is ${words} words (limit 1,200)`);
@@ -50,24 +50,16 @@ test("README names every PAL_GROWTH_* env var bin/install.sh reads (except inter
   }
 });
 
-test("no file outside specs/ and node_modules/ mentions the deleted plan file", () => {
-  const skipDirs = new Set(["specs", "node_modules", ".git"]);
-  const hits = [];
-  function walk(dir) {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.isDirectory()) {
-        if (skipDirs.has(entry.name)) continue;
-        walk(path.join(dir, entry.name));
-      } else if (entry.isFile()) {
-        const full = path.join(dir, entry.name);
-        const rel = path.relative(REPO, full);
-        if (rel.startsWith("specs" + path.sep) || rel === "specs") continue;
-        const text = fs.readFileSync(full, "utf8");
-        const needle = "MASTER_" + "PLAN";
-        if (text.includes(needle)) hits.push(rel);
-      }
-    }
-  }
-  walk(REPO);
+test("no tracked file outside specs/ mentions the deleted plan file", () => {
+  // Scan only files tracked in this checkout, so sibling worktrees and ignored state never count.
+  const { execFileSync } = require("node:child_process");
+  const files = execFileSync("git", ["ls-files", "-z"], { cwd: REPO, encoding: "utf8" })
+    .split("\0").filter(Boolean)
+    .filter(rel => !rel.startsWith("specs/") && !rel.startsWith("node_modules/"));
+  const needle = "MASTER_" + "PLAN";
+  const hits = files.filter(rel => {
+    const full = path.join(REPO, rel);
+    return fs.existsSync(full) && fs.statSync(full).isFile() && fs.readFileSync(full, "utf8").includes(needle);
+  });
   assert.deepEqual(hits, [], `deleted plan mentioned outside specs/: ${hits.join(", ")}`);
 });
