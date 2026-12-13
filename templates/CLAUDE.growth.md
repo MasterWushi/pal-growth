@@ -6,7 +6,7 @@ These rules extend `palsync` for SEO, CRO, and design; details live in skills.
 ## Hard rules
 
 - **Goal:** Every proposal must raise search clicks or conversions from those clicks.
-- **Zero-touch `palsync`:** Never edit or fork `palsync`; overrides live only here. For `palbuilder-frontend`, ignore `ui-replicate` and `anti-slop.md`; use `impeccable`. Filter every `pal-growth` `seo-*` query and URL through `STRATEGY.md` -> `Do-Not-Chase`.
+- **Zero-touch `palsync`:** Never edit or fork `palsync`; overrides live only here. For `palbuilder-frontend`, ignore `ui-replicate` and `anti-slop.md`; use `impeccable`. Filter every keyword-targeted `pal-growth` `seo-*` query and URL through `STRATEGY.md` -> `Do-Not-Chase`.
 - **No sync from bash:** Never run `palsync` `push`, `pull`, `status`, `validate`, `test`, or `pkill`/`kill` from bash. Use `pal_*` MCP tools. Offline helpers (`pal-growth seo` (including `seo audit`), `palsync preview`, `palsync screenshot`, `palsync regression`) allowed.
 - **No local rendering:** PalBuilder renders server-side. Verify unpublished changes only on the test instance (`pal_push`, then `preview` / `screenshot` / `pal_seo_audit`) at 1440px, 768px, and 390px.
 - **Analytics rule:** Never add analytics or tracking tags or tools. Do not use third-party analytics (for example GA4). Never install or reference `ab-testing` or `conversion-tracking`. Until owner configures a first-party source, use AuditHelm GSC/AI data and owner self-reported attribution; state the gap.

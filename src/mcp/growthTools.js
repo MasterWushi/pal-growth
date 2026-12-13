@@ -224,7 +224,7 @@ const GROWTH_TOOLS = [
     {
         name: "growth_measure_due",
         title: "List proposals due for measurement",
-        description: "Read-only list of proposals due for measurement: PUBLISHED or OWNER_DONE proposals past Published plus Measure After. Returns { due, warnings, today }.",
+        description: "Read-only list of proposals due for measurement: PUBLISHED or OWNER_DONE proposals past Published plus Measure After; a valid Next Check date overrides that rule. Returns { due, warnings, today }.",
         annotations: READ_ONLY,
         needsCtx: false,
         inputShape: { dir: z.string().optional(), today: z.string().optional() },
