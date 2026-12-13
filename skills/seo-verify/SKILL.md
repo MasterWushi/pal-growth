@@ -13,7 +13,7 @@ only after the user approved and completed a push for this site. If that is not 
    `pal-growth seo drift --snapshot --baseline .palsync/seo-baseline.json --dir . --json`. Report the
    route count.
 3. `audithelm_recheck` (CLI: `pal-growth audithelm recheck --json`). This queues a paid check and runs only
-   as this post-push step after an approved push (the consent rule in `seo-rules.md`). If it
+   as this post-push step, after the one consent per run in `seo-rules.md` (ask here if no earlier step asked). If it
    returns `state: "already_running"`, report that and continue; it is not an error.
 4. AuditHelm write scope: call `audithelm_update_finding` only inside a `growth-execute` run,
    and only for a `findingId` named in that proposal's `- **AuditHelm Finding:**`. Outside

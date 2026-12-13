@@ -223,7 +223,7 @@ grep -q "\.palsync/growth-briefs/" README.md || { echo "README lacks growth-brie
 grep -q "## Content Brief" templates/BLUEPRINTS.md || { echo "BLUEPRINTS lacks Content Brief"; exit 1; }
 
 # 14. SEO scopes (spec 41)
-grep -q "these 12 scopes" skills/growth-propose/SKILL.md || { echo "growth-propose scope count not updated"; exit 1; }
+grep -q "these 12 options: 11 scopes" skills/growth-propose/SKILL.md || { echo "growth-propose scope count not updated"; exit 1; }
 for sc in snippets decay cannibalization links; do
   grep -qE "^[0-9]+\. \`$sc\` — " skills/growth-propose/SKILL.md || { echo "growth-propose lacks $sc scope"; exit 1; }
   grep -q "\`$sc\`" README.md || { echo "README lacks $sc scope"; exit 1; }

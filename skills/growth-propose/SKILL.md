@@ -36,7 +36,7 @@ Diagnose SEO, GEO, CRO, competitor, AI-visibility, off-site, and team tracker-ta
 
 ## Step 2: Select Discovery Scope (or `delete NNN`)
 
-Support any of these 12 scopes (default to `site-wide` if unspecified), or `delete NNN`:
+Support any of these 12 options: 11 scopes (default to `site-wide` if unspecified) and `delete NNN`:
 
 1. `site-wide` — Audit in the matching `PLAYBOOKS.md` **Order of work** (`b2b-saas`: confirmed CRO breakage and AI crawler access -> homepage/pricing/demo-trial path -> BOFU pages -> off-site -> guides; `local-service`: confirmed CRO breakage -> GBP/reviews alignment -> dedicated service/geo pages -> links; `ecommerce`: confirmed cart/checkout breakage -> category/listing pages before product pages -> buying guides; `professional-services`: confirmed lead-response/form breakage -> service and location pages -> content; `publisher`: Discover eligibility and article/topic coverage -> subscription path -> article/topic hubs; `other`: confirmed CRO breakage -> `primaryConversion` pages).
 2. `template:<name>` — Focus on a shared PalBuilder template/archetype (e.g., `template:service`, `template:compare`) and its shared fragments/CSS.

@@ -48,7 +48,7 @@ status itself.
    deploys it). For each fixed finding named in the proposal's `- **AuditHelm Finding:**`:
    `audithelm_update_finding {findingId, proposalId, status: "In progress", note: "pal-growth: autofix: <change>"}` always passing `proposalId` (this proposal's id).
    Only inside this `growth-execute` run; never set `Dismissed` or `Resolved`.
-5. **Lighthouse loop.** `growth-execute` owns each push and each rerun between rounds; this skill only returns fixes to it (it does not push, and it does not rerun the audit on its own to trigger a push). After `growth-execute` pushes the returned edits to the test instance, run `pal-growth seo audit --json` (or `pal_seo_audit`).
+5. **Lighthouse loop.** `growth-execute` owns each push and each rerun between rounds; this skill only returns fixes to it (it does not push, and it does not rerun the audit on its own to trigger a push). `growth-execute` runs `pal-growth seo audit --json` (or `pal_seo_audit`) at its Step 2 gate 5 after each push and passes the result here; do not run it again.
    It runs Lighthouse on the test instance for every page with status 200. The fields are under
    `envelope` in the `--json` output. `envelope.lighthouse.lowest` is the lowest score (0-100) per
    category. `envelope.lighthouse.pages[<page>]` has the category scores, the `failed` count, and
