@@ -1134,13 +1134,29 @@ test("CLI update-finding without --proposal still works (owner tool, spec 60)", 
 });
 
 test("audithelmTools: a local validation failure is also a toolError, with no request", async () => {
+    // spec 60: the update_finding MCP path now refuses before local status validation, so this
+    // test uses another tool whose local validation is still reached through the MCP wrapper.
     const { fetchImpl, client } = clientFor({});
-    const tool = audithelmTools(ENV).find(t => t.name === "audithelm_update_finding");
-    const out = await tool.run({ audithelmClient: client }, { findingId: 2, status: "Bogus", proposalId: "042" });
+    const tool = audithelmTools(ENV).find(t => t.name === "audithelm_keyword_metrics");
+    const out = await tool.run({ audithelmClient: client }, { clientId: 7, keywords: [] });
 
     assert.equal(out.toolError, true);
     assert.equal(out.error, "invalid_input");
+    assert.match(out.message, /keyword/);
     assert.equal(fetchImpl.calls.length, 0);
+});
+
+test("CLI update-finding rejects an unknown status locally, with no request (spec 60)", async () => {
+    const ws = tmpWorkspace({});
+    try {
+        const fetchImpl = fakeFetch({});
+        const r = await cli(["update-finding", "2", "--dir", ws, "--status", "Bogus", "--json"],
+            { env: ENV, fetchImpl, ...ENV_ONLY });
+
+        assert.notEqual(r.code, 0);
+        assert.match(r.stdout + r.stderr, /status must be one of/);
+        assert.equal(fetchImpl.calls.length, 0);
+    } finally { fs.rmSync(ws, { recursive: true, force: true }); }
 });
 
 test("audithelmTools: keyword_metrics passes its args and a spend-cap error becomes toolError with the hint", async () => {

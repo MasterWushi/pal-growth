@@ -195,7 +195,7 @@ Use this only on a measured `loss`. Stamp every revert with `- **Strategy Date:*
 
 ## Audit and Import (reference for `growth-propose`; not part of a proposal)
 
-Both scopes are strictly read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `scripts/`, `scripts/`, `pal.json`, `sitemap.xml`). `import` writes only to `proposals/` and `proposals/README.md`. `audit` writes to those and to `STRATEGY.md -> ## 7. Decision Log` (hygiene rows only).
+Both scopes are strictly read-only on site code (`pages/`, `fragments/`, `styles/`, `workflows/`, `scripts/`, `pal.json`, `sitemap.xml`). `import` writes only to `proposals/` and `proposals/README.md`. `audit` writes to those and to `STRATEGY.md -> ## 7. Decision Log` (hygiene rows only).
 
 ### `audit` scope (check all proposals together)
 

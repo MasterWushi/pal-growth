@@ -1,16 +1,16 @@
 <!-- pal-growth:start -->
 # pal-growth Workspace Rules
 
-These rules extend `palsync` for SEO, CRO, and design. Details live in the skills.
+These rules extend `palsync` for SEO, CRO, and design; details live in skills.
 
 ## Hard rules
 
 - **Goal:** Every proposal must raise search clicks or conversions from those clicks.
-- **Zero-touch `palsync`:** Never edit or fork `palsync` code or bundled skills. For `palbuilder-frontend` work, ignore `ui-replicate` and `anti-slop.md`; use `impeccable`. Filter every `pal-growth` `seo-*` query and URL through `STRATEGY.md` -> `Do-Not-Chase`.
+- **Zero-touch `palsync`:** Never edit or fork `palsync` code or bundled skills; overrides live only here. For `palbuilder-frontend` work, ignore `ui-replicate` and `anti-slop.md`; use `impeccable`. Filter every `pal-growth` `seo-*` query and URL through `STRATEGY.md` -> `Do-Not-Chase`.
 - **No sync from bash:** Never run `palsync` `push`, `pull`, `status`, `validate`, `test`, or `pkill`/`kill` from bash. Use `pal_*` MCP tools. Offline helpers (`pal-growth seo` (including `seo audit`), `palsync preview`, `palsync screenshot`, `palsync regression`) are allowed.
 - **No local rendering:** PalBuilder renders server-side. Verify only on the test instance (`pal_push`, then `preview` / `screenshot` / `pal_seo_audit`), never on production.
 - **Analytics rule:** Never add analytics or tracking tags or tools. Do not use third-party analytics data (for example GA4). Never install or reference `ab-testing` or `conversion-tracking`. Until the owner configures a first-party source, measure with AuditHelm GSC, AuditHelm AI visibility data, and owner self-reported attribution, and state the gap.
-- **No fabricated data:** Never invent keyword difficulty, search volume, or AI metrics. Those numbers come only from `audithelm_keyword_metrics` and `audithelm_keyword_ideas`, or write `no data` (live web search is never a source).
+- **No fabricated data:** Never invent keyword difficulty, search volume, or AI metrics. Difficulty and volume come only from `audithelm_keyword_metrics`/`audithelm_keyword_ideas`; AI metrics only from AuditHelm. Otherwise write `no data`.
 - **No `/impeccable live` or `/impeccable generate`.**
 
 ## Context files
