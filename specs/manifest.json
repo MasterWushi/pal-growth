@@ -60,7 +60,12 @@
     "56-skill-eval-harness",
     "57-skill-rule-audit",
     "58-update-finding-guard",
-    "59-playbook-generated-checklist"
+    "59-playbook-generated-checklist",
+    "60-constraint-safety-fixes",
+    "61-purpose-replaces-master-plan",
+    "62-drift-and-conflict-fixes",
+    "63-one-home-per-rule",
+    "64-triggers-and-descriptions"
   ],
   "specs": [
     {
@@ -1343,6 +1348,92 @@
         "specs/59-playbook-generated-checklist.md"
       ],
       "sign_of_success": "Signs of Success in the spec pass and the spec 26 script prints SPEC 26 PASSED."
+    },
+    {
+      "id": "60-constraint-safety-fixes",
+      "file": "specs/60-constraint-safety-fixes.md",
+      "title": "Constraint Safety Fixes",
+      "depends_on": [
+        "59-playbook-generated-checklist"
+      ],
+      "estimated_steps": 6,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "src/mcp/audithelmTools.js",
+        "test/audithelm.test.js",
+        "templates/CLAUDE.growth.md",
+        "templates/STRATEGY.template.md",
+        "specs/60-constraint-safety-fixes.md"
+      ]
+    },
+    {
+      "id": "61-purpose-replaces-master-plan",
+      "file": "specs/61-purpose-replaces-master-plan.md",
+      "title": "PURPOSE.md Replaces MASTER_PLAN.md",
+      "depends_on": [
+        "60-constraint-safety-fixes"
+      ],
+      "estimated_steps": 7,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "PURPOSE.md",
+        "AGENTS.md",
+        "test/docSync.test.js",
+        "specs/61-purpose-replaces-master-plan.md"
+      ]
+    },
+    {
+      "id": "62-drift-and-conflict-fixes",
+      "file": "specs/62-drift-and-conflict-fixes.md",
+      "title": "Drift and Conflict Fixes",
+      "depends_on": [
+        "61-purpose-replaces-master-plan"
+      ],
+      "estimated_steps": 7,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "package.json",
+        "skills/palbuilder-seo/references/seo-rules.md",
+        "src/mcp/server.js",
+        "specs/62-drift-and-conflict-fixes.md"
+      ]
+    },
+    {
+      "id": "63-one-home-per-rule",
+      "file": "specs/63-one-home-per-rule.md",
+      "title": "One Home per Rule",
+      "depends_on": [
+        "62-drift-and-conflict-fixes"
+      ],
+      "estimated_steps": 6,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "templates/PROPOSAL.template.md",
+        "templates/STRATEGY.template.md",
+        "skills/palbuilder-seo/references/seo-rules.md",
+        "specs/63-one-home-per-rule.md"
+      ]
+    },
+    {
+      "id": "64-triggers-and-descriptions",
+      "file": "specs/64-triggers-and-descriptions.md",
+      "title": "Scoped Stops, Skill Triggers, and Short Tool Descriptions",
+      "depends_on": [
+        "63-one-home-per-rule"
+      ],
+      "estimated_steps": 5,
+      "status": "pending",
+      "attempts": 0,
+      "deliverables": [
+        "skills/*/SKILL.md",
+        "src/mcp/growthTools.js",
+        "templates/CLAUDE.growth.md",
+        "specs/64-triggers-and-descriptions.md"
+      ]
     }
   ],
   "chain_runbook": "specs/archive/CHAIN.md"
