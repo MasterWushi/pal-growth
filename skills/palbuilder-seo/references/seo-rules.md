@@ -27,9 +27,13 @@ tell the user to run `/audithelm-init`. Do not guess a clientId.
   `gap`: `competitorDomain` = competitor host, required),
   `audithelm_update_finding {findingId, status?, assignee?, note?, dismissReason?, proposalId}` (Required `proposalId`: the MCP tool refuses a call without it),
   `audithelm_recheck`, and the fix-data reads `audithelm_link_checks {brokenOnly?=true}`,
-  `audithelm_page_facts {url?}`, `audithelm_requirements {reqIds?}`. Omit `clientId`: the tools use
+  `audithelm_page_facts {url?}`, `audithelm_requirements {reqIds?}`,
+  the checklist tools `audithelm_checklist {itemId?, period?, offset?, limit?}` and
+  `audithelm_set_checklist_item {itemId, period?, status, evidence?, rev}`, and the target keyword tools
+  `audithelm_target_keywords {status?, offset?, limit?}`, `audithelm_add_target_keyword {phrase}`,
+  `audithelm_set_target_keyword_status {id, from, to}`, `audithelm_set_keyword_topics {topics}`. Omit `clientId`: the tools use
   the linked client.
-- **CLI fallback** (when the tools are not listed): `pal-growth audithelm clients|triage|striking-distance|crawl-pages|dataforseo|keyword-metrics|keyword-ideas|recheck|link-checks|page-facts|requirements|reports|search-console|gsc-daily|index-status|ai-visibility|backlinks --json` (`gsc-daily` also needs `--start <yyyy-MM-dd> --end <yyyy-MM-dd>`)
+- **CLI fallback** (when the tools are not listed): `pal-growth audithelm clients|triage|striking-distance|crawl-pages|dataforseo|keyword-metrics|keyword-ideas|recheck|link-checks|page-facts|requirements|reports|search-console|gsc-daily|index-status|ai-visibility|backlinks|checklist|target-keywords --json` (`gsc-daily` also needs `--start <yyyy-MM-dd> --end <yyyy-MM-dd>`)
   and `pal-growth audithelm update-finding <findingId> [--status <s>] [--assignee <profileId>] [--note <text>] [--dismiss-reason <text>] [--proposal NNN] --json` (agents always pass `--proposal NNN`; the flag stays optional only for the owner's own CLI calls).
 - **Local checks:** `pal-growth seo lint --dir . [--domain <host>] --json`, `pal-growth seo schema --dir . --json`,
   `pal-growth seo agentic --dir . --json`, and
@@ -42,6 +46,16 @@ tell the user to run `/audithelm-init`. Do not guess a clientId.
   run, only for finding ids named in the proposal's `- **AuditHelm Finding:**`, never `Dismissed` or
   `Resolved` (`In progress` plus notes only; AuditHelm recheck resolves), always passing `proposalId`
   inside that run (the tool refuses out-of-scope writes). `growth-propose` never calls it.
+- `audithelm_set_checklist_item`, `audithelm_add_target_keyword`, `audithelm_set_target_keyword_status`, and
+  `audithelm_set_keyword_topics` also change live AuditHelm state. Call them only when the owner asks for that
+  change in the current conversation, never as a side effect of a skill. They need no proposal: they change
+  AuditHelm settings, not site code. Read first, and pass the `rev` or `from` that you read. On `conflict`,
+  show the current item or keyword and let the owner decide; never retry automatically.
+- `audithelm_checklist` is the client's checklist stored in AuditHelm. `.palsync/growth-checklist.md` is the
+  workspace's playbook checklist. They are separate: a change in one does not change the other.
+- Target keywords: approved keywords feed the monthly AI check (maximum 10, of which 3 for ChatGPT), so a
+  change usually has an effect at the next monthly run. The target keyword tools are free, unlike
+  `audithelm_keyword_metrics` and `audithelm_keyword_ideas`.
 
 ## Rule 1: fix-forward diff gating
 

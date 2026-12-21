@@ -301,6 +301,26 @@ site must be verified in the Bing account, else `provider_error`. Other errors: 
 Submitted URLs must be on the client's own domain (`www` and bare host match), else `bad_request` before any Bing call.
 `submitBingUrls` stops with `provider_error` when the daily quota is below the list size. No cost. Every call is logged.
 
+## Checklist and target keywords (added 2026-12-21)
+
+Free. Writes run only when the owner asks in the current conversation; no proposal. Tests use mocks; live reads of
+`listChecklist` match this shape. The keyword actions were not published on 2026-12-21 (live answer: `unknown_action`).
+
+- **Checklist item:** `itemId`, `title`, `section`, `period`, `status` (`open`, `done`, `N/A`), `evidence`, `date`, `updatedBy`,
+  `source`, `rev`, `doneWhen`, `ownerOnly`, `periodKind`, `estimateHours`, optional `suggested{result,auditDate,failingReqIds}`.
+- **`listChecklist`** `{clientId, offset?, limit?=100}` and **`getChecklistItem`** `{clientId, itemId, period}` (MCP `audithelm_checklist`).
+- **`setChecklistItem`** `{clientId, itemId, period, status, evidence, rev}` (MCP `audithelm_set_checklist_item`). Errors: `bad_request`,
+  `not_found`, `owner_only`, `conflict` (current `item` with fewer fields: no title, section, or other definition fields).
+- **Keyword:** `id`, `phrase`, `status` (`proposed`, `approved`, `rejected`), `source`, `searches`, `cpc`, `intent`, `score`,
+  `targetPage`, `gscPosition`, `createdAt`, `updatedAt`. A value that is not stored is `null`.
+- **`listTargetKeywords`** `{clientId, status?, offset?=0, limit?=100}` returns `topics`, `keywords`, `offset`, `limit`, `total`
+  (after the filter), `truncated` (MCP `audithelm_target_keywords`).
+- **`addTargetKeyword`** `{clientId, phrase}` returns `result` (`added` or `exists`) and `keyword` (MCP `audithelm_add_target_keyword`).
+- **`setTargetKeywordStatus`** `{clientId, id, from, to}` returns `keyword` (MCP `audithelm_set_target_keyword_status`). Permitted: proposed to
+  approved, proposed to rejected, approved to rejected, rejected to proposed.
+- **`setKeywordTopics`** `{clientId, topics}` (JSON array, maximum 5, `[]` clears) returns `topics` (MCP `audithelm_set_keyword_topics`).
+- Keyword errors: `bad_request`, `bad_keyword`, `not_found`, `conflict` (current `keyword`), `inactive_client`.
+
 ## Limits and costs
 
 | Item | Value | Source |

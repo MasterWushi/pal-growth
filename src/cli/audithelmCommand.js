@@ -33,11 +33,19 @@ const USAGE = [
     "  pal-growth audithelm link-checks [clientId] [--all] [--json]",
     "  pal-growth audithelm page-facts [clientId] [--url <pageUrl>] [--json]",
     "  pal-growth audithelm requirements [reqId...] [--json]",
+    "  pal-growth audithelm checklist [clientId] [--item-id <id> [--period <p>]] [--offset <n>] [--limit <n>] [--json]",
+    "  pal-growth audithelm set-checklist-item [clientId] --item-id <id> [--period <p>] --status <open|done|N/A> [--evidence <text>] --rev <n> [--json]",
+    "  pal-growth audithelm target-keywords [clientId] [--status proposed|approved|rejected] [--offset <n>] [--limit <n>] [--json]",
+    "  pal-growth audithelm add-target-keyword [clientId] --phrase <text> [--json]",
+    "  pal-growth audithelm set-target-keyword-status [clientId] --id <n> --from <status> --to <status> [--json]",
+    "  pal-growth audithelm set-keyword-topics [clientId] --topics <JSON array> [--json]",
     "",
     "clientId defaults to the client linked to the workspace (--dir or cwd) by `pal-growth audithelm link`.",
     "link-checks shows only broken links (non-OK state or HTTP >= 400); --all shows every link.",
     "keyword-metrics takes one keyword per argument, so commas stay inside a keyword; a first argument that is a number is the clientId.",
     "keyword-ideas: seeds mode takes 1-20 seeds, one per argument; --domain is optional for site (defaults to the client's domain) and required for competitor_ranked (the competitor's host), --competitor is required for gap (the competitor's host), --limit defaults to 200.",
+    "checklist is the client's checklist in AuditHelm, not the workspace file .palsync/growth-checklist.md. --rev is the rev of your last read; --evidence is required for done and gives the reason for N/A.",
+    "set-keyword-topics replaces the full list (maximum 5), for example --topics '[\"tax planning\"]'; --topics '[]' clears it.",
     "login without --api-key-file asks for the ahk_ key with a hidden prompt. Saved values live in the OS keychain.",
     "Config order: env vars, then the saved login, then (user/pass only) the workspace's palsync CloudPiston login.",
     "Environment: AUDITHELM_CP_USER, AUDITHELM_CP_PASS (web service Basic Auth), AUDITHELM_API_KEY (ahk_ workspace key),",
@@ -52,9 +60,14 @@ const VALUE_FLAGS = {
     "--competitor": "competitorDomain", "--limit": "limit", "--min-volume": "minVolume",
     "--api-key-file": "apiKeyFile", "--user-file": "userFile", "--pass-file": "passFile",
     "--window": "window", "--start": "start", "--end": "end", "--month": "month",
-    "--offset": "offset", "--panel-version": "panelVersion"
+    "--offset": "offset", "--panel-version": "panelVersion",
+    "--item-id": "itemId", "--period": "period", "--evidence": "evidence", "--rev": "rev",
+    "--phrase": "phrase", "--id": "id", "--from": "from", "--to": "to", "--topics": "topics"
 };
-const CLIENT_ID_SUBS = ["triage", "striking-distance", "crawl-pages", "dataforseo", "keyword-metrics", "keyword-ideas", "recheck", "link-checks", "page-facts", "reports", "search-console", "gsc-daily", "index-status", "ai-visibility", "backlinks"];
+const CLIENT_ID_SUBS = ["triage", "striking-distance", "crawl-pages", "dataforseo", "keyword-metrics", "keyword-ideas", "recheck", "link-checks", "page-facts", "reports", "search-console", "gsc-daily", "index-status", "ai-visibility", "backlinks",
+    "checklist", "set-checklist-item", "target-keywords", "add-target-keyword", "set-target-keyword-status", "set-keyword-topics"];
+// Client writes take at most one positional (the clientId) and never a flag as a value.
+const CLIENT_WRITE_SUBS = ["set-checklist-item", "add-target-keyword", "set-target-keyword-status", "set-keyword-topics"];
 const LOCAL_SUBS = ["login", "logout", "link", "status"];
 
 // Field data is CrUX (real Chrome visitors, p75). "origin" scope means whole-site data, not this URL.
@@ -97,6 +110,7 @@ function parse(argv) {
             const isProposalToken = !inline && typeof value === "string" && (value === "--proposal" || value.startsWith("--proposal="));
             if (isProposalToken) throw new Error(flag + " requires a value (got a flag)");
             const looksLikeFlag = !inline && typeof value === "string" && (/^--[a-z-]+(=.*)?$/i.test(value) || isValueFlag(value.split("=")[0]));
+            if (looksLikeFlag && !out.flagAsValue) out.flagAsValue = flag;
             if (proposalMode && looksLikeFlag) throw new Error(flag + " requires a value (got a flag)");
             if (proposalMode && !value.trim()) throw new Error(flag + " requires a non-empty value");
             if (flag === "--proposal" && seen.has(flag)) {
@@ -118,6 +132,24 @@ function positionalKeywords(positional) {
     const keywords = positional.slice();
     const clientId = keywords.length && /^[1-9][0-9]*$/.test(keywords[0]) ? keywords.shift() : undefined;
     return { clientId, keywords };
+}
+
+function checklistLine(x) {
+    return x.itemId + (x.period ? " (" + x.period + ")" : "") + " [" + x.status + ", rev " + x.rev + "]" +
+        (x.ownerOnly ? " owner only" : "") + (x.title ? " " + x.title : "") + (x.evidence ? " - " + x.evidence : "");
+}
+
+function targetKeywordLine(k) {
+    const v = value => (value == null ? "no data" : value);
+    return "#" + k.id + " " + k.phrase + " [" + k.status + "] searches " + v(k.searches) + ", cpc " + v(k.cpc) +
+        ", score " + v(k.score) + ", position " + v(k.gscPosition) + (k.targetPage ? " " + k.targetPage : "");
+}
+
+// "3 of 137 item(s), offset 0 (truncated: next --offset 3)"
+function pageText(r, rows, noun) {
+    const offset = r.offset || 0;
+    return rows.length + " of " + (r.total == null ? "-" : r.total) + " " + noun + ", offset " + offset +
+        (r.truncated ? " (truncated: next --offset " + (offset + rows.length) + ")" : "");
 }
 
 const HUMAN = {
@@ -277,6 +309,27 @@ const HUMAN = {
         line(r.count + " requirement(s)");
         for (const q of r.requirements || []) line("  " + q.reqId + "  " + q.title + (q.remediationHint ? " - " + q.remediationHint : ""));
     },
+    checklist(r) {
+        if (r.item) {
+            line(checklistLine(r.item));
+            if (r.item.doneWhen) line("  Done when: " + r.item.doneWhen);
+            if (r.item.suggested) line("  Suggested: " + JSON.stringify(r.item.suggested));
+            return;
+        }
+        const items = r.items || [];
+        line("AuditHelm checklist for client " + r.clientId + ": " + pageText(r, items, "item(s)"));
+        for (const x of items) line("  " + checklistLine(x));
+    },
+    "set-checklist-item"(r) { line("Updated " + checklistLine(r.item)); },
+    "target-keywords"(r) {
+        const keywords = r.keywords || [];
+        line("Target keywords for client " + r.clientId + ": " + pageText(r, keywords, "keyword(s)"));
+        line("  Topics: " + ((r.topics || []).join("; ") || "none"));
+        for (const k of keywords) line("  " + targetKeywordLine(k));
+    },
+    "add-target-keyword"(r) { line((r.result === "exists" ? "Already exists: " : "Added: ") + targetKeywordLine(r.keyword)); },
+    "set-target-keyword-status"(r) { line("Updated " + targetKeywordLine(r.keyword)); },
+    "set-keyword-topics"(r) { line("Topics: " + ((r.topics || []).join("; ") || "none")); },
     recheck(r) {
         if (r.state === "already_running") line(r.message);
         else line("Check " + r.checkId + " " + r.state + (r.state === "queued" ? " (position " + r.position + " of " + r.total + ")" : "") + ".");
@@ -458,6 +511,12 @@ async function run(argv, { env = process.env, fetchImpl, keychain, resolvePasswo
     const list = listSub ? positionalKeywords(opts.positional) : null;
     let id = list ? list.clientId : opts.positional[0];
     if (sub === "update-finding" && !id) { process.stderr.write(sub + " needs an id.\n\n" + USAGE + "\n"); return 2; }
+    if (CLIENT_WRITE_SUBS.includes(sub) && (opts.flagAsValue || opts.positional.length > 1)) {
+        process.stderr.write("audithelm " + sub + ": " + (opts.flagAsValue
+            ? opts.flagAsValue + " requires a value (got a flag); use " + opts.flagAsValue + "=<value> for a literal value."
+            : "only the clientId goes without a flag; quote values that contain spaces.") + "\n");
+        return 2;
+    }
     const client = createClient(Object.assign({ config: audithelmConfig(env, { workspaceDir, keychain, resolvePassword }) }, fetchImpl ? { fetchImpl } : {}));
     let result;
     try {
@@ -480,6 +539,16 @@ async function run(argv, { env = process.env, fetchImpl, keychain, resolvePasswo
         else if (sub === "backlinks") result = await client.backlinks(id, { mode: opts.mode, limit: opts.limit, refresh: opts.refresh });
         else if (sub === "link-checks") result = await client.linkChecks(id, { brokenOnly: !opts.all });
         else if (sub === "page-facts") result = await client.pageFacts(id, { url: opts.url });
+        else if (sub === "checklist") result = await client.checklist(id, opts);
+        else if (sub === "set-checklist-item") result = await client.setChecklistItem(id, opts);
+        else if (sub === "target-keywords") result = await client.targetKeywords(id, opts);
+        else if (sub === "add-target-keyword") result = await client.addTargetKeyword(id, opts);
+        else if (sub === "set-target-keyword-status") result = await client.setTargetKeywordStatus(id, opts);
+        else if (sub === "set-keyword-topics") {
+            let topics;
+            try { topics = JSON.parse(opts.topics); } catch (e) { topics = undefined; }
+            result = await client.setKeywordTopics(id, { topics });
+        }
         else if (sub === "requirements") result = await client.requirements(opts.positional.join(","));
         else if (sub === "update-finding") {
             if (opts.proposalId !== undefined && opts.positional.length > 1) throw new AuditHelmError("invalid_input", "update-finding takes exactly one findingId argument.");
@@ -502,8 +571,13 @@ async function run(argv, { env = process.env, fetchImpl, keychain, resolvePasswo
         else result = await client.recheck(id);
     } catch (e) {
         if (!e || e.name !== "AuditHelmError") throw e;
-        if (opts.json) line(JSON.stringify({ ok: false, error: e.code, message: e.message }));
-        else process.stderr.write("audithelm " + sub + ": " + e.message + "\n");
+        const current = Object.assign({}, e.item ? { item: e.item } : {}, e.keyword ? { keyword: e.keyword } : {});
+        if (opts.json) line(JSON.stringify(Object.assign({ ok: false, error: e.code, message: e.message }, current)));
+        else {
+            process.stderr.write("audithelm " + sub + ": " + e.message + "\n");
+            if (e.item) process.stderr.write("Current: " + checklistLine(e.item) + "\n");
+            if (e.keyword) process.stderr.write("Current: " + targetKeywordLine(e.keyword) + "\n");
+        }
         return e.code === "invalid_input" ? 2 : 1;
     }
     if (opts.json) line(JSON.stringify(result, null, 2));

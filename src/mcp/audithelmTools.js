@@ -6,11 +6,13 @@
 // clientId is optional: when omitted, the workspace's linked client (.palsync/audithelm.json,
 // written by `pal-growth audithelm link`) is used.
 const { z } = require("zod");
-const { createClient, audithelmConfig, isConfigured, resolveClientId, errorResult, AuditHelmError } = require("../core/audithelm");
+const { createClient, audithelmConfig, isConfigured, resolveClientId, errorResult, AuditHelmError, CHECKLIST_STATUSES, TARGET_KEYWORD_STATUSES, TOPIC_LIMIT } = require("../core/audithelm");
 const { loadProposalsInWorkspace, checkUpdateFindingProposal } = require("../core/proposals");
 
 const clientIdShape = { clientId: z.number().int().positive().optional() };
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
+const PAGING = { offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).optional() };
+const WHEN_ASKED = "Use only when the owner asks for this change in the current conversation; no proposal is needed. ";
 const LINKED = " clientId defaults to the client linked to this workspace (pal-growth audithelm link).";
 // Large idea lists exceed the MCP token limit, so the MCP tool asks for fewer rows than the pal default (200).
 const MCP_IDEAS_DEFAULT_LIMIT = 50;
@@ -179,7 +181,45 @@ const AUDITHELM_TOOLS = [
     makeTool("audithelm_requirements", "Read requirement details",
         "Rule details (title, source, method, explanation, remediation hint). reqIds limits to those rules.",
         { reqIds: z.array(z.string()).optional() }, READ,
-        (client, a) => client.requirements(a.reqIds))
+        (client, a) => client.requirements(a.reqIds)),
+    makeTool("audithelm_checklist", "Read the AuditHelm checklist",
+        "The client's checklist stored in AuditHelm (not .palsync/growth-checklist.md): status, evidence, and rev, paged by offset and limit with total and truncated. itemId returns one item; a repeating item also needs its period." + LINKED,
+        Object.assign({ itemId: z.string().optional(), period: z.string().optional() }, PAGING, clientIdShape), READ,
+        (client, a) => client.checklist(a.clientId, a)),
+    makeTool("audithelm_set_checklist_item", "Set an AuditHelm checklist item",
+        WHEN_ASKED + "rev comes from your last read. evidence is required for done and gives the reason for N/A. On conflict, show the current item and never retry automatically." + LINKED,
+        Object.assign({
+            itemId: z.string(),
+            period: z.string().optional(),
+            status: z.enum(CHECKLIST_STATUSES),
+            evidence: z.string().optional(),
+            rev: z.number().int().min(1)
+        }, clientIdShape),
+        { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+        (client, a) => client.setChecklistItem(a.clientId, a)),
+    makeTool("audithelm_target_keywords", "Read target keywords",
+        "Free: the client's keyword topics and target keywords stored in AuditHelm, with id and status, paged by offset and limit with total and truncated. Approved keywords feed the monthly AI check. null means no data." + LINKED,
+        Object.assign({ status: z.enum(TARGET_KEYWORD_STATUSES).optional() }, PAGING, clientIdShape), READ,
+        (client, a) => client.targetKeywords(a.clientId, a)),
+    makeTool("audithelm_add_target_keyword", "Add a target keyword",
+        WHEN_ASKED + "Free. Adds one phrase. result is added or exists; an existing phrase keeps its status." + LINKED,
+        Object.assign({ phrase: z.string() }, clientIdShape),
+        { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+        (client, a) => client.addTargetKeyword(a.clientId, a)),
+    makeTool("audithelm_set_target_keyword_status", "Set a target keyword status",
+        WHEN_ASKED + "Free. from is the status you read. On conflict, show the current keyword and never retry automatically. Usually takes effect at the next monthly AI check." + LINKED,
+        Object.assign({
+            id: z.number().int().positive(),
+            from: z.enum(TARGET_KEYWORD_STATUSES),
+            to: z.enum(TARGET_KEYWORD_STATUSES)
+        }, clientIdShape),
+        { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+        (client, a) => client.setTargetKeywordStatus(a.clientId, a)),
+    makeTool("audithelm_set_keyword_topics", "Replace the keyword topics",
+        WHEN_ASKED + "Free. Replaces the full topic list (maximum 5); an empty array clears it. Read the current topics first." + LINKED,
+        Object.assign({ topics: z.array(z.string()).max(TOPIC_LIMIT) }, clientIdShape),
+        { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
+        (client, a) => client.setKeywordTopics(a.clientId, a))
 ];
 
 // options are passed to audithelmConfig (workspaceDir, and keychain/resolvePassword in tests).

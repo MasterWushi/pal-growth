@@ -890,14 +890,16 @@ test("CLI keyword-ideas: one positional per seed keeps commas, linked client, fl
 
 // ---------------------------------------------------------------- MCP tools
 
-test("audithelmTools: none without the three env vars, eighteen when all three are set", () => {
+test("audithelmTools: none without the three env vars, twenty-four when all three are set", () => {
     assert.deepEqual(audithelmTools({}, ENV_ONLY), []);
     assert.deepEqual(audithelmTools({ AUDITHELM_CP_USER: USER, AUDITHELM_CP_PASS: PASS }, ENV_ONLY), []);
 
     const names = audithelmTools(ENV).map(t => t.name).sort();
     assert.deepEqual(names, [
+        "audithelm_add_target_keyword",
         "audithelm_ai_visibility",
         "audithelm_backlinks",
+        "audithelm_checklist",
         "audithelm_clients",
         "audithelm_crawl_pages",
         "audithelm_dataforseo",
@@ -911,7 +913,11 @@ test("audithelmTools: none without the three env vars, eighteen when all three a
         "audithelm_reports",
         "audithelm_requirements",
         "audithelm_search_console",
+        "audithelm_set_checklist_item",
+        "audithelm_set_keyword_topics",
+        "audithelm_set_target_keyword_status",
         "audithelm_striking_distance",
+        "audithelm_target_keywords",
         "audithelm_triage",
         "audithelm_update_finding"
     ]);
@@ -1241,7 +1247,7 @@ test("MCP server: audithelm_* tools are listed only when AuditHelm is configured
     }
     assert.deepStrictEqual(await listed({}), []);
     const configured = await listed({ AUDITHELM_CP_USER: "user", AUDITHELM_CP_PASS: "pass", AUDITHELM_API_KEY: "ahk_test" });
-    assert.equal(configured.length, 18);
+    assert.equal(configured.length, 24);
 });
 
 test("call: bad_request and server_error keep their own code and hint, not invalid_api_key", async () => {

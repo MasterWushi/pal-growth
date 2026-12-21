@@ -19,6 +19,9 @@ const SEED_LIMIT = 20;
 const KEYWORD_IDEA_MODES = ["seeds", "site", "competitor_ranked", "gap"];
 const SEARCH_CONSOLE_WINDOWS = ["latest", "prior", "yoy", "all"];
 const BACKLINK_MODES = ["live", "new", "lost"];
+const CHECKLIST_STATUSES = ["open", "done", "N/A"];
+const TARGET_KEYWORD_STATUSES = ["proposed", "approved", "rejected"];
+const TOPIC_LIMIT = 5;
 
 // AuditHelm's fixed error vocabulary (api.js agentError).
 const ERROR_HINTS = {
@@ -30,6 +33,9 @@ const ERROR_HINTS = {
     check_already_running: "A check is already running or queued for this client (check_already_running).",
     keyword_cap: "At most 1,000 keywords per call (keyword_cap). Split the list into batches.",
     bad_keyword: "A keyword is invalid (bad_keyword): max 80 characters and 10 words; the message names it.",
+    owner_only: "Only the owner can set this checklist item to done (owner_only). Ask the owner to do it in AuditHelm.",
+    conflict: "The record changed after you read it (conflict). Nothing was written. Compare the current record with the change, and let the owner decide before a new call.",
+    inactive_client: "This client is not active in AuditHelm (inactive_client). Nothing was written.",
     bad_mode: "mode must be seeds, site, competitor_ranked, or gap (bad_mode).",
     bad_domain: "domain/competitorDomain must be a host like example.com (bad_domain).",
     seed_cap: "1-20 seeds per call (seed_cap).",
@@ -38,6 +44,19 @@ const ERROR_HINTS = {
     spend_cap_workspace: "The workspace's monthly DataForSEO cap is reached (spend_cap_workspace). Raise the workspace cap or wait for next month.",
     provider_error: "DataForSEO failed (provider_error). Retry later; cached rows cost nothing.",
     not_configured: "AuditHelm has no DataForSEO credentials for keyword metrics (not_configured). Set the pal settings DataForSeoApiLogin and DataForSeoApiPassword."
+};
+
+// The checklist and target keyword actions replace the hints that name another cause or remedy.
+const CHECKLIST_HINTS = {
+    bad_request: "AuditHelm refused the input (bad_request). Check itemId, period, status, evidence, and rev; a repeating item needs its period.",
+    not_found: "AuditHelm found no such client or checklist item (not_found). Read the ids with audithelm_checklist.",
+    unknown_action: "AuditHelm did not perform the action (unknown_action). The published AuditHelm version may not have the checklist actions, or the server failed internally."
+};
+const TARGET_KEYWORD_HINTS = {
+    bad_request: "AuditHelm refused the input (bad_request): a field is missing or invalid, or the status change is not permitted.",
+    bad_keyword: "AuditHelm refused the phrase or a topic (bad_keyword): it must not be empty, have angle brackets, or have more than 80 characters or 10 words.",
+    not_found: "AuditHelm found no such client, or the keyword does not belong to this client (not_found). Read the ids with audithelm_target_keywords.",
+    unknown_action: "The published AuditHelm version does not support target keyword actions yet (unknown_action). The AuditHelm owner must publish the version that has them."
 };
 
 // libs/console/findings.js FINDING_STATUSES and its isActive() set.
@@ -122,7 +141,10 @@ function resolveClientId(value, workspaceDir) {
 }
 
 function errorResult(err) {
-    return { ok: false, error: err.code || "error", message: err.message, action: err.action };
+    const out = { ok: false, error: err.code || "error", message: err.message, action: err.action };
+    // A conflict carries the current record, so the caller can decide what to do.
+    for (const key of ["item", "keyword"]) if (err[key]) out[key] = err[key];
+    return out;
 }
 
 function createClient({ config = audithelmConfig(), fetchImpl = globalThis.fetch, timeoutMs: defaultTimeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
@@ -163,10 +185,14 @@ function createClient({ config = audithelmConfig(), fetchImpl = globalThis.fetch
         }
         if (json.ok !== true) {
             const code = typeof json.error === "string" && json.error ? json.error : "bad_response";
-            const hint = ERROR_HINTS[code] || ("AuditHelm " + action + " failed (" + code + ").");
+            const hint = (options.hints && options.hints[code]) || ERROR_HINTS[code] || ("AuditHelm " + action + " failed (" + code + ").");
             // Some actions add a detail (e.g. which keyword is invalid); keep it after the fixed hint.
             const detail = typeof json.message === "string" && json.message ? " Detail: " + json.message : "";
-            throw new AuditHelmError(code, hint + detail, { action, status: res.status });
+            const extra = { action, status: res.status };
+            if (code === "conflict") {
+                for (const key of ["item", "keyword"]) if (json[key]) extra[key] = json[key];
+            }
+            throw new AuditHelmError(code, hint + detail, extra);
         }
         return json;
     }
@@ -190,7 +216,13 @@ function createClient({ config = audithelmConfig(), fetchImpl = globalThis.fetch
         gscDaily: (clientId, opts) => gscDaily(call, clientId, opts),
         indexStatus: (clientId, opts) => indexStatus(call, clientId, opts),
         aiVisibility: (clientId, opts) => aiVisibility(call, clientId, opts),
-        backlinks: (clientId, opts) => backlinks(call, clientId, opts)
+        backlinks: (clientId, opts) => backlinks(call, clientId, opts),
+        checklist: (clientId, opts) => checklist(call, clientId, opts),
+        setChecklistItem: (clientId, opts) => setChecklistItem(call, clientId, opts),
+        targetKeywords: (clientId, opts) => targetKeywords(call, clientId, opts),
+        addTargetKeyword: (clientId, opts) => addTargetKeyword(call, clientId, opts),
+        setTargetKeywordStatus: (clientId, opts) => setTargetKeywordStatus(call, clientId, opts),
+        setKeywordTopics: (clientId, opts) => setKeywordTopics(call, clientId, opts)
     };
 }
 
@@ -609,6 +641,79 @@ async function backlinks(call, clientId, opts = {}) {
     return newAction(call, "getBacklinks", params);
 }
 
+function hasText(value) {
+    return value != null && String(value).trim() !== "";
+}
+
+function choiceParam(value, name, choices) {
+    if (!choices.includes(value)) throw new AuditHelmError("invalid_input", name + " must be one of: " + choices.join(", ") + ".");
+    return value;
+}
+
+function itemIdParam(value) {
+    if (!hasText(value)) throw new AuditHelmError("invalid_input", "itemId is required.");
+    return String(value).trim();
+}
+
+// The client's checklist stored in AuditHelm: a page of items, or one item when itemId is given.
+async function checklist(call, clientId, opts = {}) {
+    const params = { clientId: idParam(clientId, "clientId") };
+    if (opts.itemId != null) {
+        params.itemId = itemIdParam(opts.itemId);
+        if (hasText(opts.period)) params.period = String(opts.period).trim();
+        return call("getChecklistItem", params, { hints: CHECKLIST_HINTS });
+    }
+    if (hasText(opts.period)) throw new AuditHelmError("invalid_input", "period needs an itemId; it does not filter the list.");
+    return call("listChecklist", pagingParams(params, opts), { hints: CHECKLIST_HINTS });
+}
+
+// rev must come from the caller's last read: a silent read here would defeat the conflict check.
+async function setChecklistItem(call, clientId, opts = {}) {
+    const params = { clientId: idParam(clientId, "clientId"), itemId: itemIdParam(opts.itemId) };
+    if (hasText(opts.period)) params.period = String(opts.period).trim();
+    params.status = choiceParam(opts.status, "status", CHECKLIST_STATUSES);
+    if (params.status === "done" && !hasText(opts.evidence)) throw new AuditHelmError("invalid_input", "evidence is required when status is done.");
+    if (params.status === "N/A" && !hasText(opts.evidence)) throw new AuditHelmError("invalid_input", "evidence must give the reason when status is N/A.");
+    if (opts.evidence != null) params.evidence = String(opts.evidence);
+    const rev = hasText(opts.rev) ? Number(opts.rev) : NaN;
+    if (!Number.isInteger(rev) || rev < 1) {
+        throw new AuditHelmError("invalid_input", "rev must be an integer of 1 or more, from the last read of this item.");
+    }
+    params.rev = rev;
+    return call("setChecklistItem", params, { hints: CHECKLIST_HINTS });
+}
+
+async function targetKeywords(call, clientId, opts = {}) {
+    const params = { clientId: idParam(clientId, "clientId") };
+    if (opts.status != null) params.status = choiceParam(opts.status, "status", TARGET_KEYWORD_STATUSES);
+    return call("listTargetKeywords", pagingParams(params, opts), { hints: TARGET_KEYWORD_HINTS });
+}
+
+async function addTargetKeyword(call, clientId, opts = {}) {
+    if (typeof opts.phrase !== "string") throw new AuditHelmError("invalid_input", "phrase is required.");
+    return call("addTargetKeyword", { clientId: idParam(clientId, "clientId"), phrase: opts.phrase }, { hints: TARGET_KEYWORD_HINTS });
+}
+
+async function setTargetKeywordStatus(call, clientId, opts = {}) {
+    return call("setTargetKeywordStatus", {
+        clientId: idParam(clientId, "clientId"),
+        id: Number(idParam(opts.id, "id")),
+        from: choiceParam(opts.from, "from", TARGET_KEYWORD_STATUSES),
+        to: choiceParam(opts.to, "to", TARGET_KEYWORD_STATUSES)
+    }, { hints: TARGET_KEYWORD_HINTS });
+}
+
+// The list replaces the stored one and [] clears it, so a missing or malformed value is refused.
+async function setKeywordTopics(call, clientId, opts = {}) {
+    if (!Array.isArray(opts.topics) || opts.topics.some(t => typeof t !== "string")) {
+        throw new AuditHelmError("invalid_input", "topics must be an array of strings; an empty array clears the list.");
+    }
+    if (opts.topics.length > TOPIC_LIMIT) {
+        throw new AuditHelmError("invalid_input", "At most " + TOPIC_LIMIT + " topics; got " + opts.topics.length + ".");
+    }
+    return call("setKeywordTopics", { clientId: idParam(clientId, "clientId"), topics: opts.topics }, { hints: TARGET_KEYWORD_HINTS });
+}
+
 async function recheck(call, clientId) {
     const id = idParam(clientId, "clientId");
     try {
@@ -623,5 +728,6 @@ async function recheck(call, clientId) {
 
 module.exports = {
     DEFAULT_ENDPOINT, ACTIVE_FINDING_STATUSES, FINDING_STATUSES, TARGET_CTR,
+    CHECKLIST_STATUSES, TARGET_KEYWORD_STATUSES, TOPIC_LIMIT,
     AuditHelmError, audithelmConfig, isConfigured, resolveClientId, createClient, errorResult, strikingRows, sampleRows
 };
