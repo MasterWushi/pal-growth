@@ -98,7 +98,7 @@ Plain-Language Rules:
 
 ## Measurement
 
-- **Production Check:** `match | mismatch (<fields>) | not checked (<exact error>)`
+- **Production Check:** `match | mismatch (<fields>) | not checked (<exact error>)`, plus `; sitemap: <problem>` when the live sitemap is wrong
 - **AuditHelm finding:** `resolved | still active (<status>)` (context only; never the verdict metric unless the `Success Metric` says so)
 - **Band:** `<growth_measure_band result: max(k × cv × before, 2 × sqrt(before)); skip only for Goal Metric: none or a no-data metric with no band call>`
 - **Change:** `<scaled after − before from the band call (after scaled to beforeDays); skip with Band:>`
@@ -160,7 +160,7 @@ Use this only when the proposal header has `- **Reverts:** <id>`. `growth-measur
 Fill `## Verification Receipt` with:
 - `Executed At` date (`YYYY-MM-DD`)
 - `Backup`: `.palsync/growth-runs/NNN-before/`, the git HEAD sha (or `no git`), and the new files
-- `Modified Files` list
+- `Modified Files` list; add `sitemap edit missing: <URL and edit>` when the sitemap source was not in `Scoped Files`
 - `Lighthouse Baseline`: baseline URL and before scores; after scores go under `Gate Results`
 - `Gate Results` (`seoLocal`/Pal AST, `pal_push` test instance ID, Pass C status — `Pass C: skipped (<reason>)` if skipped — and `npx impeccable detect`, `/seo-verify`, `pal-growth seo audit` before -> after Lighthouse scores, `palsync regression` / `completionGate`)
 - `Screenshot Paths` (`1440px`, `768px`, `390px`)
