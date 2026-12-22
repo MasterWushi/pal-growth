@@ -173,3 +173,97 @@ test("auditHtml jsLink: javascript: hrefs warn, plain hrefs pass", () => {
     assert.equal(htmlWarnings(plain, "jsLink").length, 0);
     assert.ok(passedRule(plain, "jsLink"));
 });
+
+// ---- sitemap entries and the sitemap / page / robots cross-check ----
+const { crossCheckSitemap, runSeoAudit } = require("../src/core/seoAudit");
+const NOW = Date.parse("2026-12-22T12:00:00Z");
+const sm = entries => "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">" +
+    entries.map(([loc, lastmod]) => "<url><loc>" + loc + "</loc>" + (lastmod === undefined ? "" : "<lastmod>" + lastmod + "</lastmod>") + "</url>").join("") + "</urlset>";
+const smRules = entries => severities(auditSitemapXml(sm(entries), "application/xml", { now: NOW }));
+
+test("auditSitemapXml: accurate per-page lastmod values pass, with and without a time", () => {
+    assert.deepEqual(smRules([["https://e.com/", "2026-12-01"], ["https://e.com/a.html", "2026-11-02T09:30:00-07:00"], ["https://e.com/b.html?x=1&amp;y=2"]]), []);
+});
+
+test("auditSitemapXml: a sitemap index is a valid root", () => {
+    const body = "<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"><sitemap><loc>https://e.com/s1.xml</loc></sitemap></sitemapindex>";
+    assert.deepEqual(auditSitemapXml(body, "application/xml"), []);
+});
+
+test("auditSitemapXml: relative URL and raw ampersand are errors", () => {
+    assert.deepEqual(smRules([["/a.html"]]), ["error:sitemapLocRelative"]);
+    assert.deepEqual(smRules([["https://e.com/?a=1&b=2"]]), ["error:sitemapUnescaped"]);
+});
+
+test("auditSitemapXml: over 50,000 URLs is an error", () => {
+    const many = Array.from({ length: 50001 }, (_, i) => ["https://e.com/" + i]);
+    assert.deepEqual(smRules(many), ["error:sitemapTooLarge"]);
+});
+
+test("auditSitemapXml: duplicate URLs and mixed origins are warnings", () => {
+    assert.deepEqual(smRules([["https://e.com"], ["https://e.com/"]]), ["warn:sitemapDuplicate"]);
+    assert.deepEqual(smRules([["https://e.com/"], ["https://www.e.com/a.html"]]), ["warn:sitemapMixedHosts"]);
+});
+
+test("auditSitemapXml: unreadable, future, and identical lastmod values are warnings", () => {
+    for (const bad of ["", "12/01/2026", "2026-12-01T09:30:00", "2026-02-31T00:00", "${lastMod}"]) {
+        assert.deepEqual(smRules([["https://e.com/", bad]]), ["warn:sitemapLastmodInvalid"], bad);
+    }
+    assert.deepEqual(smRules([["https://e.com/", "2027-01-05"]]), ["warn:sitemapLastmodFuture"]);
+    const same = ["", "a.html", "b.html"].map(p => ["https://e.com/" + p, "2026-12-18"]);
+    assert.deepEqual(smRules(same), ["warn:sitemapLastmodIdentical"]);
+    assert.deepEqual(smRules(same.slice(0, 2)), []);
+});
+
+const cross = (locs, robots, pages) => crossCheckSitemap(sm(locs.map(l => [l])), robots, pages).map(f => f.rule);
+
+test("crossCheckSitemap: matching pages pass, and a bare-domain canonical equals the home URL", () => {
+    assert.deepEqual(cross(["https://e.com/", "https://e.com/a.html"], "User-agent: *\nAllow: /\n",
+        [{ page: "index.html", canonical: "https://e.com" }, { page: "a.html", canonical: "https://e.com/a.html" }, { page: "thanks.html", noindex: true }]), []);
+    // No canonical: index.html counts as the home page.
+    assert.deepEqual(cross(["https://e.com/"], "", [{ page: "index.html", canonical: null }]), []);
+});
+
+test("crossCheckSitemap: a canonical on the test host is not compared with production", () => {
+    assert.deepEqual(cross(["https://e.com/a.html"], "", [{ page: "a.html", canonical: "https://test.cloudpiston.com/x/a.html" }]), []);
+});
+
+test("crossCheckSitemap: non-canonical, noindex, and missing pages are flagged", () => {
+    assert.deepEqual(cross(["https://e.com/index.html"], "", [{ page: "index.html", canonical: "https://e.com/" }]), ["sitemapNotCanonical"]);
+    assert.deepEqual(cross(["https://e.com/a.html"], "", [{ page: "a.html", canonical: "https://e.com/a.html", noindex: true }]), ["sitemapNoindex"]);
+    assert.deepEqual(cross(["https://e.com/"], "", [{ page: "b.html", canonical: "https://e.com/b.html" }]), ["sitemapMissingPage"]);
+    // www and bare hosts are different URLs.
+    assert.deepEqual(cross(["https://e.com/b.html"], "", [{ page: "b.html", canonical: "https://www.e.com/b.html" }]), ["sitemapNotCanonical"]);
+});
+
+test("crossCheckSitemap: robots.txt conflicts are flagged for the group Googlebot obeys", () => {
+    const pages = [{ page: "thanks.html", noindex: true }];
+    const star = "User-agent: *\nAllow: /\nDisallow: /thanks.html\nDisallow: /p*.html$\n";
+    assert.deepEqual(cross(["https://e.com/"], star, pages), ["robotsHidesNoindex"]);
+    assert.deepEqual(cross(["https://e.com/price.html"], star, []), ["sitemapRobotsBlocked"]);
+    assert.deepEqual(cross(["https://e.com/price.html"], star + "User-agent: Googlebot\nAllow: /\n", pages), []);
+});
+
+test("runSeoAudit: cross-check findings reach the sitemap report and the warning total", async t => {
+    const fs = require("fs"), os = require("os"), path = require("path");
+    const ws = fs.mkdtempSync(path.join(os.tmpdir(), "seo-audit-"));
+    t.after(() => fs.rmSync(ws, { recursive: true, force: true }));
+    fs.writeFileSync(path.join(ws, "pal.json"), JSON.stringify({ pages: { entry: [{ string: "index.html" }, { string: "b.html" }, { string: "robots" }] } }));
+    const page = canonical => "<!doctype html><html><head><link rel=\"canonical\" href=\"" + canonical + "\"/></head><body><h1>x</h1></body></html>";
+    const audit = async locs => {
+        const files = {
+            "robots.txt": ["text/plain", "User-agent: *\nAllow: /\nSitemap: https://e.com/sitemap.xml\n"],
+            "sitemap.xml": ["application/xml", sm(locs.map(l => [l]))],
+            "llms.txt": ["text/plain", "# x"], "robots": ["text/plain", "User-agent: *\n"],
+            "index.html": ["text/html", page("https://e.com/")], "b.html": ["text/html", page("https://e.com/b.html")]
+        };
+        const inst = { opened: true, fetchPath: async p => ({ url: "https://test.x/" + p, status: 200, contentType: files[p][0], html: files[p][1] }) };
+        return runSeoAudit({}, "g", {}, ws, { lighthouse: false, deps: { openInstanceSession: async () => inst } });
+    };
+    const good = await audit(["https://e.com/", "https://e.com/b.html"]);
+    const bad = await audit(["https://e.com/"]);
+    assert.deepEqual(good.crawlerFiles.sitemap.findings, []);
+    assert.deepEqual(severities(bad.crawlerFiles.sitemap.findings), ["warn:sitemapMissingPage"]);
+    assert.equal(bad.warnings, good.warnings + 1);
+    assert.equal(bad.errors, good.errors);
+});

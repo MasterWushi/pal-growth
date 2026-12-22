@@ -34,7 +34,8 @@ status itself.
    pal's files without asking (the owner approved the proposal). Then run:
    - `pal-growth seo lint --dir . --domain <linked host> --json`
    - `pal-growth seo schema --dir . --json`
-   - `pal-growth seo agentic --dir . --json` when robots.txt, llms.txt, or the sitemap changed
+   - `pal-growth seo agentic --dir . --json` when robots.txt or llms.txt changed
+     (no local check covers the sitemap; `pal_seo_audit` checks it after the test push)
    - Drift guard: see `../palbuilder-seo/references/seo-rules.md` → `## Drift guard (pre-push)`; AUTO edits are expected changes.
    Lint, schema, or agentic `errors`, an unintended drift row, or a push-gate BLOCK stops the
    return: revert or fix that change and run the checks again. When all pass, return the edits

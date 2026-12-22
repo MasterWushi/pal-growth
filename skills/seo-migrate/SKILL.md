@@ -26,12 +26,16 @@ changes go through the normal proposal approval in `growth-propose`/`growth-exec
    Each old URL maps to one final URL. No chains (a target must not redirect again) and
    no mass redirects to the home page. An old URL with no true equivalent gets a
    deliberate decision recorded in the map (closest matching page, or `gone`); never
-   guess silently. Show the map to the owner for approval before any routing edit.
+   guess silently. PalBuilder `c.redirect` is a temporary redirect: use the 301 recipe in
+   `../palbuilder-seo/references/crawler-files.md` → `Real 301 and 404 responses`. Show the map to the owner for approval before any routing edit.
 4. **Launch checks.** On the test instance, check every map row with the redirect logic
    in `pal-growth seo reach` (one request per old path; stop when the 60-request run
    cap is hit and report the remainder as unchecked). Each row must land on its final
-   URL in one hop with 301 or 308. After launch, re-check the same rows against
-   production, submit the new sitemap, and run the IndexNow submit for the new URLs:
+   URL in one hop with 301 or 308. Also check that the canonical, `og:url`, internal links, and
+   sitemap on the new pages use only the new URLs. After launch, re-check the same rows against
+   production. Tell the owner to submit the new sitemap in Search Console and, for a domain change
+   only, to use the Change of Address tool there for each old property. Keep the redirects for at
+   least 1 year, longer if possible. Then run the IndexNow submit for the new URLs:
    `pal-growth seo indexnow --urls <url,url>` (owner-approved external write; never a
    test-instance URL; needs `.palsync/indexnow.json`). Record the result in the map or
    report; on failure, stop and report the exact error.

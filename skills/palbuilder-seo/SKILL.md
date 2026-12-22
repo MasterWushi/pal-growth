@@ -95,7 +95,9 @@ Two valid ways to fill the head, pick by how your pal is built:
    from THEIR servers, where a relative URL resolves to nothing: the share card shows no image.
    Write the full URL: `https://webpals.cloudpiston.com/nx-ref/Images/hero.jpg` (note the
    `nx-ref/` prefix — that is where the server actually serves your `images/` files).
-   The same applies to `canonical` and any `logo`/`image` URL inside JSON-LD.
+   The same applies to `canonical` and any `logo`/`image` URL inside JSON-LD. Use one exact URL
+   form for a page in `canonical`, `og:url`, internal links, and the sitemap `<loc>`; the home page
+   is `https://YOUR-DOMAIN/`, not `/index.html`.
 
 2. **Prefer ASCII separators in titles/descriptions — sidesteps trap 3 entirely.** Both
    reference pals use a plain pipe (`Title | Brand`) rather than an em-dash. If you do want an

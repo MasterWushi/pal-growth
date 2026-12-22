@@ -75,6 +75,7 @@ Skip Pass A if the proposal marks Pass A `N/A` (e.g., `cro-update`). Otherwise i
 - Valid JSON-LD (`FAQPage`, `Article`, `SoftwareApplication`, or service schema matching visible DOM content)
 - 40–60 word GEO direct-answer blocks (where specified, e.g., `guide-aeo`) and AI crawler `robots.txt` fixes (where specified, e.g., `tech-seo`)
 - Contextual internal links
+- Sitemap entry: when this proposal adds, removes, moves, or significantly changes a page, make the matching edit from `palbuilder-seo` → `references/crawler-files.md` → `When to update the sitemap`. The file that builds the sitemap must be in `Scoped Files`; if it is not, do not edit it, and name the missing sitemap edit in the receipt.
 - Verify zero `STRATEGY.md -> Do-Not-Chase` queries are targeted.
 
 ### Pass B — Copy / CRO Lane

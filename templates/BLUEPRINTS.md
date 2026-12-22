@@ -172,8 +172,8 @@ Complete all 5 steps in order before running verification gates:
    - Clone the locked section skeleton (`landing-service`, `comparison`, `guide-aeo`, `alternatives`, `integration`, `use-case`, or `pricing`) following `web-page.html` conventions (`c-tags`, `cpresource`, `DESIGN.md` tokens).
 2. **Wire Route & Manifest (`workflows/` + `pal.json`):**
    - Add or update the route handler in `workflows/` following `web-workflow.js` conventions and register the page/route entry in `pal.json`.
-3. **Update `sitemap.xml`:**
-   - Add the new canonical URL entry to `sitemap.xml` with appropriate priority/lastmod.
+3. **Update the sitemap source:**
+   - Add the page's exact canonical URL, with today's date as `lastmod`, where the site builds `/sitemap.xml` (the web workflow or the `sitemap` datalist). Do not add `priority` or `changefreq`. Rules: `palbuilder-seo` → `references/crawler-files.md` → `Sitemap content rules`.
 4. **Add 2–3 Contextual Internal Links:**
    - Update 2–3 existing related pages (per `STRATEGY.md -> Priority Existing Pages` / `Cannibalization & Internal Linking Fixes`) to link to the new `/<slug>` using descriptive anchor text.
 5. **Verify on PalBuilder Test Instance:**

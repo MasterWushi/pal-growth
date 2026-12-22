@@ -9,7 +9,7 @@ Put ONE `<script type="application/ld+json">` block in the page `<head>` (or one
 | Home | `Organization` + your product, combined via `@graph` | |
 | About | `AboutPage` with a `mainEntity` describing the product | |
 | Features/product | `WebPage` with `about` (the product) + `mainEntity: ItemList` of features | Add `breadcrumb: BreadcrumbList` on any non-home page that sits under a section |
-| FAQ | `FAQPage` with `mainEntity: [Question/acceptedAnswer, ...]` using the REAL on-page Q&A | Don't invent questions not shown to users |
+| FAQ | `FAQPage` with `mainEntity: [Question/acceptedAnswer, ...]` using the REAL on-page Q&A | Don't invent questions not shown to users. Google stopped FAQ rich results in May 2026: the markup is valid, but promise no Google rich result |
 | Blog index | `Blog` with a `publisher` | |
 | Blog post | `og:type="article"` + per-post meta (`article:author`, `article:published_time`) | JSON-LD `@type: Article` optional but the OG article tags are the minimum |
 | Contact/support | `ContactPage` | |

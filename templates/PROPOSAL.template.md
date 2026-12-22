@@ -17,7 +17,7 @@ Plain-Language Rules:
 - **Tracker Type:** `<tracker-task only: Bug | Feature | Improvement | Suggestion | Task (an allowed tracker type); omit for other types>`
 - **Goal Metric:** `<clicks | conversions | none>` (`none` only when the change moves neither number: it sets Impact 1 and lists the proposal last in the index)
 - **Target URL / Slug:** `<e.g., /services/contract-review, /url-a vs /url-b (query: "..."), template:service, off-site:links:<type> -> /<target-page>, or tracker-task:crm-routing>`
-- **Scoped Files:** `<e.g., pages/contract-review.html, fragments/hero.html, workflows/web-workflow.js, pal.json, sitemap.xml — or N/A for off-site / tracker-task>`
+- **Scoped Files:** `<e.g., pages/contract-review.html, fragments/hero.html, workflows/web-workflow.js, pal.json, plus the file that builds /sitemap.xml when a page is added, removed, moved, or significantly changed — or N/A for off-site / tracker-task>`
 - **Owner steps:** `<off-site and tracker-task only: numbered owner or team actions outside the site (for links, include the prospect list of at most 10: site, URL, why it fits, the ask; never paid links, link swaps, or link networks); omit for on-site proposals>`
 - **Strategy Date:** `<YYYY-MM-DD from STRATEGY.md -> Last Updated>`
 - **Source:** `<optional, import scope only: document name, date; omit when not imported>`

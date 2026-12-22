@@ -14,12 +14,17 @@ Follow `../palbuilder-seo/references/seo-rules.md`. Do not edit site files or pu
 4. **robots.txt:** search/retrieval bots (`OAI-SearchBot`, `Claude-SearchBot`, `PerplexityBot`,
    `ChatGPT-User`, `Claude-User`) must be allowed for public pages. Training bots (`GPTBot`,
    `ClaudeBot`, `Google-Extended`, `CCBot`) are a separate policy: present allow vs block as an owner
-   decision, never decide it silently. Each bot needs its own `User-agent` group.
+   decision, never decide it silently. Each bot needs its own `User-agent` group, and a named group
+   replaces the `*` group for that bot, so repeat the shared rules in it. `Google-Extended` does not
+   affect Google Search, AI Overviews, or AI Mode. Google controls those with the generative AI
+   setting in Search Console: ask the owner to confirm that the site is included there.
 5. **`/llms.txt`:** propose one if absent: site name, one-line summary, and links to the key product,
-   pricing, docs, and comparison pages, grounded in the brief.
+   pricing, docs, and comparison pages, grounded in the brief. Google Search ignores this file: it
+   neither helps nor harms there. Present it as optional for other AI services, never as a Google gain.
 6. **Answer blocks:** for the top pages (from striking distance or the brief), check for a
    self-contained 40–80 word answer near the top that names the product and states the fact without
-   surrounding context. Propose rewrites where missing.
+   surrounding context. Propose rewrites where missing. The reason is a clear answer for the reader:
+   Google says that no special text format or markup is necessary for its AI features.
    Use question-shaped H2s over vague labels, and keep each section self-contained so a reader who sees only that block still gets a complete answer. Attribute statistics and claims to a named source.
 7. **AI panel:** read the AuditHelm panel with `audithelm_ai_visibility` (`panelVersion` when you
    need one version; no `panel` key means the client has no panel). Report per engine

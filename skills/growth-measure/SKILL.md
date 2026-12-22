@@ -33,6 +33,7 @@ Run this for every on-site proposal (never `off-site` or `tracker-task`) that is
 1. Fetch each live production URL read-only with a web fetch tool or `curl -sL`. Never run `pal_push`, `palsync push`, or any sync command; this check must not change production.
 2. Extract the rendered `title`, meta description, canonical URL, and `H1`.
 3. Compare them with `.palsync/growth-runs/NNN-protected.json`.
+   Also fetch the live `/sitemap.xml`. Each changed canonical URL that is indexable must be listed, and a removed or moved URL must not be. A sitemap problem is not a `mismatch`: report it to the owner and add `sitemap: <problem>` to the line in step 4.
 4. Record one line in `## Measurement`: `Production Check: match`, `Production Check: mismatch (<fields>)`, or `Production Check: not checked (<exact error>)`.
 5. On `mismatch`, keep `- **Status:** SHIPPED_TEST` (move an already-`PUBLISHED` proposal back), do not write `Published:`, tell the owner which fields differ, and do not start the measurement clock.
 6. On `not checked`, write the exact error next to `not checked`, state the gap, and continue with the owner-supplied publish date.

@@ -39,6 +39,11 @@ function metaContent(metas, key) {
 const ABSOLUTE = /^https?:\/\//i;
 
 // Pure audit of rendered HTML. Returns { findings, passed, errors, warnings }.
+function canonicalHrefOf(html) {
+    const tag = (html.match(/<link\b[^>]*rel=["']canonical["'][^>]*>/i) || [])[0];
+    return tag ? (tag.match(/href=["']([^"']*)["']/i) || [])[1] : null;
+}
+
 function auditHtml(html, { url = "" } = {}) {
     const findings = [];
     const passed = [];
@@ -71,8 +76,7 @@ function auditHtml(html, { url = "" } = {}) {
     }
 
     // ---- canonical ----
-    const canonical = (html.match(/<link\b[^>]*rel=["']canonical["'][^>]*>/i) || [])[0];
-    const canonicalHref = canonical ? (canonical.match(/href=["']([^"']*)["']/i) || [])[1] : null;
+    const canonicalHref = canonicalHrefOf(html);
     if (!canonicalHref) {
         add("warn", "canonical", "No canonical link. Without it, URL variants (tracking params, http/https) can split ranking signals. Fix: add <link rel=\"canonical\" href=\"https://…absolute page URL…\" /> in <head>.");
     } else if (!ABSOLUTE.test(canonicalHref)) {
@@ -259,7 +263,64 @@ function auditRobotsTxt(body, contentType) {
     return findings;
 }
 
-function auditSitemapXml(body, contentType) {
+const SITEMAP_MAX_URLS = 50000;
+const SITEMAP_MAX_BYTES = 50 * 1024 * 1024;
+// W3C Datetime as Google reads it: year, month, or date alone; a time needs a timezone.
+const W3C_DATETIME = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01])(T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d))?)?)?$/;
+
+const decodeXml = s => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+const sample = list => list.slice(0, 5).join(", ") + (list.length > 5 ? ", and " + (list.length - 5) + " more" : "");
+
+// Entries of a <urlset> or <sitemapindex>: [{ loc, lastmod }], lastmod null when the tag is absent.
+function parseSitemap(body) {
+    const xml = String(body || "").replace(/<!--[\s\S]*?-->/g, "");
+    const isIndex = /<sitemapindex[\s>]/i.test(xml);
+    const re = isIndex ? /<sitemap(?:\s[^>]*)?>([\s\S]*?)<\/sitemap>/gi : /<url(?:\s[^>]*)?>([\s\S]*?)<\/url>/gi;
+    const entries = [];
+    let m;
+    while ((m = re.exec(xml))) {
+        const loc = m[1].match(/<loc>([\s\S]*?)<\/loc>/i);
+        const lastmod = m[1].match(/<lastmod>([\s\S]*?)<\/lastmod>|<lastmod\s*\/>/i);
+        if (loc) entries.push({ loc: decodeXml(loc[1].trim()), lastmod: lastmod ? (lastmod[1] || "").trim() : null });
+    }
+    return { isIndex, entries, rawAmpersand: /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-f]+);)/i.test(xml.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "")) };
+}
+
+function parseUrl(value) {
+    if (!ABSOLUTE.test(value || "")) return null;
+    try { return new URL(value); } catch (e) { return null; }
+}
+
+function auditSitemapEntries(body, now) {
+    const findings = [];
+    const add = (severity, rule, message) => findings.push({ severity, rule, message });
+    const { isIndex, entries, rawAmpersand } = parseSitemap(body);
+    if (rawAmpersand) add("error", "sitemapUnescaped", "sitemap.xml has an unescaped \"&\", so the XML does not parse and search engines can reject the whole file. Fix: write \"&amp;\" in every URL.");
+    if (entries.length > SITEMAP_MAX_URLS || Buffer.byteLength(String(body)) > SITEMAP_MAX_BYTES) {
+        add("error", "sitemapTooLarge", "sitemap.xml is over the limit of 50,000 URLs or 50 MB. Fix: split it into more files and serve a <sitemapindex>.");
+    }
+    const bad = entries.filter(e => !parseUrl(e.loc)).map(e => e.loc || "(empty)");
+    if (bad.length) add("error", "sitemapLocRelative", "sitemap.xml has <loc> values that are not absolute URLs: " + sample(bad) + ". Fix: use the full https:// URL of each page.");
+    const urls = entries.map(e => parseUrl(e.loc)).filter(Boolean);
+    const hosts = [...new Set(urls.map(u => u.origin))];
+    if (hosts.length > 1) add("warn", "sitemapMixedHosts", "sitemap.xml lists URLs from more than one origin: " + sample(hosts) + ". Fix: use only the site's canonical scheme and host.");
+    const seen = new Set(), dupes = new Set();
+    for (const u of urls) { if (seen.has(u.href)) dupes.add(u.href); seen.add(u.href); }
+    if (dupes.size) add("warn", "sitemapDuplicate", "sitemap.xml lists the same URL more than once: " + sample([...dupes]) + ". Fix: keep one entry for each page.");
+
+    const dated = entries.filter(e => e.lastmod !== null);
+    const invalid = dated.filter(e => !W3C_DATETIME.test(e.lastmod) || Number.isNaN(Date.parse(e.lastmod)));
+    if (invalid.length) add("warn", "sitemapLastmodInvalid", "sitemap.xml has <lastmod> values that search engines cannot read: " + sample(invalid.map(e => e.loc + " (\"" + e.lastmod + "\")")) + ". Fix: use YYYY-MM-DD (a time also needs a timezone), or leave the tag out.");
+    // One day of tolerance: a date-only value can be ahead of UTC in an eastern timezone.
+    const future = dated.filter(e => !invalid.includes(e) && Date.parse(e.lastmod) > now + 86400000);
+    if (future.length) add("warn", "sitemapLastmodFuture", "sitemap.xml has <lastmod> dates in the future: " + sample(future.map(e => e.loc + " (" + e.lastmod + ")")) + ". Fix: use the date of the last significant change to the page.");
+    if (!isIndex && dated.length > 2 && dated.length === entries.length && !invalid.length && new Set(dated.map(e => e.lastmod)).size === 1) {
+        add("warn", "sitemapLastmodIdentical", "Every URL in sitemap.xml has the same <lastmod> (" + dated[0].lastmod + "). Search engines ignore dates that are not accurate. Fix: give each page the date of its own last significant change, or leave the tag out. Ignore this only if all pages really changed on that date.");
+    }
+    return findings;
+}
+
+function auditSitemapXml(body, contentType, { now = Date.now() } = {}) {
     const findings = [];
     if (looksLikeFallthroughPage(body)) {
         findings.push({ severity: "error", rule: "sitemapFallthrough", message: "sitemap.xml returned the homepage HTML, not XML. Fix: handle sitemap.xml explicitly before the route switch in run() (see palbuilder-seo skill, Pattern A or B)." });
@@ -268,13 +329,79 @@ function auditSitemapXml(body, contentType) {
     if (contentType && !/xml/i.test(contentType)) {
         findings.push({ severity: "error", rule: "sitemapContentType", message: "sitemap.xml content-type is \"" + contentType + "\" — without application/xml (or text/xml) browsers/crawlers can render the <url>/<loc> tags as plain text instead of a sitemap. Fix: call setContentType(\"application/xml\")." });
     }
-    if (!/<urlset[\s>]/i.test(body)) {
+    if (!/<(urlset|sitemapindex)[\s>]/i.test(body)) {
         findings.push({ severity: "error", rule: "sitemapMissingUrlset", message: "sitemap.xml has no <urlset> root element — it isn't a valid sitemap. Fix: follow the sitemaps.org schema (see the palbuilder-seo skill)." });
     }
     if (!/<loc>/i.test(body)) {
         findings.push({ severity: "error", rule: "sitemapEmpty", message: "sitemap.xml has no <url><loc> entries — it's empty. Fix: list every public page's absolute URL." });
     }
+    return findings.concat(auditSitemapEntries(body, now));
+}
+
+// True when the robots.txt group that Googlebot obeys blocks this path (longest rule wins, Allow wins a tie).
+function robotsBlocks(groups, pathname) {
+    let own = groups.filter(g => g.agents.includes("googlebot"));
+    if (!own.length) own = groups.filter(g => g.agents.includes("*"));
+    let best = null;
+    for (const r of own.flatMap(g => g.rules)) {
+        if (!r.path) continue;
+        const anchored = r.path.endsWith("$");
+        const source = (anchored ? r.path.slice(0, -1) : r.path).split("*").map(p => p.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*");
+        if (!new RegExp("^" + source + (anchored ? "$" : "")).test(pathname)) continue;
+        if (!best || r.path.length > best.path.length || (r.path.length === best.path.length && r.type === "allow")) best = r;
+    }
+    return !!best && best.type === "disallow";
+}
+
+const bareHost = u => u.hostname.replace(/^www\./i, "").toLowerCase();
+
+// Compare the sitemap with the rendered pages: [{ page, canonical, noindex }]. The audit runs on a
+// test instance, so the sitemap's own origin is the site origin, and a canonical on another
+// domain (a test host) is not compared.
+function crossCheckSitemap(sitemapBody, robotsBody, pages) {
+    const { isIndex, entries } = parseSitemap(sitemapBody);
+    const urls = entries.map(e => parseUrl(e.loc)).filter(Boolean);
+    if (isIndex || !urls.length) return [];
+    const findings = [];
+    const add = (rule, message) => findings.push({ severity: "warn", rule, message });
+    const listed = new Set(urls.map(u => u.href));
+    const origin = urls[0].origin;
+    const noindex = [], notCanonical = [], missing = [], hidden = [];
+    // Lazy: seoLocal requires this module at load time.
+    const groups = robotsBody ? require("./seoLocal").parseRobots(robotsBody) : [];
+
+    for (const p of pages) {
+        const name = p.page.replace(/^\/+/, "");
+        const own = new URL("/" + name, origin);
+        const canonical = parseUrl(p.canonical);
+        const known = canonical && bareHost(canonical) === bareHost(urls[0]) ? canonical : null;
+        const isHome = /^index\.html?$/i.test(name);
+        const target = known || (isHome && !listed.has(own.href) ? new URL("/", origin) : own);
+        if (p.noindex) {
+            if (listed.has(target.href) || listed.has(own.href)) noindex.push(p.page);
+            if (robotsBlocks(groups, own.pathname)) hidden.push(p.page);
+            continue;
+        }
+        if (known && listed.has(own.href) && own.href !== known.href) notCanonical.push(own.href + " (canonical " + known.href + ")");
+        else if (!listed.has(target.href)) missing.push(p.page + (known ? " (canonical " + known.href + ")" : ""));
+    }
+    const blocked = urls.filter(u => robotsBlocks(groups, u.pathname + u.search)).map(u => u.href);
+
+    if (noindex.length) add("sitemapNoindex", "sitemap.xml lists pages that have noindex: " + sample(noindex) + ". The two signals conflict. Fix: remove these URLs from the sitemap, or remove noindex if the pages must rank.");
+    if (notCanonical.length) add("sitemapNotCanonical", "sitemap.xml lists URLs that are not the page's canonical URL: " + sample(notCanonical) + ". Fix: list exactly the canonical URL.");
+    if (missing.length) add("sitemapMissingPage", "Indexable pages are not in sitemap.xml: " + sample(missing) + ". Fix: add the canonical URL of each public page; give a page that must not rank a noindex tag.");
+    if (blocked.length) add("sitemapRobotsBlocked", "sitemap.xml lists URLs that robots.txt blocks for Googlebot: " + sample(blocked) + ". Fix: remove the Disallow rule, or remove the URLs from the sitemap.");
+    if (hidden.length) add("robotsHidesNoindex", "robots.txt blocks pages that have noindex: " + sample(hidden) + ". A crawler that cannot fetch the page cannot see noindex, so the URL can stay in search results. Fix: remove the Disallow rule for these pages.");
     return findings;
+}
+
+function addCrossCheck(crawlerFiles, bodies, pages) {
+    const sm = crawlerFiles.sitemap;
+    if (!sm || sm.status !== 200 || looksLikeFallthroughPage(bodies.sitemap)) return;
+    const robots = crawlerFiles.robots.status === 200 && !looksLikeFallthroughPage(bodies.robots) ? bodies.robots : "";
+    const extra = crossCheckSitemap(bodies.sitemap, robots, pages);
+    sm.findings.push(...extra);
+    sm.warnings += extra.length;
 }
 
 function auditCrawlerFile(kind, label, r, required) {
@@ -290,11 +417,13 @@ function auditCrawlerFile(kind, label, r, required) {
 }
 
 // Fetch and audit robots.txt/sitemap.xml/llms.txt against an already-opened instance session.
-async function auditCrawlerFiles(inst) {
+// Pass `bodies` to also receive each raw body by kind (kept out of the result, which is printed as JSON).
+async function auditCrawlerFiles(inst, bodies = {}) {
     const out = {};
     for (const f of CRAWLER_FILES) {
         const r = await inst.fetchPath(f.name);
         const findings = auditCrawlerFile(f.kind, f.label, r, f.required);
+        bodies[f.kind] = r.html;
         out[f.kind] = { label: f.label, status: r.status, findings,
             errors: findings.filter(x => x.severity === "error").length,
             warnings: findings.filter(x => x.severity === "warn").length };
@@ -446,8 +575,10 @@ async function runSeoAudit(session, guid, record, workspaceDir, options = {}) {
 
     const inst = await openInst(session, guid);
     if (!inst.opened) return { audited: false, reason: inst.reason, validation: inst.validation };
-    const crawlerFiles = await auditCrawlerFiles(inst);
+    const bodies = {};
+    const crawlerFiles = await auditCrawlerFiles(inst, bodies);
     const pages = [];
+    const rendered = [];
     let errors = 0, warnings = 0;
     for (const name of pageNames) {
         const r = await inst.fetchPath(name);
@@ -458,6 +589,8 @@ async function runSeoAudit(session, guid, record, workspaceDir, options = {}) {
         }
         const noindex = /<meta[^>]*name=["']robots["'][^>]*noindex/i.test(r.html);
         const a = auditHtml(r.html, { url: r.url });
+        // Only real HTML pages belong in the sitemap (a pal.json entry can also be robots.txt).
+        if (looksLikeFallthroughPage(r.html)) rendered.push({ page: name, noindex, canonical: canonicalHrefOf(r.html) });
         if (noindex) {
             // noindex pages aren't crawled — og/canonical/JSON-LD gaps don't matter; keep only errors
             a.findings = a.findings.filter(f => f.severity === "error");
@@ -470,8 +603,9 @@ async function runSeoAudit(session, guid, record, workspaceDir, options = {}) {
         pages.push(page);
         errors += a.errors; warnings += a.warnings;
     }
+    addCrossCheck(crawlerFiles, bodies, rendered);
     const ct = crawlerTotals(crawlerFiles);
     const lighthouseSummary = doLighthouse ? summarizeLighthouse(pages.map(p => p.lighthouse)) : disabledSummary;
     return { audited: true, pages, errors: errors + ct.errors, warnings: warnings + ct.warnings, pageCount: pageNames.length, crawlerFiles, lighthouseSummary };
 }
-module.exports = { auditHtml, formatSeoAudit, lighthouseLines, lighthouseSummaryLine, runSeoAudit, collectMetas, auditRobotsTxt, auditSitemapXml, auditCrawlerFile, auditCrawlerFiles };
+module.exports = { auditHtml, formatSeoAudit, lighthouseLines, lighthouseSummaryLine, runSeoAudit, collectMetas, auditRobotsTxt, auditSitemapXml, crossCheckSitemap, auditCrawlerFile, auditCrawlerFiles };
