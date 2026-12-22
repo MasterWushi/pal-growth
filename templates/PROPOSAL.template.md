@@ -110,7 +110,7 @@ Plain-Language Rules:
 
 > **Execution Lane Contract:** `growth-execute` applies on-site changes strictly sequentially (**Pass A -> Pass B -> Pass C**) with the **No-Clobber Rule** (never overwrite Pass A `<h1>`/JSON-LD or Pass B approved headline/CTA copy). `growth-execute` never runs `off-site` or `tracker-task` proposals.
 
-- **Pass A (SEO/GEO — `seo-fix` / `seo-autofix` via `growth-execute` only):** `<Title tag, meta description, canonical, single <h1>, H2/H3 outline, JSON-LD (FAQPage / Article), 40–60 word GEO answer block, 2–3 contextual internal links, or AI crawler robots.txt fix; N/A for cro-update / off-site / tracker-task>`
+- **Pass A (SEO/GEO — `seo-fix` / `seo-autofix` via `growth-execute` only):** `<Title tag, meta description, canonical, single <h1>, H2/H3 outline, JSON-LD (e.g. Article; FAQPage is optional), 40–60 word GEO answer block, 2–3 contextual internal links, or AI crawler robots.txt fix; N/A for cro-update / off-site / tracker-task>`
 - **Pass B (Copy/CRO — `copywriting` / `copy-editing` / `competitors`):** `<Headline, subhead, value props, VoC objections, proof points, form/attribution field, CTA grounded in .agents/product-marketing.md and <90d competitor dossiers; N/A for tech-seo / off-site / tracker-task / Pass A-only snippets>`
 - **Pass C (Design — `impeccable`):** `<layout + steering + polish | normalize + polish | Pass C: none (<reason>); DESIGN.md tokens and PalBuilder c-tags / cpresource; NO /impeccable live or generate>`
 - **Tool Data, IDs & Paths:**

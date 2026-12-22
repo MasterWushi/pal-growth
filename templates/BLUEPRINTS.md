@@ -8,6 +8,7 @@ All new pages (`Type: new-page`) must extend `palsync`'s `web-page.html` and `we
 - Use valid PalBuilder `c-tags`, `cpresource` asset references, and `DESIGN.md` CSS tokens/classes (`palbuilder-frontend`).
 - Workflows and JEXL expressions evaluate **server-side** (`web-workflow.js`). Never assume local HTML rendering.
 - Keep exactly **one `<h1>`** per page and a clean `H1 -> H2 -> H3` outline.
+- **`FAQPage` JSON-LD is optional** in every blueprint. The visible FAQ section stays required where a blueprint lists it. Google no longer shows FAQ rich results, so never forecast a gain from this markup. If you add it, it must match the visible questions and answers.
 - Ground all copy, offers, pricing, and proof in `.agents/product-marketing.md` (and dated `.agents/competitors/<slug>.md` dossiers for comparisons; dossier freshness: see `.agents/growth-templates/STRATEGY.template.md` → `Source Order & Freshness Rule`).
 
 ---
@@ -28,8 +29,8 @@ Use for Tier 1/2 core service, solution, or high-intent commercial landing pages
    - Verified testimonials, metrics, or case outcomes strictly sourced from `.agents/product-marketing.md` (never fabricated).
 4. **How It Works:**
    - 3–4 scannable steps showing implementation or service delivery.
-5. **FAQ + `FAQPage` JSON-LD:**
-   - 4–6 real buyer/objection FAQs matching visible DOM content, backed by valid `FAQPage` JSON-LD schema.
+5. **FAQ:**
+   - 4–6 real buyer/objection FAQs from verified owner facts.
 6. **Final CTA:**
    - High-contrast conversion band reinforcing value prop and risk reversal.
 
@@ -56,7 +57,7 @@ Use for `[Us] vs [Competitor]` and `[Competitor] alternative` pages extending `w
 5. **Proof / Switching:**
    - Migration steps, switching support, and verified customer proof from `.agents/product-marketing.md`.
 6. **FAQ + Final CTA:**
-   - Switching/pricing/contract FAQs with `FAQPage` JSON-LD, followed by the final CTA band.
+   - Switching/pricing/contract FAQs, followed by the final CTA band.
 
 ---
 
@@ -73,8 +74,8 @@ Use for Tier 2/3 educational guides, definitions, and Answer Engine Optimization
    - Structured headings framed around real sub-questions, short paragraphs, bullet lists, and comparison/summary tables where helpful.
 3. **Contextual Internal Links to Tier 1/2 Pages:**
    - 2–3 natural, descriptive contextual links pointing upward to the relevant `landing-service` (Tier 1) and `comparison` (Tier 2) pages defined in `STRATEGY.md`.
-4. **`Article` + `FAQPage` JSON-LD:**
-   - Include valid `Article` schema (headline, author/publisher, dates) AND `FAQPage` schema matching visible FAQ items.
+4. **`Article` JSON-LD:**
+   - Include valid `Article` schema (headline, author/publisher, dates) matching visible content.
 5. **Soft CTA:**
    - Non-intrusive mid-page or end-of-article CTA bridging readers to the primary conversion flow.
 
@@ -97,8 +98,8 @@ Use for `[Competitor] alternatives` B2B SaaS bottom-of-funnel pages extending `w
    - Concrete switching steps, data import/export support, onboarding timeline, and risk reduction.
 4. **Proof From Switchers:**
    - Specific, checkable proof (metrics, named outcomes, or customer quotes) from teams who switched, strictly sourced from `.agents/product-marketing.md` (never fabricated).
-5. **FAQ + `FAQPage` JSON-LD + Final CTA:**
-   - Switching, contract, and pricing-objection FAQs matching visible DOM content with valid `FAQPage` JSON-LD schema, followed by one primary CTA band.
+5. **FAQ + Final CTA:**
+   - Switching, contract, and pricing-objection FAQs, followed by one primary CTA band.
 
 ---
 
@@ -117,8 +118,8 @@ Use for `[Product] + [Tool]` B2B SaaS bottom-of-funnel integration pages extendi
    - 2–4 concrete cross-tool workflows grounded in `.agents/product-marketing.md`, backed by specific, checkable proof where available.
 4. **Limits & Compatibility:**
    - Honest scope boundaries: supported plans/tiers, sync cadence or rate limits, permissions, and what is not included.
-5. **FAQ + `FAQPage` JSON-LD + Final CTA:**
-   - Setup, plan-eligibility, and security FAQs matching visible DOM content with valid `FAQPage` JSON-LD schema (plus `SoftwareApplication` JSON-LD where applicable), followed by one primary CTA band.
+5. **FAQ + Final CTA:**
+   - Setup, plan-eligibility, and security FAQs (plus `SoftwareApplication` JSON-LD where applicable, matching visible content), followed by one primary CTA band.
 
 ---
 
@@ -135,8 +136,8 @@ Use for role- or industry-specific B2B SaaS pages extending `web-page.html` + `w
    - Step-by-step workflow demonstrating how the segment uses the product with real product UI (`cpresource` assets) grounded in `.agents/product-marketing.md`.
 3. **Proof From That Segment:**
    - Specific, checkable proof (verified metrics, customer quotes, or case study references) from that role or industry, strictly sourced from `.agents/product-marketing.md` (never fabricated).
-4. **Segment Objections & FAQ (`FAQPage` JSON-LD):**
-   - Address role/industry adoption, compliance, rollout time, and ROI objections in Q&A format backed by valid `FAQPage` JSON-LD schema matching visible DOM content.
+4. **Segment Objections & FAQ:**
+   - Address role/industry adoption, compliance, rollout time, and ROI objections in Q&A format.
 5. **Final CTA:**
    - One primary CTA matched to `.palsync/growth-profile.json` `salesMotion` and `primaryConversion` (avoid competing demo/trial/sales buttons).
 
@@ -157,8 +158,8 @@ Use for SaaS pricing and pricing-adjacent pages extending `web-page.html` + `web
    - Explicit explanation of what scales total price (seats, usage volume, environments, add-ons) so buyers can forecast spend.
 4. **What Is Excluded:**
    - Clear list of features, integrations, services, or SLAs excluded from lower plans or priced separately.
-5. **Contract / Cancel / Export / Support FAQ (`FAQPage` JSON-LD):**
-   - Direct answers to billing term, cancellation, data export, and support objections matching visible DOM content with valid `FAQPage` JSON-LD schema.
+5. **Contract / Cancel / Export / Support FAQ:**
+   - Direct answers to billing term, cancellation, data export, and support objections.
 6. **One Primary CTA + Checkable Proof:**
    - Specific, checkable customer or SLA proof paired with one primary CTA (no competing demo/trial/sales buttons).
 

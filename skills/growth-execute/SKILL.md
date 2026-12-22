@@ -72,10 +72,10 @@ Skip Pass A if the proposal marks Pass A `N/A` (e.g., `cro-update`). Otherwise i
 - `<title>` tag and meta description
 - Canonical URL tag
 - Exactly **one `<h1>`** and clean `H1 -> H2 -> H3` heading outline
-- Valid JSON-LD (`FAQPage`, `Article`, `SoftwareApplication`, or service schema matching visible DOM content)
+- Valid JSON-LD (`Article`, `SoftwareApplication`, or service schema matching visible DOM content; `FAQPage` is optional)
 - 40–60 word GEO direct-answer blocks (where specified, e.g., `guide-aeo`) and AI crawler `robots.txt` fixes (where specified, e.g., `tech-seo`)
 - Contextual internal links
-- Sitemap entry: when this proposal adds, removes, moves, or significantly changes a page, make the matching edit from `palbuilder-seo` → `references/crawler-files.md` → `When to update the sitemap`. The file that builds the sitemap must be in `Scoped Files`; if it is not, do not edit it, and name the missing sitemap edit in the receipt.
+- Sitemap entry: when this proposal adds, removes, moves, or significantly changes a page, make the matching edit from `palbuilder-seo` → `references/crawler-files.md` → `When to update the sitemap`. Change `lastmod` only for the pages this proposal significantly changed; before the push, compare the sitemap source with the backup and restore any other date that changed. The file that builds the sitemap must be in `Scoped Files`; if it is not, do not edit it, and name the missing sitemap edit in the receipt.
 - Verify zero `STRATEGY.md -> Do-Not-Chase` queries are targeted.
 
 ### Pass B — Copy / CRO Lane
