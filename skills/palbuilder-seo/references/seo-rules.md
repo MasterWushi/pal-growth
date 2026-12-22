@@ -78,7 +78,8 @@ The client's Playbook checklist is in AuditHelm (console: client > To do > Playb
    An omitted `evidence` clears the stored evidence, so a notes-only write sends the current `status` and `evidence`
    again. On `conflict`, show the current item and let the owner decide; never retry automatically.
 7. **Two checklists.** `.palsync/growth-checklist.md` is a separate workspace copy. No tool copies one to the other.
-   When you change an item in one, change the same item ID in the other in the same step, if it exists there. If they
+   When you change the status or evidence of an item in one, change the same item ID in the other in the same step,
+   if it exists there. The workspace copy has no notes. If they
    disagree, do not copy a status across without its proof; report the difference. Do not merge or delete either one.
 8. **Limits.** `growth-propose`, `growth-report`, and `growth-export` only read the checklist. They name the items to
    update in their reply. If AuditHelm is not configured or this workspace has no linked client, say so and use the

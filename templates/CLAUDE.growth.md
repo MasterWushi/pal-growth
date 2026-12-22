@@ -23,7 +23,7 @@
 
 ## Playbook checklist
 
-Start growth or SEO work with `audithelm_checklist`; take the next open steps. Without asking, update items (`audithelm_set_checklist_item`) when each step finishes or facts change, not at the end. `done` needs proof of "Done when", never inspection alone; owner-only items and confirmations stay with the owner. Put what the step asks for in `notes`: read, merge, write. `.palsync/growth-checklist.md` is separate: if present, update both. Before writing, read `AuditHelm Playbook checklist` in `.agents/skills/palbuilder-seo/references/seo-rules.md`.
+Start growth/SEO work with `audithelm_checklist`; take the next open steps. Except in read-only skills, update items (`audithelm_set_checklist_item`) without asking when each step finishes or facts change, not at the end. `done` needs proof of "Done when", never inspection alone; owner-only items and confirmations stay with the owner. Put what the step asks for in `notes`: read, merge, write. `.palsync/growth-checklist.md` is separate: update both. Before writing, read `AuditHelm Playbook checklist` in `.agents/skills/palbuilder-seo/references/seo-rules.md`.
 
 ## Workflow
 

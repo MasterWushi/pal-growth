@@ -429,5 +429,9 @@ test("agents are told to read and update the AuditHelm Playbook checklist, and r
     for (const text of ["standing permission", "`ownerOnly`", "omitted `evidence` clears", "never retry automatically", "5000 characters", "Never store passwords"]) {
         assert.ok(section.includes(text), "Playbook rules have: " + text);
     }
-    assert.ok(skillText("growth-propose").includes("never call `audithelm_set_checklist_item`"));
+    assert.ok(managed.includes("Except in read-only skills"), "managed block excludes the read-only skills");
+    assert.ok(section.includes("`growth-propose`, `growth-report`, and `growth-export` only read the checklist"));
+    for (const skill of ["growth-propose", "growth-report"]) {
+        assert.ok(skillText(skill).includes("never call `audithelm_set_checklist_item`"), skill + " does not write the checklist");
+    }
 });

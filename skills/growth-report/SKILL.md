@@ -27,7 +27,7 @@ Write one Markdown scorecard per month. The owner checks it, signs it off, and s
    - GSC numbers cover the stored 28-day `periodStart`..`periodEnd`, not the report month. State both in the report. Never relabel the window as the month.
    - `audithelm_dataforseo` -> `pageSpeed[]` (Core Web Vitals, field data only, per `skills/palbuilder-seo/references/seo-rules.md`) and `backlinks` totals. Lab scores are not Core Web Vitals.
    - `proposals/*.md` and `STRATEGY.md -> ## 7. Decision Log` (status changes and verdicts in the period).
-   - `.palsync/growth-checklist.md` and, when a client is linked, `audithelm_checklist` (read only): count of `done` / `open` / `N/A`; items set to `done` in the period.
+   - `.palsync/growth-checklist.md` and, when a client is linked, `audithelm_checklist` (read every page while `truncated`; never call `audithelm_set_checklist_item` here): count of `done` / `open` / `N/A`; items set to `done` in the period.
    - `pal-growth seo agentic --json` (current robots.txt AI crawler rules) and any snippet controls (`nosnippet`, `max-snippet`, `data-nosnippet`) in the site head templates.
 3. **Data faults and updates (G6.9):** Ask the owner for known Search Console data faults and Google updates in the period. Or find them with live web search and cite each URL. List each with its dates.
 4. **Write** `.palsync/growth-reports/YYYY-MM.md` with the sections below, in this order.
