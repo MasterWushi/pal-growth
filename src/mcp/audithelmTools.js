@@ -187,7 +187,7 @@ const AUDITHELM_TOOLS = [
         Object.assign({ itemId: z.string().optional(), period: z.string().optional() }, PAGING, clientIdShape), READ,
         (client, a) => client.checklist(a.clientId, a)),
     makeTool("audithelm_set_checklist_item", "Set an AuditHelm checklist item",
-        WHEN_ASKED + "rev comes from your last read. evidence is required for done and gives the reason for N/A. On conflict, show the current item and never retry automatically." + LINKED,
+        "Standing owner permission: update items during Playbook work as each step finishes; no proposal needed. done needs evidence that proves doneWhen; never set an ownerOnly item to done. N/A needs a reason. rev comes from your last read. On conflict, show the current item and never retry automatically." + LINKED,
         Object.assign({
             itemId: z.string(),
             period: z.string().optional(),

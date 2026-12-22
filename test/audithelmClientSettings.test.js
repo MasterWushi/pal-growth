@@ -254,12 +254,16 @@ test("CLI writes: a swallowed flag, an unquoted value, or bad topics make no req
     assert.equal(calls.length, 0);
 });
 
-test("the write tools need an owner request, and their schemas hold the certain rules", () => {
+test("the keyword write tools need an owner request, the checklist tool has standing permission, and their schemas hold the certain rules", () => {
     const { z } = require("zod");
     const writes = ["audithelm_set_checklist_item", "audithelm_add_target_keyword", "audithelm_set_target_keyword_status", "audithelm_set_keyword_topics"];
     for (const name of writes) {
         const tool = toolNamed(name);
-        assert.match(tool.description, /only when the owner asks for this change in the current conversation/);
+        if (name === "audithelm_set_checklist_item") {
+            assert.match(tool.description, /Standing owner permission: update items during Playbook work/);
+            assert.match(tool.description, /never set an ownerOnly item to done/);
+            assert.doesNotMatch(tool.description, /only when the owner asks/);
+        } else assert.match(tool.description, /only when the owner asks for this change in the current conversation/);
         assert.equal(tool.annotations.readOnlyHint, false);
         assert.ok(SERVER_INSTRUCTIONS.includes(name), "server instructions name " + name);
     }

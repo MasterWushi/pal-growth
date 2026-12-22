@@ -27,7 +27,7 @@ Write one Markdown scorecard per month. The owner checks it, signs it off, and s
    - GSC numbers cover the stored 28-day `periodStart`..`periodEnd`, not the report month. State both in the report. Never relabel the window as the month.
    - `audithelm_dataforseo` -> `pageSpeed[]` (Core Web Vitals, field data only, per `skills/palbuilder-seo/references/seo-rules.md`) and `backlinks` totals. Lab scores are not Core Web Vitals.
    - `proposals/*.md` and `STRATEGY.md -> ## 7. Decision Log` (status changes and verdicts in the period).
-   - `.palsync/growth-checklist.md` (count of `done` / `open` / `N/A`; items set to `done` in the period).
+   - `.palsync/growth-checklist.md` and, when a client is linked, `audithelm_checklist` (read only): count of `done` / `open` / `N/A`; items set to `done` in the period.
    - `pal-growth seo agentic --json` (current robots.txt AI crawler rules) and any snippet controls (`nosnippet`, `max-snippet`, `data-nosnippet`) in the site head templates.
 3. **Data faults and updates (G6.9):** Ask the owner for known Search Console data faults and Google updates in the period. Or find them with live web search and cite each URL. List each with its dates.
 4. **Write** `.palsync/growth-reports/YYYY-MM.md` with the sections below, in this order.
@@ -40,7 +40,7 @@ Write one Markdown scorecard per month. The owner checks it, signs it off, and s
 3. **AI search:** From `audithelm_ai_visibility`: the panel summary — `panelVersion`, the latest `runAt` date, per-engine `engineState` and named / cited counts (`brandNamed`, `brandCited` true share of `run.panel.results[]` rows with `state` `ok`), and `competitorsNamed[]` totals; never compare across panel versions. An engine with `engineState: "unsupported"` prints `no data: engine not supported`; a `failed` or `capped` engine prints `no data: <engineState>`. Mentions-engine rows still count in `position`. When `run` is `null`, print `no data: no AI visibility run stored`; when the run has no `panel` key, print `no data: no AI panel run stored`. Add the **AI settings** line: the current robots.txt AI crawler rules and snippet controls, so that a later change in AI numbers has a cause on record.
 4. **Brand demand:** From `audithelm_search_console` (`window: "all"`): branded versus non-branded clicks and impressions per window (`brandSplit`), with `brandSplitNote` when the split is `null` (print `no data: brand split <note>`). Never split brand queries with a hand-made keyword list.
 5. **Health:** Core Web Vitals from `pageSpeed[]` field data only (pass only when `fieldState === "complete"`; name `fieldScope` page or origin). Open AuditHelm finding totals from `audithelm_triage`.
-6. **Work done:** Proposals that moved to `SHIPPED_TEST`, `PUBLISHED`, `OWNER_DONE`, or `MEASURED` in the period, with their verdicts (`win` / `neutral` / `loss` / `inconclusive`). Backlink totals from `audithelm_dataforseo` (snapshot date). Checklist progress from `.palsync/growth-checklist.md`.
+6. **Work done:** Proposals that moved to `SHIPPED_TEST`, `PUBLISHED`, `OWNER_DONE`, or `MEASURED` in the period, with their verdicts (`win` / `neutral` / `loss` / `inconclusive`). Backlink totals from `audithelm_dataforseo` (snapshot date). Checklist progress from both checklists; when they differ, show each count with its source.
 7. **Next month:** Planned work (`APPROVED` and due-for-measurement proposals, `STRATEGY.md` backlog) and risks.
 
 End the file with these two lines:

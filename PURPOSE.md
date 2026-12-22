@@ -53,7 +53,7 @@ Each target-workspace file holds only what is listed; keep bulk tool output out 
 | `.palsync/growth-data/` | Raw AuditHelm/SERP JSON (`gsc-<period.end>.json` wide history; filtered pulls are not history). |
 | `.palsync/growth-briefs/` | Live-SERP content briefs (`NNN-<slug>.md`) before Pass B copy. |
 | `.palsync/growth-runs/` | Backups (`NNN-before/`), protected values (`NNN-protected.json`), Lighthouse baselines. |
-| `.palsync/growth-checklist.md` | Playbook checklist state; tick only with evidence and a date. |
+| `.palsync/growth-checklist.md` | Playbook checklist state; tick only with evidence and a date. Separate from the AuditHelm Playbook checklist, which agents read first and update as each step finishes (standing owner permission); update both. |
 | `.palsync/indexnow.json` | IndexNow key (`{key, keyLocation, createdAt}`); submit is owner-approved, production only. |
 | `.palsync/growth-reports/YYYY-MM.md` | Monthly scorecards; every number names its source/period or `no data`. |
 | `.palsync/growth-worksheets/<sheet-slug>.md` | Filled playbook sheets (one template section per skill). |

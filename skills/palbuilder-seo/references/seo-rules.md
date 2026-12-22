@@ -46,16 +46,43 @@ tell the user to run `/audithelm-init`. Do not guess a clientId.
   run, only for finding ids named in the proposal's `- **AuditHelm Finding:**`, never `Dismissed` or
   `Resolved` (`In progress` plus notes only; AuditHelm recheck resolves), always passing `proposalId`
   inside that run (the tool refuses out-of-scope writes). `growth-propose` never calls it.
-- `audithelm_set_checklist_item`, `audithelm_add_target_keyword`, `audithelm_set_target_keyword_status`, and
-  `audithelm_set_keyword_topics` also change live AuditHelm state. Call them only when the owner asks for that
+- `audithelm_add_target_keyword`, `audithelm_set_target_keyword_status`, and `audithelm_set_keyword_topics` also change live AuditHelm state. Call them only when the owner asks for that
   change in the current conversation, never as a side effect of a skill. They need no proposal: they change
-  AuditHelm settings, not site code. Read first, and pass the `rev` or `from` that you read. On `conflict`,
-  show the current item or keyword and let the owner decide; never retry automatically.
-- `audithelm_checklist` is the client's checklist stored in AuditHelm. `.palsync/growth-checklist.md` is the
-  workspace's playbook checklist. They are separate: a change in one does not change the other.
+  AuditHelm settings, not site code. Read first, and pass the `from` that you read. On `conflict`,
+  show the current keyword and let the owner decide; never retry automatically.
+- `audithelm_set_checklist_item` also changes live AuditHelm state, but the owner gives standing permission for it
+  during Playbook work: see `## AuditHelm Playbook checklist`.
 - Target keywords: approved keywords feed the monthly AI check (maximum 10, of which 3 for ChatGPT), so a
   change usually has an effect at the next monthly run. The target keyword tools are free, unlike
   `audithelm_keyword_metrics` and `audithelm_keyword_ideas`.
+
+## AuditHelm Playbook checklist
+
+The client's Playbook checklist is in AuditHelm (console: client > To do > Playbook). Keep it current.
+
+1. **Read first.** At the start of growth or SEO work, call `audithelm_checklist` and read every page of results
+   (`truncated`). Use it to find the next open steps. `itemId` returns one item with its `doneWhen` test.
+2. **Update often.** The owner gives standing permission: do not ask again, and no proposal is needed. Update an item as
+   soon as its step is finished or a new fact appears, not at the end of the session. If a fact shows that a `done` item
+   no longer passes, set it back to `open` and write the reason in `notes`.
+3. **Status and evidence.** Set `done` only with proof of every part of `doneWhen`: a tool result, a file path, a URL, or
+   an owner answer, with the date. Never mark from inspection alone. `N/A` needs the reason in `evidence`. If a part is
+   missing, keep `open` and write in `notes` what is missing.
+4. **Owner items.** Never set an item with `ownerOnly` to `done`, and never write a confirmation that the owner did not
+   give. Tell the owner what to confirm.
+5. **Notes.** Write the information that the step asks for. Example for G0.1: business type, sales motion, primary
+   conversion, and market. `notes` replaces the stored text: read it, merge your text, then write. Keep what others
+   wrote. The maximum is 5000 characters; link a large file. When AuditHelm has a field for the fact (for example the
+   business type in Settings), use that field; if you cannot write it, tell the owner. Never store passwords or keys.
+6. **Write rules.** Read the item immediately before each write and pass its `rev` (and `period` for a repeating item).
+   An omitted `evidence` clears the stored evidence, so a notes-only write sends the current `status` and `evidence`
+   again. On `conflict`, show the current item and let the owner decide; never retry automatically.
+7. **Two checklists.** `.palsync/growth-checklist.md` is a separate workspace copy. No tool copies one to the other.
+   When you change an item in one, change the same item ID in the other in the same step, if it exists there. If they
+   disagree, do not copy a status across without its proof; report the difference. Do not merge or delete either one.
+8. **Limits.** `growth-propose`, `growth-report`, and `growth-export` only read the checklist. They name the items to
+   update in their reply. If AuditHelm is not configured or this workspace has no linked client, say so and use the
+   workspace file only.
 
 ## Rule 1: fix-forward diff gating
 

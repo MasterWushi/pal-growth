@@ -418,3 +418,16 @@ test("spec 64: every skill description has Use when and at most 60 words; every 
     assert.ok(managed.includes("this block wins"), "managed block precedence line exists");
     assert.ok(managed.split(/\s+/).filter(Boolean).length <= 450, "managed block stays at 450 words or fewer");
 });
+
+test("agents are told to read and update the AuditHelm Playbook checklist, and read-only skills do not write it", () => {
+    const managed = read(path.join(__dirname, "..", "templates", "CLAUDE.growth.md"));
+    for (const text of ["audithelm_checklist", "audithelm_set_checklist_item", "when each step finishes", "read, merge, write", ".palsync/growth-checklist.md", "AuditHelm Playbook checklist"]) {
+        assert.ok(managed.includes(text), "managed block has: " + text);
+    }
+    const rules = read(path.join(__dirname, "..", "skills", "palbuilder-seo", "references", "seo-rules.md"));
+    const section = rules.split("## AuditHelm Playbook checklist\n")[1].split("\n## ")[0];
+    for (const text of ["standing permission", "`ownerOnly`", "omitted `evidence` clears", "never retry automatically", "5000 characters", "Never store passwords"]) {
+        assert.ok(section.includes(text), "Playbook rules have: " + text);
+    }
+    assert.ok(skillText("growth-propose").includes("never call `audithelm_set_checklist_item`"));
+});

@@ -17,7 +17,7 @@ only after the user approved and completed a push for this site. If that is not 
    returns `state: "already_running"`, report that and continue; it is not an error.
 4. AuditHelm write scope: call `audithelm_update_finding` only inside a `growth-execute` run,
    and only for a `findingId` named in that proposal's `- **AuditHelm Finding:**`. Outside
-   `growth-execute` (for example a standalone Stage 1 checklist tick), make no AuditHelm write
+   `growth-execute` (for example a standalone Stage 1 checklist tick), make no AuditHelm finding write
    and report the note text to the owner instead. Inside that scope, if a `findingId` is given:
    `audithelm_update_finding {findingId, proposalId, note: "pal-growth: <change summary: files, what changed, push date, recheck state>"}` always passing `proposalId` (this proposal's id).
    Keep the status unchanged (`In progress` plus notes only; never `Dismissed` or `Resolved`).
@@ -28,5 +28,5 @@ only after the user approved and completed a push for this site. If that is not 
    days left, orphans, and pages deeper than 3 clicks.
 6. Append the change summary to `.palsync/seo-reports/YYYY-MM-DD-seo-verify.md`.
 7. Checklist: in `.palsync/growth-checklist.md`, set a Stage 1 item to `done` only when a check in this run
-   proves its playbook "Done when" test. Write the command or tool result and the date. Never tick an item
+   proves its playbook "Done when" test. Write the command or tool result and the date. Update the same item in AuditHelm in the same step (`skills/palbuilder-seo/references/seo-rules.md` -> `AuditHelm Playbook checklist`). Never tick an item
    from inspection alone. A row whose ID is in `## Retired items` of `.agents/growth-templates/CHECKLIST.template.md` is set to `N/A` with Evidence `retired, see <ID>`; its replacement ID (`Replaced by`, or nothing when `-`) is ticked only when its own Done-when evidence and stage ownership are met.
