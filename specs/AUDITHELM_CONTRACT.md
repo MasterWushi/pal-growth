@@ -306,11 +306,13 @@ Submitted URLs must be on the client's own domain (`www` and bare host match), e
 Free. Writes run only when the owner asks in the current conversation; no proposal. Tests use mocks; live reads of
 `listChecklist` match this shape. The keyword actions were not published on 2026-12-21 (live answer: `unknown_action`).
 
-- **Checklist item:** `itemId`, `title`, `section`, `period`, `status` (`open`, `done`, `N/A`), `evidence`, `date`, `updatedBy`,
+- **Checklist item:** `itemId`, `title`, `section`, `period`, `status` (`open`, `done`, `N/A`), `evidence`, `notes` (added 2026-12-22), `date`, `updatedBy`,
   `source`, `rev`, `doneWhen`, `ownerOnly`, `periodKind`, `estimateHours`, optional `suggested{result,auditDate,failingReqIds}`.
 - **`listChecklist`** `{clientId, offset?, limit?=100}` and **`getChecklistItem`** `{clientId, itemId, period}` (MCP `audithelm_checklist`).
-- **`setChecklistItem`** `{clientId, itemId, period, status, evidence, rev}` (MCP `audithelm_set_checklist_item`). Errors: `bad_request`,
+- **`setChecklistItem`** `{clientId, itemId, period, status, evidence, notes?, rev}` (MCP `audithelm_set_checklist_item`). Errors: `bad_request`,
   `not_found`, `owner_only`, `conflict` (current `item` with fewer fields: no title, section, or other definition fields).
+  Omitted `evidence` clears the stored text. Omitted `notes` stay; `""` clears them; the maximum is 5000 characters. A version without
+  notes ignores the field, so the client reports `notes_not_saved` when the answer has no `notes`.
 - **Keyword:** `id`, `phrase`, `status` (`proposed`, `approved`, `rejected`), `source`, `searches`, `cpc`, `intent`, `score`,
   `targetPage`, `gscPosition`, `createdAt`, `updatedAt`. A value that is not stored is `null`.
 - **`listTargetKeywords`** `{clientId, status?, offset?=0, limit?=100}` returns `topics`, `keywords`, `offset`, `limit`, `total`

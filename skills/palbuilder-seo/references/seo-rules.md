@@ -29,7 +29,7 @@ tell the user to run `/audithelm-init`. Do not guess a clientId.
   `audithelm_recheck`, and the fix-data reads `audithelm_link_checks {brokenOnly?=true}`,
   `audithelm_page_facts {url?}`, `audithelm_requirements {reqIds?}`,
   the checklist tools `audithelm_checklist {itemId?, period?, offset?, limit?}` and
-  `audithelm_set_checklist_item {itemId, period?, status, evidence?, rev}`, and the target keyword tools
+  `audithelm_set_checklist_item {itemId, period?, status, evidence?, notes?, rev}` (omitted `evidence` clears it, omitted `notes` stay), and the target keyword tools
   `audithelm_target_keywords {status?, offset?, limit?}`, `audithelm_add_target_keyword {phrase}`,
   `audithelm_set_target_keyword_status {id, from, to}`, `audithelm_set_keyword_topics {topics}`. Omit `clientId`: the tools use
   the linked client.

@@ -183,7 +183,7 @@ const AUDITHELM_TOOLS = [
         { reqIds: z.array(z.string()).optional() }, READ,
         (client, a) => client.requirements(a.reqIds)),
     makeTool("audithelm_checklist", "Read the AuditHelm checklist",
-        "The client's checklist stored in AuditHelm (not .palsync/growth-checklist.md): status, evidence, and rev, paged by offset and limit with total and truncated. itemId returns one item; a repeating item also needs its period." + LINKED,
+        "The client's checklist stored in AuditHelm (not .palsync/growth-checklist.md): status, evidence, notes, and rev, paged by offset and limit with total and truncated. itemId returns one item; a repeating item also needs its period." + LINKED,
         Object.assign({ itemId: z.string().optional(), period: z.string().optional() }, PAGING, clientIdShape), READ,
         (client, a) => client.checklist(a.clientId, a)),
     makeTool("audithelm_set_checklist_item", "Set an AuditHelm checklist item",
@@ -192,7 +192,8 @@ const AUDITHELM_TOOLS = [
             itemId: z.string(),
             period: z.string().optional(),
             status: z.enum(CHECKLIST_STATUSES),
-            evidence: z.string().optional(),
+            evidence: z.string().optional().describe("Omitted clears the stored evidence: send the current text again when you change only notes."),
+            notes: z.string().max(5000).optional().describe("The information the step asks for. Replaces the stored notes; omitted keeps them; an empty text clears them. Never store passwords or keys."),
             rev: z.number().int().min(1)
         }, clientIdShape),
         { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },

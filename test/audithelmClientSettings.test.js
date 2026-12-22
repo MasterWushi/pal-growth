@@ -173,7 +173,8 @@ test("setChecklistItem: certain rules are refused locally, and rev is never read
         [{ rev: undefined }, /rev must be an integer/],
         [{ rev: 0 }, /rev must be an integer/],
         [{ rev: 1.5 }, /rev must be an integer/],
-        [{ itemId: "" }, /itemId is required/]
+        [{ itemId: "" }, /itemId is required/],
+        [{ notes: "x".repeat(5001) }, /at most 5000/]
     ];
     const { client, calls } = mock({ ok: true });
     for (const [change, text] of cases) {
@@ -188,6 +189,22 @@ test("setChecklistItem: certain rules are refused locally, and rev is never read
 
     await client.setChecklistItem(7, { itemId: "G0.1", status: "open", rev: 3 });
     assert.deepEqual(calls[0], { clientId: "7", itemId: "G0.1", status: "open", rev: 3, action: "setChecklistItem", apiKey: "ahk_test" });
+});
+
+test("setChecklistItem: notes are sent, an empty text clears them, and an older AuditHelm is reported", async () => {
+    const input = { itemId: "G0.1", status: "open", rev: 3 };
+    const current = mock({ ok: true, item: Object.assign({}, ITEM, { notes: "" }) });
+    await current.client.setChecklistItem(7, Object.assign({ notes: "Type: B2B\nMarket: Utah" }, input));
+    await current.client.setChecklistItem(7, Object.assign({ notes: "" }, input));
+    assert.deepEqual(current.calls.map(x => x.notes), ["Type: B2B\nMarket: Utah", ""]);
+
+    const older = mock({ ok: true, item: ITEM });
+    await assert.rejects(older.client.setChecklistItem(7, Object.assign({ notes: "x" }, input)), err => err.code === "notes_not_saved");
+    await older.client.setChecklistItem(7, input);
+
+    const r = await cli(["set-checklist-item", "7", "--item-id", "G0.1", "--status", "open", "--notes", "Type: B2B", "--rev", "3"], current.fetchImpl);
+    assert.equal(r.code, 0, r.stderr);
+    assert.equal(current.calls[2].notes, "Type: B2B");
 });
 
 test("keyword methods: local checks refuse bad statuses and topics; other rules stay with the server", async () => {

@@ -20,6 +20,7 @@ const KEYWORD_IDEA_MODES = ["seeds", "site", "competitor_ranked", "gap"];
 const SEARCH_CONSOLE_WINDOWS = ["latest", "prior", "yoy", "all"];
 const BACKLINK_MODES = ["live", "new", "lost"];
 const CHECKLIST_STATUSES = ["open", "done", "N/A"];
+const CHECKLIST_NOTES_MAX = 5000;
 const TARGET_KEYWORD_STATUSES = ["proposed", "approved", "rejected"];
 const TOPIC_LIMIT = 5;
 
@@ -675,12 +676,21 @@ async function setChecklistItem(call, clientId, opts = {}) {
     if (params.status === "done" && !hasText(opts.evidence)) throw new AuditHelmError("invalid_input", "evidence is required when status is done.");
     if (params.status === "N/A" && !hasText(opts.evidence)) throw new AuditHelmError("invalid_input", "evidence must give the reason when status is N/A.");
     if (opts.evidence != null) params.evidence = String(opts.evidence);
+    if (opts.notes != null) {
+        params.notes = String(opts.notes);
+        if (params.notes.length > CHECKLIST_NOTES_MAX) throw new AuditHelmError("invalid_input", "notes can have at most " + CHECKLIST_NOTES_MAX + " characters.");
+    }
     const rev = hasText(opts.rev) ? Number(opts.rev) : NaN;
     if (!Number.isInteger(rev) || rev < 1) {
         throw new AuditHelmError("invalid_input", "rev must be an integer of 1 or more, from the last read of this item.");
     }
     params.rev = rev;
-    return call("setChecklistItem", params, { hints: CHECKLIST_HINTS });
+    const result = await call("setChecklistItem", params, { hints: CHECKLIST_HINTS });
+    // An AuditHelm version without notes ignores the field and still answers ok.
+    if (params.notes != null && result && result.item && result.item.notes === undefined) {
+        throw new AuditHelmError("notes_not_saved", "AuditHelm saved the status and evidence, but not the notes: the published AuditHelm version does not have checklist notes yet. Tell the owner; do not retry.");
+    }
+    return result;
 }
 
 async function targetKeywords(call, clientId, opts = {}) {

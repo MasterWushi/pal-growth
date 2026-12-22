@@ -34,7 +34,7 @@ const USAGE = [
     "  pal-growth audithelm page-facts [clientId] [--url <pageUrl>] [--json]",
     "  pal-growth audithelm requirements [reqId...] [--json]",
     "  pal-growth audithelm checklist [clientId] [--item-id <id> [--period <p>]] [--offset <n>] [--limit <n>] [--json]",
-    "  pal-growth audithelm set-checklist-item [clientId] --item-id <id> [--period <p>] --status <open|done|N/A> [--evidence <text>] --rev <n> [--json]",
+    "  pal-growth audithelm set-checklist-item [clientId] --item-id <id> [--period <p>] --status <open|done|N/A> [--evidence <text>] [--notes <text>] --rev <n> [--json]",
     "  pal-growth audithelm target-keywords [clientId] [--status proposed|approved|rejected] [--offset <n>] [--limit <n>] [--json]",
     "  pal-growth audithelm add-target-keyword [clientId] --phrase <text> [--json]",
     "  pal-growth audithelm set-target-keyword-status [clientId] --id <n> --from <status> --to <status> [--json]",
@@ -44,7 +44,7 @@ const USAGE = [
     "link-checks shows only broken links (non-OK state or HTTP >= 400); --all shows every link.",
     "keyword-metrics takes one keyword per argument, so commas stay inside a keyword; a first argument that is a number is the clientId.",
     "keyword-ideas: seeds mode takes 1-20 seeds, one per argument; --domain is optional for site (defaults to the client's domain) and required for competitor_ranked (the competitor's host), --competitor is required for gap (the competitor's host), --limit defaults to 200.",
-    "checklist is the client's checklist in AuditHelm, not the workspace file .palsync/growth-checklist.md. --rev is the rev of your last read; --evidence is required for done and gives the reason for N/A.",
+    "checklist is the client's checklist in AuditHelm, not the workspace file .palsync/growth-checklist.md. --rev is the rev of your last read; --evidence is required for done and gives the reason for N/A; omitted, it clears the stored evidence. --notes replaces the stored notes (at most 5000 characters); omitted, it keeps them.",
     "set-keyword-topics replaces the full list (maximum 5), for example --topics '[\"tax planning\"]'; --topics '[]' clears it.",
     "login without --api-key-file asks for the ahk_ key with a hidden prompt. Saved values live in the OS keychain.",
     "Config order: env vars, then the saved login, then (user/pass only) the workspace's palsync CloudPiston login.",
@@ -61,7 +61,7 @@ const VALUE_FLAGS = {
     "--api-key-file": "apiKeyFile", "--user-file": "userFile", "--pass-file": "passFile",
     "--window": "window", "--start": "start", "--end": "end", "--month": "month",
     "--offset": "offset", "--panel-version": "panelVersion",
-    "--item-id": "itemId", "--period": "period", "--evidence": "evidence", "--rev": "rev",
+    "--item-id": "itemId", "--period": "period", "--evidence": "evidence", "--notes": "notes", "--rev": "rev",
     "--phrase": "phrase", "--id": "id", "--from": "from", "--to": "to", "--topics": "topics"
 };
 const CLIENT_ID_SUBS = ["triage", "striking-distance", "crawl-pages", "dataforseo", "keyword-metrics", "keyword-ideas", "recheck", "link-checks", "page-facts", "reports", "search-console", "gsc-daily", "index-status", "ai-visibility", "backlinks",
@@ -312,6 +312,7 @@ const HUMAN = {
     checklist(r) {
         if (r.item) {
             line(checklistLine(r.item));
+            if (r.item.notes) line("  Notes: " + r.item.notes.split("\n").join("\n    "));
             if (r.item.doneWhen) line("  Done when: " + r.item.doneWhen);
             if (r.item.suggested) line("  Suggested: " + JSON.stringify(r.item.suggested));
             return;
